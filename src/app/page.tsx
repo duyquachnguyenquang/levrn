@@ -1,8 +1,8 @@
-import { LandingPage } from "@/components/landing/LandingPage";
+import { GlassHero } from "@/components/landing/GlassHero";
 
 /**
- * Trang chủ công khai '/' giới thiệu sản phẩm LEVRN
+ * Trang chủ công khai '/' — WebGL 3D Smoked-Glass Hero cho LEVRN
  */
 export default function HomePage() {
-  return <LandingPage />;
+  return <GlassHero />;
 }
