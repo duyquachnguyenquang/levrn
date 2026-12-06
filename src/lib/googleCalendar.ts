@@ -4,6 +4,7 @@
  */
 
 import { Subject, GoogleCalendarIntegration } from "./types";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 
 const GOOGLE_CLIENT_ID =
@@ -165,7 +166,8 @@ export async function refreshAccessToken(refreshToken: string): Promise<{
  * Lấy Access Token còn hiệu lực từ integration, tự động refresh nếu hết hạn
  */
 export async function getValidAccessToken(
-  integration: GoogleCalendarIntegration
+  integration: GoogleCalendarIntegration,
+  dbClient?: SupabaseClient | null
 ): Promise<string> {
   const now = new Date().getTime();
   const expiryTime = integration.tokenExpiry ? new Date(integration.tokenExpiry).getTime() : 0;
@@ -179,8 +181,9 @@ export async function getValidAccessToken(
   const refreshed = await refreshAccessToken(integration.refreshToken);
   const newExpiry = new Date(Date.now() + refreshed.expiresIn * 1000).toISOString();
 
-  if (supabase) {
-    await supabase
+  const client = dbClient || supabase;
+  if (client) {
+    await client
       .from("google_calendar_integrations")
       .update({
         access_token: refreshed.accessToken,
@@ -429,17 +432,19 @@ export async function deleteSubjectFromGoogleCalendar(
 export async function syncAllSubjectsToGoogle(
   accessToken: string,
   calendarId: string,
-  subjects: Subject[]
+  subjects: Subject[],
+  dbClient?: SupabaseClient | null
 ): Promise<Array<{ subjectId: string; googleEventId: string }>> {
   const results: Array<{ subjectId: string; googleEventId: string }> = [];
+  const client = dbClient || supabase;
 
   for (const subject of subjects) {
     // Nếu môn học được người dùng đánh dấu BỎ QUA (không đồng bộ Google Calendar)
     if (subject.syncToGoogle === false) {
       if (subject.googleEventId) {
         await deleteSubjectFromGoogleCalendar(accessToken, calendarId, subject.googleEventId);
-        if (supabase) {
-          await supabase.from("subjects").update({ google_event_id: null }).eq("id", subject.id);
+        if (client) {
+          await client.from("subjects").update({ google_event_id: null }).eq("id", subject.id);
         }
       }
       continue;
@@ -450,8 +455,8 @@ export async function syncAllSubjectsToGoogle(
       results.push({ subjectId: subject.id, googleEventId: eventId });
 
       // Lưu google_event_id vào Supabase
-      if (supabase) {
-        await supabase
+      if (client) {
+        await client
           .from("subjects")
           .update({ google_event_id: eventId })
           .eq("id", subject.id);

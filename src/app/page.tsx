@@ -1,8 +1,8 @@
-import { redirect } from "next/navigation";
+import { LandingPage } from "@/components/landing/LandingPage";
 
 /**
- * Trang gốc '/' tự động chuyển hướng người dùng đến trang tổng quan '/dashboard'
+ * Trang chủ công khai '/' giới thiệu sản phẩm LEVRN
  */
 export default function HomePage() {
-  redirect("/dashboard");
+  return <LandingPage />;
 }

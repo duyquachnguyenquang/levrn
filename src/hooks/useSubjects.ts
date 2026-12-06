@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Subject, SubjectFormData } from "@/lib/types";
 import { supabase, mapRowToSubject, mapSubjectToRow } from "@/lib/supabase";
+import { getSupabaseAuthHeaders } from "@/lib/authHeaders";
 import { isPastSemester } from "@/lib/semesterUtils";
 
 const LOCAL_STORAGE_KEY = "levrn_subjects_data";
@@ -227,9 +228,10 @@ async function triggerGoogleCalendarSync(
   payload: { subject?: Subject; googleEventId?: string }
 ): Promise<string | undefined> {
   try {
+    const authHeaders = await getSupabaseAuthHeaders();
     const res = await fetch("/api/calendar/google/sync", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...authHeaders },
       body: JSON.stringify({
         action,
         subject: payload.subject,

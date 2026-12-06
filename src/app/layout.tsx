@@ -13,8 +13,8 @@ const beVietnamPro = Be_Vietnam_Pro({
 });
 
 export const metadata: Metadata = {
-  title: "LEVRN - Quản lý tiến độ học tập thông minh",
-  description: "Web app cá nhân quản lý môn học, phiên học, mục tiêu và tiến độ học tập hiệu quả dành cho sinh viên.",
+  title: "LEVRN - Nền tảng quản lý học tập thông minh cho sinh viên",
+  description: "Quản lý môn học, lịch học, điểm danh, bảng điểm GPA 4.0, kế hoạch tự học và đồ án nhóm trên một nền tảng duy nhất.",
   icons: {
     icon: [
       { url: "/logo.svg", type: "image/svg+xml" },

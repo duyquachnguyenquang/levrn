@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { StudyTask, GroupProject, Subject } from "@/lib/types";
+import { getSupabaseAuthHeaders, prepareGoogleOAuthCookie } from "@/lib/authHeaders";
 
 export interface GoogleTasksStatus {
   connected: boolean;
@@ -20,7 +21,10 @@ export function useGoogleTasks() {
   const fetchStatus = useCallback(async () => {
     try {
       setIsLoading(true);
-      const res = await fetch("/api/tasks/google/sync");
+      const authHeaders = await getSupabaseAuthHeaders();
+      const res = await fetch("/api/tasks/google/sync", {
+        headers: authHeaders,
+      });
       if (res.ok) {
         const data = await res.json();
         setStatus({
@@ -42,7 +46,8 @@ export function useGoogleTasks() {
   }, [fetchStatus]);
 
   // Điều hướng người dùng tới Google OAuth consent screen
-  const connect = useCallback((returnUrl?: string) => {
+  const connect = useCallback(async (returnUrl?: string) => {
+    await prepareGoogleOAuthCookie();
     const currentPath =
       returnUrl || (typeof window !== "undefined" ? window.location.pathname : "/dashboard");
     window.location.href = `/api/auth/google?returnUrl=${encodeURIComponent(currentPath)}`;
@@ -66,9 +71,10 @@ export function useGoogleTasks() {
     }> => {
       try {
         setIsSyncing(true);
+        const authHeaders = await getSupabaseAuthHeaders();
         const res = await fetch("/api/tasks/google/sync", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...authHeaders },
           body: JSON.stringify({
             action: "sync-all",
             personalTasks: params?.personalTasks,
@@ -117,9 +123,10 @@ export function useGoogleTasks() {
     }> => {
       try {
         setIsSyncing(true);
+        const authHeaders = await getSupabaseAuthHeaders();
         const res = await fetch("/api/tasks/google/sync", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...authHeaders },
           body: JSON.stringify({
             action: "sync-personal",
             personalTasks: params?.personalTasks,
@@ -162,9 +169,10 @@ export function useGoogleTasks() {
     }> => {
       try {
         setIsSyncing(true);
+        const authHeaders = await getSupabaseAuthHeaders();
         const res = await fetch("/api/tasks/google/sync", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...authHeaders },
           body: JSON.stringify({
             action: "sync-group",
             groups: params?.groups,

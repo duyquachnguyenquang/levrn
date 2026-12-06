@@ -18,69 +18,109 @@ export interface UserProfile {
   avatarUrl?: string;
 }
 
-const DEFAULT_PROFILE: UserProfile = {
-  fullName: "Quang Duy",
-  studentId: "2251010045",
-  email: "duy.qn@levrn.edu.vn",
-  phone: "0912345678",
-  university: "Đại học Giao thông Vận tải TP.HCM (UTH)",
-  major: "Quản trị Logistics & Chuỗi cung ứng",
-  academicYear: "K22 (2022 - 2026)",
-  bio: "Mục tiêu GPA 3.6+ & Tốt nghiệp đúng hạn",
+const EMPTY_PROFILE: UserProfile = {
+  fullName: "",
+  studentId: "",
+  email: "",
+  phone: "",
+  university: "",
+  major: "",
+  academicYear: "",
+  bio: "",
   avatarColor: "#7D39EB",
   avatarUrl: "",
 };
 
-const STORAGE_KEY = "levrn_user_profile";
 const PROFILE_UPDATE_EVENT = "levrn-profile-updated";
+
+function getProfileStorageKey(userId?: string) {
+  return userId ? `levrn_user_profile_${userId}` : "levrn_user_profile";
+}
 
 export function useUserProfile() {
   const { user } = useAuth();
-  const [profile, setProfile] = useState<UserProfile>(DEFAULT_PROFILE);
+  const [profile, setProfile] = useState<UserProfile>(EMPTY_PROFILE);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Nạp thông tin từ localStorage hoặc Supabase
-  const loadProfile = useCallback(() => {
-    try {
-      // 1. Kiểm tra localStorage trước
-      const saved = localStorage.getItem(STORAGE_KEY);
-      let localData: Partial<UserProfile> = {};
-      if (saved) {
-        try {
-          localData = JSON.parse(saved);
-        } catch {
-          // ignore error
-        }
-      }
-
-      // 2. Dữ liệu từ Supabase User Metadata nếu có
-      const meta = user?.user_metadata || {};
-
-      const merged: UserProfile = {
-        fullName: localData.fullName || meta.full_name || user?.email?.split("@")[0] || DEFAULT_PROFILE.fullName,
-        studentId: localData.studentId || meta.student_id || DEFAULT_PROFILE.studentId,
-        email: user?.email || localData.email || DEFAULT_PROFILE.email,
-        phone: localData.phone || meta.phone || DEFAULT_PROFILE.phone,
-        university: localData.university || meta.university || DEFAULT_PROFILE.university,
-        major: localData.major || meta.major || DEFAULT_PROFILE.major,
-        academicYear: localData.academicYear || meta.academic_year || DEFAULT_PROFILE.academicYear,
-        bio: localData.bio || meta.bio || DEFAULT_PROFILE.bio,
-        avatarColor: localData.avatarColor || meta.avatar_color || DEFAULT_PROFILE.avatarColor,
-        avatarUrl: localData.avatarUrl || meta.avatar_url || DEFAULT_PROFILE.avatarUrl,
-      };
-
-      setProfile(merged);
-    } catch (e) {
-      console.error("Lỗi nạp profile:", e);
-    } finally {
+  // Nạp thông tin từ cache theo user.id + đồng bộ từ bảng public.user_profiles trên Supabase
+  const loadProfile = useCallback(async () => {
+    if (!user) {
+      setProfile(EMPTY_PROFILE);
       setIsLoading(false);
+      return;
     }
+
+    const storageKey = getProfileStorageKey(user.id);
+    const meta = user.user_metadata || {};
+
+    // 1. Đọc cache local của đúng user hiện tại để hiển thị ngay lập tức
+    let localData: Partial<UserProfile> = {};
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (saved) {
+        localData = JSON.parse(saved);
+      }
+    } catch {
+      // ignore parse error
+    }
+
+    const fallbackProfile: UserProfile = {
+      id: user.id,
+      fullName: localData.fullName || meta.full_name || meta.name || user.email?.split("@")[0] || "",
+      studentId: localData.studentId || meta.student_id || "",
+      email: user.email || localData.email || "",
+      phone: localData.phone || meta.phone || "",
+      university: localData.university || meta.university || "",
+      major: localData.major || meta.major || "",
+      academicYear: localData.academicYear || meta.academic_year || "",
+      bio: localData.bio || meta.bio || "",
+      avatarColor: localData.avatarColor || meta.avatar_color || "#7D39EB",
+      avatarUrl: localData.avatarUrl || meta.avatar_url || meta.picture || "",
+    };
+
+    setProfile(fallbackProfile);
+
+    // 2. Lấy dữ liệu chính thức từ bảng public.user_profiles trên Supabase
+    if (supabase) {
+      try {
+        const { data, error } = await supabase
+          .from("user_profiles")
+          .select("*")
+          .eq("id", user.id)
+          .maybeSingle();
+
+        if (!error && data) {
+          const dbProfile: UserProfile = {
+            id: user.id,
+            fullName: data.full_name || fallbackProfile.fullName,
+            studentId: data.student_id || "",
+            email: data.email || user.email || "",
+            phone: data.phone || "",
+            university: data.university || "",
+            major: data.major || "",
+            academicYear: data.academic_year || "",
+            bio: data.bio || "",
+            avatarColor: data.avatar_color || "#7D39EB",
+            avatarUrl: data.avatar_url || fallbackProfile.avatarUrl || "",
+          };
+          setProfile(dbProfile);
+          try {
+            localStorage.setItem(storageKey, JSON.stringify(dbProfile));
+          } catch {
+            // ignore storage error
+          }
+        }
+      } catch (e) {
+        console.error("Lỗi tải hồ sơ từ Supabase:", e);
+      }
+    }
+
+    setIsLoading(false);
   }, [user]);
 
   useEffect(() => {
     loadProfile();
 
-    // Lắng nghe sự kiện cập nhật profile từ các component khác
     const handleUpdate = () => {
       loadProfile();
     };
@@ -95,23 +135,31 @@ export function useUserProfile() {
   }, [loadProfile]);
 
   // Cập nhật thông tin người dùng
-  const updateProfile = async (updates: Partial<UserProfile>): Promise<{ success: boolean; error?: string }> => {
+  const updateProfile = async (
+    updates: Partial<UserProfile>
+  ): Promise<{ success: boolean; error?: string }> => {
+    if (!user) {
+      return { success: false, error: "Bạn cần đăng nhập để cập nhật hồ sơ." };
+    }
+
     try {
+      const storageKey = getProfileStorageKey(user.id);
       const newProfile: UserProfile = {
         ...profile,
         ...updates,
+        id: user.id,
+        email: updates.email || user.email || profile.email,
       };
 
-      // 1. Lưu ngay vào localStorage để phản hồi tức thì
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(newProfile));
+      // 1. Lưu ngay vào cache theo user.id để phản hồi tức thì
+      localStorage.setItem(storageKey, JSON.stringify(newProfile));
       setProfile(newProfile);
 
       // Phát sự kiện để Topbar và các view khác cập nhật ngay lập tức
       window.dispatchEvent(new Event(PROFILE_UPDATE_EVENT));
 
-      // 2. Đồng bộ lên Supabase nếu có kết nối
-      if (supabase && user) {
-        // Cập nhật user_metadata trong Supabase Auth
+      // 2. Đồng bộ lên Supabase
+      if (supabase) {
         await supabase.auth.updateUser({
           data: {
             full_name: newProfile.fullName,
@@ -126,24 +174,24 @@ export function useUserProfile() {
           },
         });
 
-        // Cập nhật bảng public.user_profiles nếu có
-        try {
-          await supabase.from("user_profiles").upsert({
-            id: user.id,
-            full_name: newProfile.fullName,
-            student_id: newProfile.studentId,
-            email: newProfile.email,
-            phone: newProfile.phone,
-            university: newProfile.university,
-            major: newProfile.major,
-            academic_year: newProfile.academicYear,
-            bio: newProfile.bio,
-            avatar_color: newProfile.avatarColor,
-            avatar_url: newProfile.avatarUrl,
-            updated_at: new Date().toISOString(),
-          });
-        } catch {
-          // Bỏ qua nếu bảng chưa tồn tại
+        const { error } = await supabase.from("user_profiles").upsert({
+          id: user.id,
+          full_name: newProfile.fullName,
+          student_id: newProfile.studentId,
+          email: newProfile.email,
+          phone: newProfile.phone,
+          university: newProfile.university,
+          major: newProfile.major,
+          academic_year: newProfile.academicYear,
+          bio: newProfile.bio,
+          avatar_color: newProfile.avatarColor,
+          avatar_url: newProfile.avatarUrl,
+          updated_at: new Date().toISOString(),
+        });
+
+        if (error) {
+          console.error("Lỗi upsert user_profiles:", error);
+          return { success: false, error: error.message };
         }
       }
 

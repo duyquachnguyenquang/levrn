@@ -1,8 +1,11 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import React, { useState, useEffect, Suspense } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/lib/supabase";
+import { BrandLogo } from "@/components/ui/brand-logo";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -11,20 +14,27 @@ import {
   Mail,
   Phone,
   Lock,
-  ArrowRight,
+  ArrowLeft,
   CheckCircle2,
   AlertCircle,
   Eye,
   EyeOff,
-  Sparkles,
   ShieldCheck,
 } from "lucide-react";
 
-export default function AuthPage() {
+function AuthPageContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { user, signIn, signUp, signInWithGoogle, isLoading } = useAuth();
 
-  const [mode, setMode] = useState<"signup" | "signin">("signup");
+  const initialMode = searchParams.get("mode") === "signup" ? "signup" : "signin";
+  const rawNext = searchParams.get("next") || "/dashboard";
+  const safeNextPath =
+    rawNext.startsWith("/") && !rawNext.startsWith("//") && rawNext !== "/login"
+      ? rawNext
+      : "/dashboard";
+
+  const [mode, setMode] = useState<"signup" | "signin">(initialMode);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
@@ -35,15 +45,24 @@ export default function AuthPage() {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const [isResettingPassword, setIsResettingPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
 
-  // Nếu đã đăng nhập, tự động chuyển hướng sang Dashboard
+  // Cập nhật mode khi query ?mode=... thay đổi
+  useEffect(() => {
+    const qMode = searchParams.get("mode");
+    if (qMode === "signup" || qMode === "signin") {
+      setMode(qMode);
+    }
+  }, [searchParams]);
+
+  // Nếu đã đăng nhập, tự động chuyển hướng sang trang đích (mặc định /dashboard)
   useEffect(() => {
     if (!isLoading && user) {
-      router.push("/dashboard");
+      router.replace(safeNextPath);
     }
-  }, [user, isLoading, router]);
+  }, [user, isLoading, router, safeNextPath]);
 
   // Đánh giá độ mạnh mật khẩu (Password Strength)
   const getPasswordStrength = (pwd: string) => {
@@ -93,7 +112,7 @@ export default function AuthPage() {
         if (result.requireConfirmation) {
           setSuccessNotice(`Đã gửi email kích hoạt đến "${email}". Vui lòng kiểm tra hộp thư của bạn!`);
         } else {
-          router.push("/dashboard");
+          router.replace(safeNextPath);
         }
       } else {
         setErrorMessage(result.error || "Đăng ký không thành công.");
@@ -105,7 +124,7 @@ export default function AuthPage() {
       setIsSubmitting(false);
 
       if (result.success) {
-        router.push("/dashboard");
+        router.replace(safeNextPath);
       } else {
         setErrorMessage(result.error || "Email hoặc mật khẩu không chính xác.");
       }
@@ -122,38 +141,78 @@ export default function AuthPage() {
     }
   };
 
+  const handleForgotPassword = async () => {
+    setErrorMessage(null);
+    setSuccessNotice(null);
+
+    if (!email.trim()) {
+      setErrorMessage("Vui lòng nhập email của bạn vào ô E-mail trước khi khôi phục mật khẩu.");
+      return;
+    }
+    if (!supabase) {
+      setErrorMessage("Chưa cấu hình Supabase Client.");
+      return;
+    }
+
+    setIsResettingPassword(true);
+    try {
+      const redirectTo =
+        typeof window !== "undefined" ? `${window.location.origin}/login?mode=signin` : undefined;
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo,
+      });
+      if (error) {
+        setErrorMessage(error.message);
+      } else {
+        setSuccessNotice(`Đã gửi liên kết đặt lại mật khẩu đến "${email.trim()}". Vui lòng kiểm tra hộp thư.`);
+      }
+    } catch (err: any) {
+      setErrorMessage(err.message || "Không thể gửi email khôi phục mật khẩu.");
+    } finally {
+      setIsResettingPassword(false);
+    }
+  };
+
   return (
     <div className="min-h-screen w-full flex items-center justify-center p-4 sm:p-6 lg:p-8 bg-[#F5F6FA] dark:bg-[#0B0D12] transition-colors">
       {/* Container thẻ chính: Chia 2 nửa (Banner bên trái + Form bên phải) bo góc 5-10% */}
       <div className="w-full max-w-4xl bg-card border border-border/80 shadow-2xl rounded-lg overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[580px]">
         {/* ================= CỘT TRÁI: BRAND BANNER GRAPHIC ================= */}
-        <div className="relative lg:col-span-5 bg-[#4C44F6] text-white p-8 sm:p-10 flex flex-col justify-between overflow-hidden select-none">
+        <div className="relative lg:col-span-5 bg-[#7D39EB] text-white p-8 sm:p-10 flex flex-col justify-between overflow-hidden select-none">
           {/* Lớp hình khối đồ hoạ trang trí trừu tượng LEVRN */}
           <div className="absolute inset-0 pointer-events-none overflow-hidden">
-            {/* Vòng cong tròn màu hồng Magenta phong cách Modern Poster */}
-            <div className="absolute -bottom-16 -left-16 w-80 h-80 rounded-full border-[38px] border-[#FF2A85] opacity-90 transform -rotate-12" />
-            <div className="absolute bottom-20 left-12 w-48 h-48 rounded-full border-[32px] border-[#FF2A85] opacity-90" />
-            {/* Điểm nhấn vàng chanh Lime LEVRN */}
+            <div className="absolute -bottom-16 -left-16 w-80 h-80 rounded-full border-[38px] border-[#C6FF33]/85 opacity-90 transform -rotate-12" />
+            <div className="absolute bottom-20 left-12 w-48 h-48 rounded-full border-[32px] border-black/20 opacity-90" />
             <div className="absolute top-1/2 -right-8 w-24 h-24 rounded-full bg-[#C6FF33]/25 blur-xl" />
           </div>
 
           {/* Logo khối thương hiệu ở góc trên bên trái */}
-          <div className="relative z-10 flex items-start gap-2.5">
-            <div className="bg-[#FF2A85] text-white text-[10px] font-black uppercase tracking-widest px-1.5 py-2.5 rounded-xs writing-vertical shadow-xs flex items-center justify-center">
-              LEVRN
-            </div>
-            <div className="text-3xl sm:text-4xl font-black tracking-tighter leading-[0.88] uppercase">
-              <div>STUDY</div>
-              <div>CUM</div>
-              <div>BER</div>
+          <div className="relative z-10 space-y-5">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-black/25 hover:bg-black/40 border border-white/15 text-[11px] font-bold text-white transition-colors"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Trang chủ</span>
+            </Link>
+
+            <div className="flex items-start gap-2.5">
+              <div className="bg-[#C6FF33] text-black text-[10px] font-black uppercase tracking-widest px-1.5 py-2.5 rounded-xs writing-vertical shadow-xs flex items-center justify-center">
+                LEVRN
+              </div>
+              <div className="text-3xl sm:text-4xl font-black tracking-tighter leading-[0.88] uppercase">
+                <div>STUDY</div>
+                <div>SMART</div>
+                <div className="text-[#C6FF33]">OS</div>
+              </div>
             </div>
           </div>
 
           {/* Thông điệp bên dưới */}
-          <div className="relative z-10 mt-20 lg:mt-0 pt-8">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-black/30 backdrop-blur-md border border-white/15 text-[11px] font-bold text-white/95">
+          <div className="relative z-10 mt-16 lg:mt-0 pt-8">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-black/30 backdrop-blur-md border border-white/15 text-[11px] font-bold text-white/95">
               <ShieldCheck className="h-3.5 w-3.5 text-[#C6FF33]" />
-              <span>Bảo mật dữ liệu cá nhân 100%</span>
+              <span>Dữ liệu riêng tư theo tài khoản</span>
             </div>
           </div>
         </div>
@@ -162,9 +221,12 @@ export default function AuthPage() {
         <div className="lg:col-span-7 p-6 sm:p-10 lg:p-12 flex flex-col justify-between bg-card">
           <div>
             {/* Header tinh gọn theo Rule 1.1: Tiêu đề đứng độc lập, không chữ thừa */}
-            <h1 className="text-3xl sm:text-4xl font-black text-[#FF2A85] tracking-tight mb-6">
-              {mode === "signup" ? "Sign up" : "Sign in"}
-            </h1>
+            <div className="flex items-center justify-between gap-3 mb-6">
+              <h1 className="text-3xl sm:text-4xl font-black text-foreground tracking-tight">
+                {mode === "signup" ? "Đăng ký" : "Đăng nhập"}
+              </h1>
+              <BrandLogo variant="icon" className="h-8 w-8 lg:hidden" />
+            </div>
 
             {/* Thông báo lỗi nếu có */}
             {errorMessage && (
@@ -339,6 +401,14 @@ export default function AuthPage() {
                         <Lock className="h-3.5 w-3.5 text-muted-foreground" />
                         <span>Password</span>
                       </Label>
+                      <button
+                        type="button"
+                        onClick={handleForgotPassword}
+                        disabled={isResettingPassword}
+                        className="text-[11px] font-bold text-[#7D39EB] hover:underline disabled:opacity-50"
+                      >
+                        {isResettingPassword ? "Đang gửi..." : "Quên mật khẩu?"}
+                      </button>
                     </div>
                     <div className="relative">
                       <Input
@@ -367,44 +437,46 @@ export default function AuthPage() {
                 <Button
                   type="submit"
                   disabled={isSubmitting}
-                  className="h-10 px-8 rounded-md bg-[#4C44F6] hover:bg-[#3D35E5] text-white font-bold text-xs shadow-md transition-all active:scale-95"
+                  className="h-10 px-8 rounded-md bg-[#7D39EB] hover:bg-[#6B28D9] text-white font-bold text-xs shadow-md transition-all active:scale-95"
                 >
                   {isSubmitting ? (
                     "Đang xử lý..."
                   ) : mode === "signup" ? (
-                    "Create account"
+                    "Tạo tài khoản"
                   ) : (
-                    "Sign in"
+                    "Đăng nhập"
                   )}
                 </Button>
 
                 <div className="text-xs text-muted-foreground">
                   {mode === "signup" ? (
                     <span>
-                      Already have an account?{" "}
+                      Đã có tài khoản?{" "}
                       <button
                         type="button"
                         onClick={() => {
                           setMode("signin");
                           setErrorMessage(null);
+                          setSuccessNotice(null);
                         }}
-                        className="text-[#FF2A85] font-bold hover:underline"
+                        className="text-[#7D39EB] font-bold hover:underline"
                       >
-                        Sign in
+                        Đăng nhập
                       </button>
                     </span>
                   ) : (
                     <span>
-                      Don't have an account?{" "}
+                      Chưa có tài khoản?{" "}
                       <button
                         type="button"
                         onClick={() => {
                           setMode("signup");
                           setErrorMessage(null);
+                          setSuccessNotice(null);
                         }}
-                        className="text-[#FF2A85] font-bold hover:underline"
+                        className="text-[#7D39EB] font-bold hover:underline"
                       >
-                        Sign up
+                        Đăng ký ngay
                       </button>
                     </span>
                   )}
@@ -450,5 +522,19 @@ export default function AuthPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function AuthPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen w-full flex items-center justify-center bg-[#F5F6FA] dark:bg-[#0B0D12]">
+          <div className="h-5 w-5 border-2 border-[#7D39EB] border-t-transparent rounded-full animate-spin" />
+        </div>
+      }
+    >
+      <AuthPageContent />
+    </Suspense>
   );
 }

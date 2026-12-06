@@ -29,6 +29,47 @@ const AuthContext = createContext<AuthContextType>({
   signOut: async () => {},
 });
 
+const ACTIVE_USER_KEY = "levrn_active_user_id";
+
+/**
+ * Xóa toàn bộ cache dữ liệu LEVRN trong localStorage khi đăng xuất hoặc đổi tài khoản
+ * nhằm tránh rò rỉ dữ liệu giữa các tài khoản dùng chung trình duyệt.
+ */
+function clearLevrnLocalCache() {
+  if (typeof window === "undefined") return;
+  try {
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith("levrn_")) {
+        keysToRemove.push(key);
+      }
+    }
+    keysToRemove.forEach((k) => localStorage.removeItem(k));
+  } catch (e) {
+    console.warn("Không thể xóa cache localStorage:", e);
+  }
+}
+
+function syncActiveUserCache(nextUserId: string | null) {
+  if (typeof window === "undefined") return;
+  try {
+    const prevUserId = localStorage.getItem(ACTIVE_USER_KEY);
+    if (!nextUserId) {
+      if (prevUserId) {
+        clearLevrnLocalCache();
+      }
+      return;
+    }
+    if (prevUserId && prevUserId !== nextUserId) {
+      clearLevrnLocalCache();
+    }
+    localStorage.setItem(ACTIVE_USER_KEY, nextUserId);
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -42,6 +83,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     // 1. Kiểm tra session hiện tại
     supabase.auth.getSession().then(({ data: { session } }) => {
+      syncActiveUserCache(session?.user?.id ?? null);
       setSession(session);
       setUser(session?.user ?? null);
       setIsLoading(false);
@@ -49,6 +91,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     // 2. Lắng nghe thay đổi trạng thái xác thực
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      syncActiveUserCache(session?.user?.id ?? null);
       setSession(session);
       setUser(session?.user ?? null);
       setIsLoading(false);
@@ -170,6 +213,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // Đăng xuất
   const signOut = async () => {
+    clearLevrnLocalCache();
     if (!supabase) return;
     try {
       await supabase.auth.signOut();

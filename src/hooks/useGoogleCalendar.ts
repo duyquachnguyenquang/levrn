@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { getSupabaseAuthHeaders, prepareGoogleOAuthCookie } from "@/lib/authHeaders";
 
 export interface GoogleCalendarStatus {
   connected: boolean;
@@ -23,7 +24,10 @@ export function useGoogleCalendar() {
   const fetchStatus = useCallback(async () => {
     try {
       setIsLoading(true);
-      const res = await fetch("/api/calendar/google/sync");
+      const authHeaders = await getSupabaseAuthHeaders();
+      const res = await fetch("/api/calendar/google/sync", {
+        headers: authHeaders,
+      });
       if (res.ok) {
         const data = await res.json();
         setStatus(data);
@@ -42,7 +46,8 @@ export function useGoogleCalendar() {
   }, [fetchStatus]);
 
   // Điều hướng người dùng tới Google OAuth consent screen
-  const connect = useCallback((returnUrl?: string) => {
+  const connect = useCallback(async (returnUrl?: string) => {
+    await prepareGoogleOAuthCookie();
     const currentPath = returnUrl || (typeof window !== "undefined" ? window.location.pathname : "/dashboard");
     window.location.href = `/api/auth/google?returnUrl=${encodeURIComponent(currentPath)}`;
   }, []);
@@ -51,8 +56,10 @@ export function useGoogleCalendar() {
   const disconnect = useCallback(async () => {
     try {
       setIsDisconnecting(true);
+      const authHeaders = await getSupabaseAuthHeaders();
       const res = await fetch("/api/calendar/google/sync", {
         method: "DELETE",
+        headers: authHeaders,
       });
       if (res.ok) {
         setStatus({ connected: false, isSyncEnabled: false });
@@ -71,9 +78,10 @@ export function useGoogleCalendar() {
   const syncAll = useCallback(async (): Promise<{ success: boolean; count?: number; error?: string }> => {
     try {
       setIsSyncing(true);
+      const authHeaders = await getSupabaseAuthHeaders();
       const res = await fetch("/api/calendar/google/sync", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...authHeaders },
         body: JSON.stringify({ action: "sync-all" }),
       });
       const data = await res.json();
