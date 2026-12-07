@@ -114,7 +114,12 @@ export function generateSubjectSessions(subject: Subject): ResolvedClassSession[
         }
 
         for (let week = 0; week < totalWeeks; week++) {
+          const weekNum = week + 1;
           slots.forEach((slot) => {
+            // Lọc theo phạm vi tuần áp dụng (nếu có cấu hình fromWeek / toWeek)
+            if (slot.fromWeek && weekNum < slot.fromWeek) return;
+            if (slot.toWeek && weekNum > slot.toWeek) return;
+
             const dayDiff = (slot.dayOfWeek - start.getDay() + 7) % 7;
             const sessionTime = start.getTime() + (week * 7 + dayDiff) * 86400000;
 
@@ -133,7 +138,7 @@ export function generateSubjectSessions(subject: Subject): ResolvedClassSession[
               sessions.push({
                 subject,
                 dateStr: dateKey,
-                weekNumber: week + 1,
+                weekNumber: weekNum,
                 startTime: slot.startTime || subject.startTime,
                 endTime: slot.endTime || subject.endTime,
                 room: slot.room || subject.room,
@@ -256,7 +261,11 @@ export function generateBaseScheduledDates(
   }> = [];
 
   for (let week = 0; week < weeks; week++) {
+    const weekNum = week + 1;
     slots.forEach((slot) => {
+      if (slot.fromWeek && weekNum < slot.fromWeek) return;
+      if (slot.toWeek && weekNum > slot.toWeek) return;
+
       const dayDiff = (slot.dayOfWeek - start.getDay() + 7) % 7;
       const sessionTime = start.getTime() + (week * 7 + dayDiff) * 86400000;
       if (sessionTime <= endTimestamp) {
@@ -266,7 +275,7 @@ export function generateBaseScheduledDates(
           dayOfWeek: slot.dayOfWeek,
           startTime: slot.startTime,
           endTime: slot.endTime,
-          weekNumber: week + 1,
+          weekNumber: weekNum,
         });
       }
     });

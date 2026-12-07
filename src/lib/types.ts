@@ -38,7 +38,7 @@ export const WEEKDAYS = [
   { value: 0, label: "CN", fullLabel: "Chủ Nhật" },
 ] as const;
 
-// Khung lịch học cố định hàng tuần (hỗ trợ 1, 2 hoặc nhiều ca/tuần với ca/phòng/cơ sở riêng)
+// Khung lịch học cố định hàng tuần (hỗ trợ 1, 2 hoặc nhiều ca/tuần với ca/phòng/cơ sở & phạm vi tuần riêng)
 export interface WeeklyScheduleSlot {
   id: string;
   dayOfWeek: number;       // 0: CN, 1: T2, ..., 6: T7
@@ -47,6 +47,8 @@ export interface WeeklyScheduleSlot {
   room?: string;           // Phòng học riêng cho buổi này (VD: "B.304")
   campus?: string;         // Cơ sở riêng cho buổi này (VD: "Cơ sở 1")
   mapUrl?: string;         // Link Google Maps cơ sở
+  fromWeek?: number;       // Áp dụng từ tuần thứ mấy (1-based, bỏ trống = từ tuần 1)
+  toWeek?: number;         // Áp dụng đến tuần thứ mấy (1-based, bỏ trống = đến hết khóa)
 }
 
 // Loại điều chỉnh / ngoại lệ lịch học ngoài khung cố định hàng tuần

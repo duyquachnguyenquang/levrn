@@ -810,6 +810,8 @@ export function SubjectForm({
     const cleanedSlots: WeeklyScheduleSlot[] = weeklySlots.map((s) => {
       const matchedCampus = getCampusByName(s.campus) || getCampusByName(s.mapUrl);
       const campusStr = s.campus?.trim() || undefined;
+      const fromW = s.fromWeek && s.fromWeek > 0 ? Math.floor(s.fromWeek) : undefined;
+      const toW = s.toWeek && s.toWeek > 0 ? Math.floor(s.toWeek) : undefined;
       return {
         id: s.id,
         dayOfWeek: s.dayOfWeek,
@@ -821,6 +823,8 @@ export function SubjectForm({
           matchedCampus?.mapUrl ||
           s.mapUrl?.trim() ||
           (campusStr ? `https://maps.google.com/?q=${encodeURIComponent(campusStr)}` : undefined),
+        ...(fromW ? { fromWeek: fromW } : {}),
+        ...(toW ? { toWeek: toW } : {}),
       };
     });
 
@@ -1045,8 +1049,15 @@ export function SubjectForm({
                               {getWeekdayLabel(slot.dayOfWeek)}
                             </span>
                             <div className="min-w-0 flex-1">
-                              <div className="font-bold text-foreground truncate">
-                                {formatShiftLabel(slot.startTime, slot.endTime)}
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <span className="font-bold text-foreground truncate">
+                                  {formatShiftLabel(slot.startTime, slot.endTime)}
+                                </span>
+                                {(slot.fromWeek || slot.toWeek) && (
+                                  <span className="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-xs bg-[#7D39EB]/15 text-[#7D39EB] border border-[#7D39EB]/30 shrink-0">
+                                    T{slot.fromWeek || 1}–T{slot.toWeek || totalWeeks || 15}
+                                  </span>
+                                )}
                               </div>
                               <div className="text-[11px] text-muted-foreground truncate">
                                 {slot.room ? `P.${slot.room}` : "Chưa có phòng"}
@@ -1706,6 +1717,50 @@ export function SubjectForm({
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
+                        </div>
+                      </div>
+
+                      {/* Phạm vi tuần áp dụng cho ca này (hỗ trợ môn đổi từ 1 buổi/tuần sang 2 buổi/tuần) */}
+                      <div className="grid grid-cols-2 gap-2">
+                        <div className="space-y-1">
+                          <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
+                            <Calendar className="h-3 w-3 text-[#7D39EB]" />
+                            <span>Từ tuần</span>
+                          </Label>
+                          <Input
+                            type="number"
+                            min={1}
+                            max={52}
+                            placeholder="1 (cả khóa)"
+                            value={slot.fromWeek ?? ""}
+                            onChange={(e) => {
+                              const raw = e.target.value;
+                              handleUpdateWeeklySlot(slot.id, {
+                                fromWeek: raw ? Math.max(1, parseInt(raw, 10) || 1) : undefined,
+                              });
+                            }}
+                            className="h-9 rounded-md text-xs font-mono"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
+                            <Calendar className="h-3 w-3 text-[#7D39EB]" />
+                            <span>Đến tuần</span>
+                          </Label>
+                          <Input
+                            type="number"
+                            min={1}
+                            max={52}
+                            placeholder={`${totalWeeks || 15} (hết khóa)`}
+                            value={slot.toWeek ?? ""}
+                            onChange={(e) => {
+                              const raw = e.target.value;
+                              handleUpdateWeeklySlot(slot.id, {
+                                toWeek: raw ? Math.max(1, parseInt(raw, 10) || 1) : undefined,
+                              });
+                            }}
+                            className="h-9 rounded-md text-xs font-mono"
+                          />
                         </div>
                       </div>
 

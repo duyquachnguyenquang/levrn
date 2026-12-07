@@ -16,6 +16,14 @@ import {
 
 const LOCAL_STORAGE_KEY = "levrn_attendance_data";
 
+export interface BulkMakeupItem {
+  dateStr: string; // YYYY-MM-DD
+  subject: Subject;
+  startTime?: string;
+  endTime?: string;
+  room?: string;
+}
+
 /**
  * Tạo tự động danh sách các buổi học (1..totalWeeks) cho một môn học
  */
@@ -789,6 +797,103 @@ export function useAttendance(subjects: Subject[] = []) {
     [records, saveRecords]
   );
 
+  // Điểm danh bù hàng loạt cho nhiều ngày và nhiều môn cùng lúc (ghi 1 lần duy nhất)
+  const bulkMakeupCheckin = useCallback(
+    async (
+      items: BulkMakeupItem[],
+      status: AttendanceStatus = "present"
+    ): Promise<{ success: boolean; count: number; message: string }> => {
+      if (!items || items.length === 0) {
+        return { success: false, count: 0, message: "Chưa chọn buổi học nào để điểm danh bù" };
+      }
+
+      const now = new Date();
+      const todayStr = getLocalDateKey(now);
+      const nowIso = now.toISOString();
+
+      // Lọc các ngày hợp lệ (<= hôm nay) và khử trùng lặp theo (subject.id, dateStr)
+      const uniqueMap = new Map<string, BulkMakeupItem>();
+      items.forEach((item) => {
+        if (!item.dateStr || item.dateStr > todayStr) return;
+        const key = `${item.subject.id}__${item.dateStr}`;
+        if (!uniqueMap.has(key)) {
+          uniqueMap.set(key, item);
+        }
+      });
+
+      const validItems = Array.from(uniqueMap.values());
+      if (validItems.length === 0) {
+        return { success: false, count: 0, message: "Không có buổi học hợp lệ để điểm danh bù" };
+      }
+
+      let updatedList = [...records];
+      const redundantIdsToDelete: string[] = [];
+
+      for (const item of validItems) {
+        const { subject: sub, dateStr } = item;
+        const matchingIndices = updatedList
+          .map((r, i) => (r.subjectId === sub.id && r.date === dateStr ? i : -1))
+          .filter((i) => i !== -1);
+
+        if (matchingIndices.length > 0) {
+          const firstIdx = matchingIndices[0];
+          updatedList[firstIdx] = {
+            ...updatedList[firstIdx],
+            status,
+            checkinTime: nowIso,
+            updatedAt: nowIso,
+          };
+
+          if (matchingIndices.length > 1) {
+            const redundantIndices = new Set(matchingIndices.slice(1));
+            matchingIndices.slice(1).forEach((i) => {
+              redundantIdsToDelete.push(updatedList[i].id);
+            });
+            updatedList = updatedList.filter((_, i) => !redundantIndices.has(i));
+          }
+        } else {
+          const totalWeeks = sub.totalWeeks || 15;
+          const subRecords = updatedList.filter((r) => r.subjectId === sub.id);
+          const attendedCount = calculateAttendedCount(subRecords, todayStr);
+          const sessionNumber = Math.min(totalWeeks, attendedCount + 1);
+
+          const newRec: AttendanceRecord = {
+            id: `att-${sub.id}-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+            subjectId: sub.id,
+            subjectCode: sub.code,
+            subjectName: sub.name,
+            sessionNumber,
+            date: dateStr,
+            startTime: item.startTime || sub.startTime || "08:00",
+            endTime: item.endTime || sub.endTime || "10:30",
+            room: item.room || sub.room || "P.101",
+            status,
+            checkinTime: nowIso,
+            createdAt: nowIso,
+            updatedAt: nowIso,
+          };
+          updatedList.unshift(newRec);
+        }
+      }
+
+      if (redundantIdsToDelete.length > 0 && supabase) {
+        try {
+          await supabase.from("attendance_records").delete().in("id", redundantIdsToDelete);
+        } catch (err) {
+          console.error("Supabase delete redundant error:", err);
+        }
+      }
+
+      await saveRecords(updatedList);
+      return {
+        success: true,
+        count: validItems.length,
+        message: `Đã điểm danh bù ${validItems.length} buổi học`,
+      };
+    },
+    [records, saveRecords]
+  );
+
   // Hủy điểm danh cho một ngày (khi bấm nhầm)
   const cancelCheckinForDate = useCallback(
     async (dateStr: string, subjectIds?: string[]): Promise<{ success: boolean; message: string }> => {
@@ -863,6 +968,7 @@ export function useAttendance(subjects: Subject[] = []) {
     quickMarkSession,
     checkinSubjectToday,
     checkinMultipleSubjectsForDate,
+    bulkMakeupCheckin,
     cancelCheckinForDate,
     getSubjectAttendedCount,
     isSubjectDateCheckedIn,

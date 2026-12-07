@@ -5,7 +5,7 @@ import { CheckCircle2 } from "lucide-react";
 import { useSubjects } from "@/hooks/useSubjects";
 import { useStudyPlans } from "@/hooks/useStudyPlans";
 import { useGroups } from "@/hooks/useGroups";
-import { useAttendance } from "@/hooks/useAttendance";
+import { useAttendance, BulkMakeupItem } from "@/hooks/useAttendance";
 import { useNotifications } from "@/hooks/useNotifications";
 import {
   ScheduleCalendar,
@@ -47,6 +47,7 @@ export default function DashboardPage() {
   const {
     records: attendanceRecords,
     checkinMultipleSubjectsForDate,
+    bulkMakeupCheckin,
     cancelCheckinForDate,
   } = useAttendance(subjects);
   const { addNotification } = useNotifications();
@@ -130,6 +131,30 @@ export default function DashboardPage() {
     return res;
   };
 
+  // Xử lý điểm danh bù hàng loạt từ Lịch học
+  const handleBulkMakeupCheckin = async (items: BulkMakeupItem[]) => {
+    const res = await bulkMakeupCheckin(items);
+    if (res.success && res.count > 0) {
+      const uniqueCodes = Array.from(new Set(items.map((i) => i.subject.code)));
+      const codesSummary =
+        uniqueCodes.length <= 3
+          ? uniqueCodes.join(", ")
+          : `${uniqueCodes.slice(0, 3).join(", ")} +${uniqueCodes.length - 3}`;
+
+      await addNotification({
+        title: `Điểm danh bù hàng loạt: ${res.count} buổi học`,
+        message: `Đã ghi nhận điểm danh bù thành công ${res.count} buổi cho các môn [${codesSummary}].`,
+        type: "success",
+        category: "attendance",
+        link: "/dashboard",
+      });
+
+      setCheckinToast(`Đã điểm danh bù thành công ${res.count} buổi học!`);
+      setTimeout(() => setCheckinToast(null), 4000);
+    }
+    return res;
+  };
+
   return (
     <div className="space-y-6 sm:space-y-7 animate-in fade-in-50 duration-300">
       {/* Toast thông báo điểm danh */}
@@ -171,6 +196,7 @@ export default function DashboardPage() {
           attendanceRecords={attendanceRecords}
           onCheckinDate={handleCheckinDate}
           onCancelCheckinDate={handleCancelCheckinDate}
+          onBulkMakeupCheckin={handleBulkMakeupCheckin}
         />
 
         {/* Cột phải: Nhiệm vụ (Lịch học, Nhiệm vụ cá nhân & Nhiệm vụ nhóm trong tuần) */}

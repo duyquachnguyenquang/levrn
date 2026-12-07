@@ -19,6 +19,7 @@ import {
   CalendarCheck,
   Check,
   AlertCircle,
+  ListChecks,
 } from "lucide-react";
 import { Subject, StudyTask, StudyTaskFormData, AttendanceRecord } from "@/lib/types";
 import { Button } from "@/components/ui/button";
@@ -30,9 +31,13 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { TaskAssignModal } from "./TaskAssignModal";
+import {
+  BulkMakeupAttendanceModal,
+  MissedSessionItem,
+} from "./BulkMakeupAttendanceModal";
 import { GoogleCalendarModal } from "@/components/calendar/GoogleCalendarModal";
 import { useStudyPlans } from "@/hooks/useStudyPlans";
-import { useAttendance } from "@/hooks/useAttendance";
+import { useAttendance, BulkMakeupItem } from "@/hooks/useAttendance";
 import { cn } from "@/lib/utils";
 import { calculateAttendedCount, hasValidAttendanceCheckin } from "@/lib/checkinUtils";
 import { generateSubjectSessions } from "@/lib/scheduleUtils";
@@ -129,6 +134,9 @@ interface ScheduleCalendarProps {
     dateStr: string,
     subjectsToCancel: Subject[]
   ) => Promise<{ success: boolean; message?: string }>;
+  onBulkMakeupCheckin?: (
+    items: BulkMakeupItem[]
+  ) => Promise<{ success: boolean; count?: number; message?: string }>;
 }
 
 export function ScheduleCalendar({
@@ -142,6 +150,7 @@ export function ScheduleCalendar({
   attendanceRecords: propAttendanceRecords,
   onCheckinDate: propOnCheckinDate,
   onCancelCheckinDate: propOnCancelCheckinDate,
+  onBulkMakeupCheckin: propOnBulkMakeupCheckin,
 }: ScheduleCalendarProps) {
   const today = useMemo(() => new Date(), []);
   const todayKey = useMemo(() => toDateKey(today), [today]);
@@ -160,6 +169,8 @@ export function ScheduleCalendar({
 
   // Trạng thái modal thêm nhiệm vụ / gán hạn chót (+)
   const [isTaskAssignOpen, setIsTaskAssignOpen] = useState(false);
+  // Trạng thái modal điểm danh bù hàng loạt
+  const [isBulkMakeupOpen, setIsBulkMakeupOpen] = useState(false);
   // Trạng thái modal đồng bộ Google Calendar
   const [isGCalModalOpen, setIsGCalModalOpen] = useState(false);
 
@@ -279,6 +290,43 @@ export function ScheduleCalendar({
     } else {
       await fallbackAttendance.checkinMultipleSubjectsForDate(selectedDateStr, [sub]);
     }
+  };
+
+  // Danh sách các buổi học quá khứ (< hôm nay) chưa được điểm danh để điểm danh bù hàng loạt
+  const missedPastSessions = useMemo<MissedSessionItem[]>(() => {
+    const map = new Map<string, MissedSessionItem>();
+    sessionsByDate.forEach((sessions, dateStr) => {
+      if (dateStr >= todayKey) return;
+      sessions.forEach((ses) => {
+        if (isSessionCheckedIn(ses)) return;
+        const key = `${ses.subject.id}__${dateStr}`;
+        if (!map.has(key)) {
+          map.set(key, {
+            key,
+            dateStr,
+            subject: ses.subject,
+            startTime: ses.startTime,
+            endTime: ses.endTime,
+            room: ses.room,
+            weekNumber: ses.weekNumber,
+          });
+        }
+      });
+    });
+
+    return Array.from(map.values()).sort((a, b) => {
+      const cmpDate = b.dateStr.localeCompare(a.dateStr);
+      if (cmpDate !== 0) return cmpDate;
+      return (a.startTime || "").localeCompare(b.startTime || "");
+    });
+  }, [sessionsByDate, todayKey, isSessionCheckedIn]);
+
+  // Xử lý điểm danh bù hàng loạt
+  const handleBulkMakeupCheckin = async (items: BulkMakeupItem[]) => {
+    if (propOnBulkMakeupCheckin) {
+      return await propOnBulkMakeupCheckin(items);
+    }
+    return await fallbackAttendance.bulkMakeupCheckin(items);
   };
 
   // Map các nhiệm vụ theo ngày (dateKey) dựa trên deadline hoặc date
@@ -536,6 +584,33 @@ export function ScheduleCalendar({
                   )}
                 </>
               )}
+
+              {/* 0. Điểm danh bù hàng loạt */}
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                onClick={() => setIsBulkMakeupOpen(true)}
+                className={cn(
+                  "relative min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-8 rounded-lg transition-all active:scale-95 cursor-pointer flex items-center justify-center shrink-0",
+                  missedPastSessions.length > 0
+                    ? "bg-amber-500/15 hover:bg-amber-500/25 border-amber-500/40 text-amber-600 dark:text-amber-400"
+                    : "border-border/80 hover:border-[#7D39EB] hover:text-[#7D39EB] text-muted-foreground bg-background"
+                )}
+                title={
+                  missedPastSessions.length > 0
+                    ? `Điểm danh bù hàng loạt (${missedPastSessions.length} buổi chưa điểm danh)`
+                    : "Điểm danh bù hàng loạt"
+                }
+                aria-label="Điểm danh bù hàng loạt"
+              >
+                <ListChecks className="h-4 w-4" />
+                {missedPastSessions.length > 0 && (
+                  <span className="absolute top-0.5 right-0.5 min-w-[14px] h-[14px] px-0.5 rounded-xs bg-rose-500 text-white text-[9px] font-mono font-black leading-none flex items-center justify-center pointer-events-none">
+                    {missedPastSessions.length > 99 ? "99" : missedPastSessions.length}
+                  </span>
+                )}
+              </Button>
 
               {/* 1. Chọn tháng & Chế độ xem (Nút dạng icon Lịch) */}
               <Popover
@@ -1175,6 +1250,17 @@ export function ScheduleCalendar({
         onAssignDeadline={handleAssignDeadline}
         onCreateTask={handleCreateTask}
         onSelectDate={onSelectDate}
+      />
+
+      {/* Modal Điểm danh bù hàng loạt */}
+      <BulkMakeupAttendanceModal
+        open={isBulkMakeupOpen}
+        onOpenChange={setIsBulkMakeupOpen}
+        missedSessions={missedPastSessions}
+        subjects={subjects}
+        attendanceRecords={attendanceRecords}
+        todayKey={todayKey}
+        onConfirm={handleBulkMakeupCheckin}
       />
 
       {/* Modal Đồng bộ Google Calendar */}
