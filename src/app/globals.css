@@ -37,15 +37,15 @@
   }
 
   .dark {
-    /* LEVRN Brand Colors - Dark Mode (Deep Obsidian #0D0E12 + Charcoal Cards #13151B) */
-    --background: 230 20% 7%; /* #0D0E12 */
-    --foreground: 0 0% 98%;
+    /* LEVRN v2.0 Smoked Glass × Sharp Tech - Dark Mode (Obsidian #090A0E + Smoked Glass #14151B) */
+    --background: 230 22% 4.5%; /* #090A0E */
+    --foreground: 228 20% 96%; /* #F2F3F7 */
 
-    --card: 230 18% 11%; /* #13151B */
-    --card-foreground: 0 0% 98%;
+    --card: 232 16% 9%; /* #14151B */
+    --card-foreground: 228 20% 96%;
 
-    --popover: 230 18% 11%;
-    --popover-foreground: 0 0% 98%;
+    --popover: 232 16% 9.5%; /* #15161D */
+    --popover-foreground: 228 20% 96%;
 
     --primary: 263 81.3% 57.3%; /* #7D39EB */
     --primary-foreground: 0 0% 100%;
@@ -53,8 +53,8 @@
     --secondary: 76.8 100% 60%; /* #C6FF33 */
     --secondary-foreground: 0 0% 0%;
 
-    --muted: 230 15% 18%;
-    --muted-foreground: 230 10% 65%;
+    --muted: 232 14% 15%;
+    --muted-foreground: 230 10% 62%;
 
     --accent: 76.8 100% 60%; /* #C6FF33 */
     --accent-foreground: 0 0% 0%;
@@ -62,9 +62,9 @@
     --destructive: 0 62.8% 45.6%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 230 15% 18%;
-    --input: 230 15% 18%;
-    --ring: 76.8 100% 60%;
+    --border: 232 14% 16%;
+    --input: 232 14% 16%;
+    --ring: 263 81.3% 57.3%;
   }
 }
 
@@ -78,16 +78,40 @@
   }
 }
 
-/* Micro-animations & Tech vibe styles */
+/* Smoked Glass × Sharp Tech surface & micro-motion utilities */
 @layer utilities {
+  .levrn-glass {
+    @apply bg-card/95 border border-border/90 backdrop-blur-md;
+  }
+  .dark .levrn-glass {
+    background: linear-gradient(180deg, rgba(25, 26, 33, 0.92) 0%, rgba(18, 19, 25, 0.94) 100%);
+    border-color: rgba(255, 255, 255, 0.09);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 30px rgba(0, 0, 0, 0.36);
+  }
+
+  .levrn-glass-interactive {
+    @apply levrn-glass transition-all duration-300 ease-out hover:-translate-y-0.5;
+  }
+  .dark .levrn-glass-interactive:hover {
+    border-color: rgba(185, 171, 255, 0.28);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 12px 32px rgba(0, 0, 0, 0.48), 0 0 24px rgba(125, 57, 235, 0.14);
+  }
+
+  .levrn-micro-grid {
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+    background-size: 36px 36px;
+  }
+
   .tech-card {
-    @apply transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-lg hover:shadow-black/20 hover:border-border/90;
+    @apply transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/25 hover:border-border/90 dark:hover:border-[#B9ABFF]/30 dark:hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_12px_28px_rgba(0,0,0,0.45),0_0_20px_rgba(125,57,235,0.12)];
   }
   .tech-glow-lime {
-    @apply transition-all duration-300 hover:shadow-[0_0_20px_rgba(198,255,51,0.25)] hover:border-[#C6FF33]/50;
+    @apply transition-all duration-300 hover:shadow-[0_0_20px_rgba(198,255,51,0.22)] hover:border-[#C6FF33]/50;
   }
   .tech-glow-violet {
-    @apply transition-all duration-300 hover:shadow-[0_0_20px_rgba(125,57,235,0.25)] hover:border-[#7D39EB]/50;
+    @apply transition-all duration-300 hover:shadow-[0_0_22px_rgba(125,57,235,0.22)] hover:border-[#B9ABFF]/40;
   }
   .tech-interactive {
     @apply transition-transform duration-150 active:scale-95 cursor-pointer;

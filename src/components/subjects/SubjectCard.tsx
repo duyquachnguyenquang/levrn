@@ -15,6 +15,7 @@ import {
 import { getSubjectCoverImage } from "@/lib/imagePresets";
 import { MarqueeText } from "@/components/ui/marquee-text";
 import { formatShiftLabel, getCampusByName } from "@/lib/studyShifts";
+import { formatSubjectScheduleSummary } from "@/lib/scheduleUtils";
 import { isSubjectCompleted } from "@/lib/semesterUtils";
 
 // Component biểu đồ tròn tiến độ ngày học (Pie Chart)
@@ -163,23 +164,8 @@ export function SubjectCard({
       totalWeeks: checkinStatus.totalWeeks,
     }) || weekProgress?.status === "finished";
 
-  // Chuỗi lịch học và thời gian
-  const scheduleDaysText =
-    subject.scheduleDays && subject.scheduleDays.length > 0
-      ? subject.scheduleDays.map((d) => (d === 0 ? "CN" : `T${d + 1}`)).join(", ")
-      : subject.startDate && !isNaN(new Date(subject.startDate).getTime())
-      ? new Date(subject.startDate).getDay() === 0 ? "CN" : `T${new Date(subject.startDate).getDay() + 1}`
-      : "";
-
-  const timeText =
-    subject.startTime && subject.endTime
-      ? `${subject.startTime} - ${subject.endTime}`
-      : subject.startTime || "";
-
-  const scheduleText =
-    scheduleDaysText && timeText
-      ? `${scheduleDaysText} • ${timeText}`
-      : scheduleDaysText || timeText || "Chưa có lịch";
+  // Chuỗi lịch học và thời gian (hỗ trợ nhiều buổi/tuần & ca điều chỉnh)
+  const scheduleText = formatSubjectScheduleSummary(subject);
 
   // Chuỗi địa điểm (Phòng học / Cơ sở) và liên kết Google Maps
   const campusInfo = getCampusByName(subject.campus) || getCampusByName(subject.mapUrl);
@@ -278,7 +264,9 @@ export function SubjectCard({
             {/* Thông tin cốt lõi 1: Thời gian học (Thứ, Ca học) */}
             <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground min-w-0">
               <Clock className="w-3.5 h-3.5 text-[#7D39EB] shrink-0" />
-              <span className="truncate font-medium">{scheduleText}</span>
+              <div className="min-w-0 flex-1">
+                <MarqueeText text={scheduleText} className="font-medium" />
+              </div>
             </div>
 
             {/* Thông tin cốt lõi 2: Địa điểm học (Phòng học, Cơ sở) */}

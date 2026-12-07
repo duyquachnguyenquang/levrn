@@ -31,6 +31,8 @@ CREATE TABLE IF NOT EXISTS public.subjects (
     room VARCHAR(50),
     campus TEXT,
     map_url TEXT,
+    weekly_slots JSONB DEFAULT '[]'::jsonb,
+    schedule_exceptions JSONB DEFAULT '[]'::jsonb,
     is_completed BOOLEAN DEFAULT false,
     google_event_id TEXT,
     sync_to_google BOOLEAN DEFAULT true,
@@ -51,6 +53,8 @@ ALTER TABLE public.subjects ADD COLUMN IF NOT EXISTS end_time VARCHAR(20);
 ALTER TABLE public.subjects ADD COLUMN IF NOT EXISTS room VARCHAR(50);
 ALTER TABLE public.subjects ADD COLUMN IF NOT EXISTS campus TEXT;
 ALTER TABLE public.subjects ADD COLUMN IF NOT EXISTS map_url TEXT;
+ALTER TABLE public.subjects ADD COLUMN IF NOT EXISTS weekly_slots JSONB DEFAULT '[]'::jsonb;
+ALTER TABLE public.subjects ADD COLUMN IF NOT EXISTS schedule_exceptions JSONB DEFAULT '[]'::jsonb;
 ALTER TABLE public.subjects ADD COLUMN IF NOT EXISTS is_completed BOOLEAN DEFAULT false;
 ALTER TABLE public.subjects ADD COLUMN IF NOT EXISTS google_event_id TEXT;
 ALTER TABLE public.subjects ADD COLUMN IF NOT EXISTS sync_to_google BOOLEAN DEFAULT true;

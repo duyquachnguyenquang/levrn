@@ -17,6 +17,7 @@ import {
   ArrowUpRight,
   AlertTriangle,
   Clock,
+  Home,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -60,7 +61,7 @@ export function Topbar() {
   const router = useRouter();
   const { user, signOut } = useAuth();
   const { profile } = useUserProfile();
-  const { theme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications();
@@ -92,7 +93,7 @@ export function Topbar() {
       : "LEVRN Study");
 
   return (
-    <header className="h-16 sticky top-0 z-40 w-full border-b border-border/60 bg-background/95 backdrop-blur-md px-4 sm:px-8 flex items-center justify-between transition-colors">
+    <header className="h-16 sticky top-0 z-40 w-full border-b border-border/70 dark:border-white/[0.08] bg-background/88 dark:bg-[#090A0E]/82 backdrop-blur-xl px-4 sm:px-8 flex items-center justify-between transition-colors">
       {/* Cụm bên trái: Hamburger + Icon logo nhỏ (mobile) + Tiêu đề trang */}
       <div className="flex items-center gap-3">
         <div className="flex items-center gap-2 lg:hidden">
@@ -209,11 +210,11 @@ export function Topbar() {
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            className="rounded-lg min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 text-muted-foreground hover:text-foreground bg-card/60 border border-border/40 hover:bg-card hover:border-[#C6FF33]/40 transition-all duration-200 active:scale-90"
+            onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+            className="rounded-lg min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 text-muted-foreground hover:text-foreground bg-card/60 border border-border/40 dark:border-white/[0.08] hover:bg-card hover:border-[#C6FF33]/40 transition-all duration-200 active:scale-90"
             aria-label="Chuyển đổi chế độ sáng/tối"
           >
-            {theme === "dark" ? (
+            {resolvedTheme === "dark" ? (
               <Sun className="h-4.5 w-4.5 text-[#C6FF33] transition-transform rotate-0 hover:rotate-45 duration-300" />
             ) : (
               <Moon className="h-4.5 w-4.5 text-[#7D39EB] transition-transform rotate-0 hover:-rotate-12 duration-300" />
@@ -260,6 +261,15 @@ export function Topbar() {
             >
               <User className="h-4 w-4 text-[#7D39EB]" />
               <span>Thông tin cá nhân</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              asChild
+              className="gap-2 cursor-pointer text-xs rounded-md transition-colors hover:bg-muted/80 font-semibold"
+            >
+              <Link href="/">
+                <Home className="h-4 w-4 text-muted-foreground" />
+                <span>Trang chủ giới thiệu</span>
+              </Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             {user ? (

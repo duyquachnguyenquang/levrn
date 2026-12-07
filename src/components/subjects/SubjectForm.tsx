@@ -26,6 +26,9 @@ import {
   ACADEMIC_TERMS,
   AcademicTerm,
   WEEKDAYS,
+  WeeklyScheduleSlot,
+  ScheduleException,
+  ScheduleExceptionType,
 } from "@/lib/types";
 import {
   STUDY_SHIFTS,
@@ -34,6 +37,11 @@ import {
   formatShiftLabel,
   getCampusByName,
 } from "@/lib/studyShifts";
+import {
+  getEffectiveWeeklySlots,
+  getWeekdayLabel,
+  formatDateShortVi,
+} from "@/lib/scheduleUtils";
 import { CURRENT_ACADEMIC_YEAR, CURRENT_TERM } from "@/lib/semesterUtils";
 import {
   Sparkles,
@@ -60,6 +68,13 @@ import {
   Pencil,
   Trash2,
   CalendarSync,
+  CalendarDays,
+  CalendarClock,
+  CalendarPlus,
+  CalendarX2,
+  ArrowLeftRight,
+  FileText,
+  Check,
 } from "lucide-react";
 import { IMAGE_PRESETS, getSubjectCoverImage } from "@/lib/imagePresets";
 import { ChangeCoverDialog } from "@/components/ui/change-cover-dialog";
@@ -351,15 +366,23 @@ export function SubjectForm({
   // Lịch học
   const [startDate, setStartDate] = useState("");
   const [totalWeeks, setTotalWeeks] = useState<string>("15");
-  const [scheduleDays, setScheduleDays] = useState<number[]>([]);
-  const [startTime, setStartTime] = useState("");
-  const [endTime, setEndTime] = useState("");
-  const [selectedShift, setSelectedShift] = useState<string>("");
+  const [weeklySlots, setWeeklySlots] = useState<WeeklyScheduleSlot[]>([]);
+  const [customShiftSlotIds, setCustomShiftSlotIds] = useState<Record<string, boolean>>({});
+  const [scheduleExceptions, setScheduleExceptions] = useState<ScheduleException[]>([]);
 
-  // Địa điểm học
-  const [room, setRoom] = useState("");
-  const [campus, setCampus] = useState("");
-  const [mapUrl, setMapUrl] = useState("");
+  // Form inline thêm / sửa ngoại lệ lịch học
+  const [exceptionEditorOpen, setExceptionEditorOpen] = useState(false);
+  const [editingExceptionId, setEditingExceptionId] = useState<string | null>(null);
+  const [exType, setExType] = useState<ScheduleExceptionType>("reschedule");
+  const [exOriginalDate, setExOriginalDate] = useState("");
+  const [exDate, setExDate] = useState("");
+  const [exStartTime, setExStartTime] = useState("");
+  const [exEndTime, setExEndTime] = useState("");
+  const [exCustomShift, setExCustomShift] = useState(false);
+  const [exRoom, setExRoom] = useState("");
+  const [exCampus, setExCampus] = useState("");
+  const [exMapUrl, setExMapUrl] = useState("");
+  const [exNote, setExNote] = useState("");
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [syncToGoogle, setSyncToGoogle] = useState(true);
@@ -430,27 +453,44 @@ export function SubjectForm({
       setPreviewError(false);
       setStartDate(initialData.startDate || "");
       setTotalWeeks(initialData.totalWeeks ? String(initialData.totalWeeks) : "15");
-      setScheduleDays(
-        initialData.scheduleDays && initialData.scheduleDays.length > 0
-          ? initialData.scheduleDays
-          : initialData.startDate
-          ? [new Date(initialData.startDate).getDay()]
+      const loadedSlots = getEffectiveWeeklySlots(initialData).map((slot, idx) => {
+        const matchedCampus = getCampusByName(slot.campus) || getCampusByName(slot.mapUrl);
+        return {
+          ...slot,
+          id: slot.id || `slot-${Date.now()}-${idx}`,
+          campus: matchedCampus ? matchedCampus.name : (slot.campus || ""),
+          mapUrl: matchedCampus ? matchedCampus.mapUrl : (slot.mapUrl || ""),
+        };
+      });
+      setWeeklySlots(
+        loadedSlots.length > 0
+          ? loadedSlots
+          : [
+              {
+                id: `slot-${Date.now()}-0`,
+                dayOfWeek: initialData.startDate ? new Date(initialData.startDate).getDay() : 1,
+                startTime: initialData.startTime || "",
+                endTime: initialData.endTime || "",
+                room: initialData.room || "",
+                campus: initialData.campus || "",
+                mapUrl: initialData.mapUrl || "",
+              },
+            ]
+      );
+      const customMap: Record<string, boolean> = {};
+      loadedSlots.forEach((s) => {
+        if (s.startTime && !getShiftByTimes(s.startTime, s.endTime)) {
+          customMap[s.id] = true;
+        }
+      });
+      setCustomShiftSlotIds(customMap);
+      setScheduleExceptions(
+        Array.isArray(initialData.scheduleExceptions)
+          ? [...initialData.scheduleExceptions].sort((a, b) =>
+              (a.date || a.originalDate || "").localeCompare(b.date || b.originalDate || "")
+            )
           : []
       );
-      setStartTime(initialData.startTime || "");
-      setEndTime(initialData.endTime || "");
-      const matchedShift = getShiftByTimes(initialData.startTime, initialData.endTime);
-      setSelectedShift(matchedShift ? String(matchedShift.id) : "");
-      setRoom(initialData.room || "");
-      const loadedCampus = initialData.campus || "";
-      const matchedCampus = getCampusByName(loadedCampus) || getCampusByName(initialData.mapUrl);
-      if (matchedCampus) {
-        setCampus(matchedCampus.name);
-        setMapUrl(matchedCampus.mapUrl);
-      } else {
-        setCampus(loadedCampus);
-        setMapUrl(initialData.mapUrl || "");
-      }
       setSyncToGoogle(initialData.syncToGoogle !== false);
     } else {
       setCode("");
@@ -463,61 +503,258 @@ export function SubjectForm({
       setDriveUrl("");
       setImageUrl("");
       setPreviewError(false);
+      setStartDate("");
       setTotalWeeks("15");
-      setScheduleDays([]);
-      setStartTime("");
-      setEndTime("");
-      setSelectedShift("");
-      setRoom("");
-      setCampus("");
-      setMapUrl("");
+      setWeeklySlots([
+        {
+          id: `slot-${Date.now()}-0`,
+          dayOfWeek: 1,
+          startTime: "",
+          endTime: "",
+          room: "",
+          campus: "",
+          mapUrl: "",
+        },
+      ]);
+      setCustomShiftSlotIds({});
+      setScheduleExceptions([]);
       setSyncToGoogle(true);
     }
+    setExceptionEditorOpen(false);
+    setEditingExceptionId(null);
     setErrorMessage(null);
     setDriveHelpNotice(null);
   }, [initialData, mode, open]);
 
-  // Xử lý khi chọn Ca học cố định
-  const handleShiftChange = (shiftIdStr: string) => {
-    setSelectedShift(shiftIdStr);
-    const shift = STUDY_SHIFTS.find((s) => String(s.id) === shiftIdStr);
-    if (shift) {
-      setStartTime(shift.startTime);
-      setEndTime(shift.endTime);
-    } else {
-      setStartTime("");
-      setEndTime("");
-    }
-  };
-
-  // Xử lý khi chọn Cơ sở: tự động gán link Google Maps chuẩn của cơ sở
-  const handleCampusChange = (campusName: string) => {
-    setCampus(campusName);
-    const matched = CAMPUSES.find((c) => c.name === campusName);
-    if (matched) {
-      setMapUrl(matched.mapUrl);
-    } else {
-      setMapUrl("");
-    }
-  };
-
-  // Xử lý khi đổi ngày bắt đầu: tự động chọn thứ tương ứng nếu chưa chọn thứ nào
+  // Xử lý khi đổi ngày bắt đầu: tự động gán thứ của buổi đầu tiên nếu chỉ có 1 buổi chưa cấu hình
   const handleStartDateChange = (val: string) => {
     setStartDate(val);
-    if (val && scheduleDays.length === 0) {
-      const d = new Date(val);
-      if (!isNaN(d.getTime())) {
-        setScheduleDays([d.getDay()]);
+    if (val) {
+      const parts = val.split("-").map(Number);
+      if (parts.length === 3) {
+        const d = new Date(parts[0], parts[1] - 1, parts[2]);
+        if (!isNaN(d.getTime())) {
+          setWeeklySlots((prev) => {
+            if (prev.length === 0) {
+              return [
+                {
+                  id: `slot-${Date.now()}-0`,
+                  dayOfWeek: d.getDay(),
+                  startTime: "",
+                  endTime: "",
+                  room: "",
+                  campus: "",
+                  mapUrl: "",
+                },
+              ];
+            }
+            if (prev.length === 1 && !prev[0].startTime && !prev[0].room) {
+              return [{ ...prev[0], dayOfWeek: d.getDay() }];
+            }
+            return prev;
+          });
+        }
       }
     }
   };
 
-  const toggleScheduleDay = (dayValue: number) => {
-    setScheduleDays((prev) =>
-      prev.includes(dayValue)
-        ? prev.filter((d) => d !== dayValue)
-        : [...prev, dayValue].sort((a, b) => a - b)
+  // Thêm 1 buổi cố định mới trong tuần (hỗ trợ đẩy lên 2, 3+ buổi/tuần cực nhanh)
+  const handleAddWeeklySlot = () => {
+    setWeeklySlots((prev) => {
+      const last = prev[prev.length - 1];
+      const usedDays = new Set(prev.map((s) => s.dayOfWeek));
+      const candidateOrder = [1, 2, 3, 4, 5, 6, 0];
+      const nextDay =
+        candidateOrder.find((d) => !usedDays.has(d)) ??
+        (last ? (last.dayOfWeek + 2) % 7 : 1);
+
+      return [
+        ...prev,
+        {
+          id: `slot-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          dayOfWeek: nextDay,
+          startTime: last?.startTime || "",
+          endTime: last?.endTime || "",
+          room: last?.room || "",
+          campus: last?.campus || "",
+          mapUrl: last?.mapUrl || "",
+        },
+      ];
+    });
+  };
+
+  const handleUpdateWeeklySlot = (
+    slotId: string,
+    updates: Partial<WeeklyScheduleSlot>
+  ) => {
+    setWeeklySlots((prev) =>
+      prev.map((slot) => (slot.id === slotId ? { ...slot, ...updates } : slot))
     );
+  };
+
+  const handleRemoveWeeklySlot = (slotId: string) => {
+    setWeeklySlots((prev) => prev.filter((slot) => slot.id !== slotId));
+    setCustomShiftSlotIds((prev) => {
+      const next = { ...prev };
+      delete next[slotId];
+      return next;
+    });
+  };
+
+  const handleSlotShiftSelect = (slotId: string, value: string) => {
+    if (value === "custom") {
+      setCustomShiftSlotIds((prev) => ({ ...prev, [slotId]: true }));
+      return;
+    }
+    setCustomShiftSlotIds((prev) => ({ ...prev, [slotId]: false }));
+    const shift = STUDY_SHIFTS.find((s) => String(s.id) === value);
+    if (shift) {
+      handleUpdateWeeklySlot(slotId, {
+        startTime: shift.startTime,
+        endTime: shift.endTime,
+      });
+    } else {
+      handleUpdateWeeklySlot(slotId, { startTime: "", endTime: "" });
+    }
+  };
+
+  const handleSlotCampusSelect = (slotId: string, campusName: string) => {
+    const matched = CAMPUSES.find((c) => c.name === campusName);
+    handleUpdateWeeklySlot(slotId, {
+      campus: campusName,
+      mapUrl: matched ? matched.mapUrl : "",
+    });
+  };
+
+  // Mở trình soạn thảo ngoại lệ theo loại (Đổi lịch / Học bù / Nghỉ buổi)
+  const openNewExceptionEditor = (type: ScheduleExceptionType) => {
+    const defaultSlot = weeklySlots[0];
+    setEditingExceptionId(null);
+    setExType(type);
+    setExOriginalDate("");
+    setExDate("");
+    setExStartTime(type === "cancel" ? "" : defaultSlot?.startTime || "");
+    setExEndTime(type === "cancel" ? "" : defaultSlot?.endTime || "");
+    setExCustomShift(
+      Boolean(
+        type !== "cancel" &&
+          defaultSlot?.startTime &&
+          !getShiftByTimes(defaultSlot.startTime, defaultSlot.endTime)
+      )
+    );
+    setExRoom(type === "cancel" ? "" : defaultSlot?.room || "");
+    setExCampus(type === "cancel" ? "" : defaultSlot?.campus || "");
+    setExMapUrl(type === "cancel" ? "" : defaultSlot?.mapUrl || "");
+    setExNote("");
+    setExceptionEditorOpen(true);
+  };
+
+  const openEditExceptionEditor = (ex: ScheduleException) => {
+    setEditingExceptionId(ex.id);
+    setExType(ex.type);
+    setExOriginalDate(ex.originalDate || "");
+    setExDate(ex.date || "");
+    setExStartTime(ex.startTime || "");
+    setExEndTime(ex.endTime || "");
+    setExCustomShift(Boolean(ex.startTime && !getShiftByTimes(ex.startTime, ex.endTime)));
+    setExRoom(ex.room || "");
+    setExCampus(ex.campus || "");
+    setExMapUrl(ex.mapUrl || "");
+    setExNote(ex.note || "");
+    setExceptionEditorOpen(true);
+  };
+
+  const handleExShiftSelect = (value: string) => {
+    if (value === "custom") {
+      setExCustomShift(true);
+      return;
+    }
+    setExCustomShift(false);
+    const shift = STUDY_SHIFTS.find((s) => String(s.id) === value);
+    if (shift) {
+      setExStartTime(shift.startTime);
+      setExEndTime(shift.endTime);
+    } else {
+      setExStartTime("");
+      setExEndTime("");
+    }
+  };
+
+  const handleExCampusSelect = (campusName: string) => {
+    setExCampus(campusName);
+    const matched = CAMPUSES.find((c) => c.name === campusName);
+    setExMapUrl(matched ? matched.mapUrl : "");
+  };
+
+  const handleSaveException = () => {
+    setErrorMessage(null);
+    if (exType === "cancel") {
+      const target = exOriginalDate || exDate;
+      if (!target) {
+        setErrorMessage("Vui lòng chọn ngày nghỉ học.");
+        return;
+      }
+      const item: ScheduleException = {
+        id: editingExceptionId || `ex-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        type: "cancel",
+        originalDate: target,
+        date: target,
+        note: exNote.trim() || undefined,
+      };
+      setScheduleExceptions((prev) => {
+        const next = editingExceptionId
+          ? prev.map((e) => (e.id === editingExceptionId ? item : e))
+          : [...prev, item];
+        return next.sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+      });
+      setExceptionEditorOpen(false);
+      setEditingExceptionId(null);
+      return;
+    }
+
+    if (exType === "reschedule" && !exOriginalDate) {
+      setErrorMessage("Vui lòng chọn ngày học gốc bị thay đổi.");
+      return;
+    }
+    const finalDate = exDate || exOriginalDate;
+    if (!finalDate) {
+      setErrorMessage("Vui lòng chọn ngày học.");
+      return;
+    }
+
+    const item: ScheduleException = {
+      id: editingExceptionId || `ex-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      type: exType,
+      originalDate: exType === "reschedule" ? exOriginalDate : undefined,
+      date: finalDate,
+      startTime: exStartTime.trim() || undefined,
+      endTime: exEndTime.trim() || undefined,
+      room: exRoom.trim() || undefined,
+      campus: exCampus.trim() || undefined,
+      mapUrl:
+        exMapUrl.trim() ||
+        (exCampus.trim()
+          ? `https://maps.google.com/?q=${encodeURIComponent(exCampus.trim())}`
+          : undefined),
+      note: exNote.trim() || undefined,
+    };
+
+    setScheduleExceptions((prev) => {
+      const next = editingExceptionId
+        ? prev.map((e) => (e.id === editingExceptionId ? item : e))
+        : [...prev, item];
+      return next.sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+    });
+    setExceptionEditorOpen(false);
+    setEditingExceptionId(null);
+  };
+
+  const handleDeleteException = (id: string) => {
+    setScheduleExceptions((prev) => prev.filter((e) => e.id !== id));
+    if (editingExceptionId === id) {
+      setExceptionEditorOpen(false);
+      setEditingExceptionId(null);
+    }
   };
 
   // Xử lý mã môn: Viết hoa, tối đa 10 ký tự chữ và số
@@ -570,6 +807,26 @@ export function SubjectForm({
     const activeColor = categoryColors[category] || DEFAULT_CATEGORY_COLORS[category] || "#7D39EB";
     const combinedSemester = `${term} ${academicYear.trim()}`;
 
+    const cleanedSlots: WeeklyScheduleSlot[] = weeklySlots.map((s) => {
+      const matchedCampus = getCampusByName(s.campus) || getCampusByName(s.mapUrl);
+      const campusStr = s.campus?.trim() || undefined;
+      return {
+        id: s.id,
+        dayOfWeek: s.dayOfWeek,
+        startTime: s.startTime?.trim() || undefined,
+        endTime: s.endTime?.trim() || undefined,
+        room: s.room?.trim() || undefined,
+        campus: matchedCampus ? matchedCampus.name : campusStr,
+        mapUrl:
+          matchedCampus?.mapUrl ||
+          s.mapUrl?.trim() ||
+          (campusStr ? `https://maps.google.com/?q=${encodeURIComponent(campusStr)}` : undefined),
+      };
+    });
+
+    const primarySlot = cleanedSlots[0];
+    const derivedScheduleDays = Array.from(new Set(cleanedSlots.map((s) => s.dayOfWeek)));
+
     const payload: SubjectFormData = {
       code: cleanCode,
       name: name.trim(),
@@ -585,12 +842,19 @@ export function SubjectForm({
       startDate: startDate || undefined,
       totalWeeks: weeksNum > 0 ? weeksNum : undefined,
       endDate: computedEndDate,
-      scheduleDays: scheduleDays.length > 0 ? scheduleDays : (startDate ? [new Date(startDate).getDay()] : undefined),
-      startTime: startTime.trim() || undefined,
-      endTime: endTime.trim() || undefined,
-      room: room.trim() || undefined,
-      campus: campus.trim() || undefined,
-      mapUrl: mapUrl.trim() || (campus.trim() ? `https://maps.google.com/?q=${encodeURIComponent(campus.trim())}` : undefined),
+      scheduleDays:
+        derivedScheduleDays.length > 0
+          ? derivedScheduleDays
+          : startDate
+          ? [new Date(startDate).getDay()]
+          : undefined,
+      startTime: primarySlot?.startTime || undefined,
+      endTime: primarySlot?.endTime || undefined,
+      room: primarySlot?.room || undefined,
+      campus: primarySlot?.campus || undefined,
+      mapUrl: primarySlot?.mapUrl || undefined,
+      weeklySlots: cleanedSlots,
+      scheduleExceptions,
       syncToGoogle,
     };
 
@@ -720,150 +984,196 @@ export function SubjectForm({
               </div>
             </div>
 
-            {/* KHỐI 2: HỌC KỲ & THỜI GIAN HỌC (2 CỘT CÂN ĐỐI) */}
+            {/* KHỐI 2: HỌC KỲ & THỜI GIAN KHÓA HỌC (2 CỘT CÂN ĐỐI) */}
             <div className="border-t border-border/50 pt-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* Cột trái: Học kỳ & Khung giờ học */}
-                <div className="space-y-3">
-                  <div className="space-y-1">
-                    <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80 flex items-center gap-1.5">
-                      <CalendarRange className="h-3.5 w-3.5 text-[#7D39EB]" />
-                      <span>Học kỳ & Năm học</span>
-                    </Label>
-                    <div className="text-sm font-bold text-foreground">
-                      {term === "HK1" ? "Học kỳ 1 (HK1)" : term === "HK2" ? "Học kỳ 2 (HK2)" : "Học kỳ hè"} • {academicYear || "—"}
-                    </div>
-                  </div>
-
-                  <div className="space-y-1">
-                    <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80 flex items-center gap-1.5">
-                      <Clock className="h-3.5 w-3.5 text-[#7D39EB]" />
-                      <span>Ca học</span>
-                    </Label>
-                    <div className="text-sm font-bold text-foreground">
-                      {formatShiftLabel(startTime, endTime)}
-                    </div>
+                <div className="space-y-1">
+                  <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80 flex items-center gap-1.5">
+                    <CalendarRange className="h-3.5 w-3.5 text-[#7D39EB]" />
+                    <span>Học kỳ & Năm học</span>
+                  </Label>
+                  <div className="text-sm font-bold text-foreground">
+                    {term === "HK1" ? "Học kỳ 1 (HK1)" : term === "HK2" ? "Học kỳ 2 (HK2)" : "Học kỳ hè"} • {academicYear || "—"}
                   </div>
                 </div>
 
-                {/* Cột phải: Thời gian khóa học & Thứ học trong tuần */}
-                <div className="space-y-3">
-                  <div className="space-y-1">
-                    <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80 flex items-center gap-1.5">
-                      <Calendar className="h-3.5 w-3.5 text-[#7D39EB]" />
-                      <span>Thời gian khóa học</span>
-                    </Label>
-                    <div className="text-sm font-bold text-foreground">
-                      {startDate ? formatDateVi(startDate) : "Chưa có ngày bắt đầu"}
-                      {previewEndDate && ` → ${formatDateVi(previewEndDate)}`}
-                      <span className="text-xs text-muted-foreground font-normal ml-1">
-                        ({totalWeeks ? `${totalWeeks} tuần` : "15 tuần"})
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="space-y-1">
-                    <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80 flex items-center gap-1.5">
-                      <Clock className="h-3.5 w-3.5 text-[#7D39EB]" />
-                      <span>Thứ học trong tuần</span>
-                    </Label>
-                    <div className="flex flex-wrap gap-1 pt-0.5">
-                      {WEEKDAYS.map((wd) => {
-                        const isSelected = scheduleDays.includes(wd.value);
-                        return (
-                          <span
-                            key={wd.value}
-                            className={`h-6 px-2 rounded-md text-[11px] font-bold flex items-center justify-center border transition-all ${
-                              isSelected
-                                ? "bg-[#7D39EB] text-white border-[#7D39EB] shadow-2xs"
-                                : "bg-muted/20 text-muted-foreground/40 border-border/40"
-                            }`}
-                          >
-                            {wd.label}
-                          </span>
-                        );
-                      })}
-                    </div>
+                <div className="space-y-1">
+                  <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80 flex items-center gap-1.5">
+                    <Calendar className="h-3.5 w-3.5 text-[#7D39EB]" />
+                    <span>Thời gian khóa học</span>
+                  </Label>
+                  <div className="text-sm font-bold text-foreground">
+                    {startDate ? formatDateVi(startDate) : "Chưa có ngày bắt đầu"}
+                    {previewEndDate && ` → ${formatDateVi(previewEndDate)}`}
+                    <span className="text-xs text-muted-foreground font-normal ml-1">
+                      ({totalWeeks ? `${totalWeeks} tuần` : "15 tuần"})
+                    </span>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* KHỐI 3: ĐỊA ĐIỂM HỌC & TÀI NGUYÊN (2 CỘT CÂN ĐỐI) */}
-            <div className="border-t border-border/50 pt-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* Cột trái: Phòng học & Cơ sở */}
-                <div className="space-y-1.5">
+            {/* KHỐI 3: LỊCH CỐ ĐỊNH HÀNG TUẦN & CA ĐIỀU CHỈNH */}
+            <div className="border-t border-border/50 pt-3 space-y-3">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
                   <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80 flex items-center gap-1.5">
-                    <MapPin className="h-3.5 w-3.5 text-[#7D39EB]" />
-                    <span>Phòng học & Cơ sở</span>
+                    <CalendarDays className="h-3.5 w-3.5 text-[#7D39EB]" />
+                    <span>Lịch cố định hàng tuần</span>
                   </Label>
-                  <div className="text-sm font-bold text-foreground">
-                    {room ? `Phòng ${room}` : "Chưa cập nhật phòng"}
-                    {campus && ` • ${campus}`}
-                  </div>
-                  {(() => {
-                    const campusInfo = getCampusByName(campus) || getCampusByName(mapUrl);
-                    const targetMapUrl = campusInfo?.mapUrl || mapUrl || (campus ? `https://maps.google.com/?q=${encodeURIComponent(campus)}` : "");
-                    return (
-                      <div className="space-y-1">
-                        {campusInfo?.address && (
-                          <p className="text-xs text-muted-foreground">
-                            {campusInfo.address}
-                          </p>
-                        )}
-                        {targetMapUrl && (
-                          <a
-                            href={targetMapUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline pt-0.5"
-                          >
-                            <MapPin className="h-3.5 w-3.5" />
-                            <span>Mở Google Maps cơ sở</span>
-                            <ExternalLink className="h-3 w-3" />
-                          </a>
-                        )}
-                      </div>
-                    );
-                  })()}
+                  <span className="text-[11px] font-mono font-bold text-[#7D39EB]">
+                    {weeklySlots.length} buổi/tuần
+                  </span>
                 </div>
 
-                {/* Cột phải: Tài nguyên học tập (Nút mở nhanh LMS & Drive) */}
-                <div className="space-y-1.5">
-                  <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80 flex items-center gap-1.5">
-                    <Globe className="h-3.5 w-3.5 text-[#7D39EB]" />
-                    <span>Tài nguyên môn học</span>
-                  </Label>
-                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                    {courseUrl ? (
-                      <a
-                        href={courseUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="h-7.5 px-2.5 rounded-md bg-[#7D39EB]/10 hover:bg-[#7D39EB]/20 text-[#7D39EB] border border-[#7D39EB]/30 flex items-center gap-1.5 text-xs font-bold transition-all shadow-2xs"
-                      >
-                        <BookOpen className="h-3.5 w-3.5" />
-                        <span>Mở LMS Course</span>
-                        <ExternalLink className="h-3 w-3" />
-                      </a>
-                    ) : (
-                      <span className="text-xs text-muted-foreground/60 italic py-1">Chưa có LMS</span>
-                    )}
+                {weeklySlots.length > 0 ? (
+                  <div className="divide-y divide-border/40">
+                    {weeklySlots.map((slot) => {
+                      const campusInfo = getCampusByName(slot.campus) || getCampusByName(slot.mapUrl);
+                      const targetMapUrl =
+                        campusInfo?.mapUrl ||
+                        slot.mapUrl ||
+                        (slot.campus ? `https://maps.google.com/?q=${encodeURIComponent(slot.campus)}` : "");
 
-                    {driveUrl && (
-                      <a
-                        href={driveUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="h-7.5 px-2.5 rounded-md bg-amber-500/10 hover:bg-amber-500/20 text-amber-500 border border-amber-500/30 flex items-center gap-1.5 text-xs font-bold transition-all shadow-2xs"
-                      >
-                        <Folder className="h-3.5 w-3.5" />
-                        <span>Google Drive</span>
-                        <ExternalLink className="h-3 w-3" />
-                      </a>
-                    )}
+                      return (
+                        <div
+                          key={slot.id}
+                          className="py-1.5 flex items-center justify-between gap-2 text-xs"
+                        >
+                          <div className="flex items-center gap-2 min-w-0 flex-1">
+                            <span className="w-10 h-6 inline-flex items-center justify-center rounded-md bg-[#7D39EB] text-white font-mono font-black text-[11px] shrink-0">
+                              {getWeekdayLabel(slot.dayOfWeek)}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <div className="font-bold text-foreground truncate">
+                                {formatShiftLabel(slot.startTime, slot.endTime)}
+                              </div>
+                              <div className="text-[11px] text-muted-foreground truncate">
+                                {slot.room ? `P.${slot.room}` : "Chưa có phòng"}
+                                {slot.campus ? ` • ${slot.campus}` : ""}
+                              </div>
+                            </div>
+                          </div>
+
+                          {targetMapUrl && (
+                            <a
+                              href={targetMapUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="h-7 w-7 rounded-md bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 flex items-center justify-center shrink-0 transition-all"
+                              title={`Mở Google Maps: ${campusInfo?.name || slot.campus}`}
+                              aria-label="Mở Google Maps cơ sở"
+                            >
+                              <MapPin className="h-3.5 w-3.5" />
+                            </a>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
+                ) : (
+                  <div className="text-xs text-muted-foreground italic">
+                    Chưa thiết lập lịch cố định hàng tuần.
+                  </div>
+                )}
+              </div>
+
+              {/* Danh sách các ca học được điều chỉnh ngoài khung cố định */}
+              {scheduleExceptions.length > 0 && (
+                <div className="space-y-1.5 pt-2 border-t border-border/40">
+                  <div className="flex items-center justify-between gap-2">
+                    <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80 flex items-center gap-1.5">
+                      <CalendarClock className="h-3.5 w-3.5 text-[#7D39EB]" />
+                      <span>Ca học điều chỉnh</span>
+                    </Label>
+                    <span className="text-[11px] font-mono font-bold text-muted-foreground">
+                      {scheduleExceptions.length} mục
+                    </span>
+                  </div>
+
+                  <div className="divide-y divide-border/40">
+                    {scheduleExceptions.map((ex) => {
+                      const badgeCls =
+                        ex.type === "reschedule"
+                          ? "bg-[#7D39EB]/15 text-[#7D39EB] border-[#7D39EB]/30"
+                          : ex.type === "extra"
+                          ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
+                          : "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30";
+                      const typeLabel =
+                        ex.type === "reschedule"
+                          ? "Đổi lịch"
+                          : ex.type === "extra"
+                          ? "Học bù"
+                          : "Nghỉ";
+
+                      return (
+                        <div key={ex.id} className="py-1.5 flex items-center gap-2 text-xs">
+                          <span
+                            className={`w-16 h-5 inline-flex items-center justify-center rounded-xs border font-mono font-bold text-[10px] shrink-0 ${badgeCls}`}
+                          >
+                            {typeLabel}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <span className="font-bold text-foreground">
+                              {ex.type === "reschedule" && ex.originalDate && ex.originalDate !== ex.date
+                                ? `${formatDateShortVi(ex.originalDate)} → ${formatDateShortVi(ex.date)}`
+                                : formatDateVi(ex.date || ex.originalDate || "")}
+                            </span>
+                            {ex.type !== "cancel" && (ex.startTime || ex.room) && (
+                              <span className="text-muted-foreground ml-1.5">
+                                {ex.startTime ? `• ${formatShiftLabel(ex.startTime, ex.endTime)}` : ""}
+                                {ex.room ? ` • P.${ex.room}` : ""}
+                              </span>
+                            )}
+                            {ex.note && (
+                              <span className="text-muted-foreground italic ml-1.5">
+                                ({ex.note})
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* KHỐI 4: TÀI NGUYÊN MÔN HỌC */}
+            <div className="border-t border-border/50 pt-3">
+              <div className="space-y-1.5">
+                <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80 flex items-center gap-1.5">
+                  <Globe className="h-3.5 w-3.5 text-[#7D39EB]" />
+                  <span>Tài nguyên môn học</span>
+                </Label>
+                <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                  {courseUrl ? (
+                    <a
+                      href={courseUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="h-7.5 px-2.5 rounded-md bg-[#7D39EB]/10 hover:bg-[#7D39EB]/20 text-[#7D39EB] border border-[#7D39EB]/30 flex items-center gap-1.5 text-xs font-bold transition-all shadow-2xs"
+                    >
+                      <BookOpen className="h-3.5 w-3.5" />
+                      <span>Mở LMS Course</span>
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  ) : (
+                    <span className="text-xs text-muted-foreground/60 italic py-1">Chưa có LMS</span>
+                  )}
+
+                  {driveUrl && (
+                    <a
+                      href={driveUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="h-7.5 px-2.5 rounded-md bg-amber-500/10 hover:bg-amber-500/20 text-amber-500 border border-amber-500/30 flex items-center gap-1.5 text-xs font-bold transition-all shadow-2xs"
+                    >
+                      <Folder className="h-3.5 w-3.5" />
+                      <span>Google Drive</span>
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
                 </div>
               </div>
             </div>
@@ -1249,97 +1559,530 @@ export function SubjectForm({
               </div>
             </div>
 
-            {/* HÀNG 6: Thứ học trong tuần - ĐỒNG CẤP, KHÔNG Ô BAO QUANH */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                  <Clock className="h-3.5 w-3.5 text-[#7D39EB]" />
-                  <span>Thứ học trong tuần</span>
-                </Label>
-                <span className="text-[11px] text-muted-foreground">
-                  Tự động đánh dấu trên Lịch học Dashboard
-                </span>
+            {/* HÀNG 6: LỊCH CỐ ĐỊNH HÀNG TUẦN (HỖ TRỢ 1, 2+ BUỔI/TUẦN KHÁC CA/PHÒNG) */}
+            <div className="space-y-2 pt-1 border-t border-border/50">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                    <CalendarDays className="h-3.5 w-3.5 text-[#7D39EB]" />
+                    <span>Lịch cố định hàng tuần</span>
+                  </Label>
+                  <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-xs bg-[#7D39EB]/15 text-[#7D39EB]">
+                    {weeklySlots.length} buổi/tuần
+                  </span>
+                </div>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  onClick={handleAddWeeklySlot}
+                  className="min-h-[40px] min-w-[40px] h-10 w-10 sm:min-h-[32px] sm:min-w-[32px] sm:h-8 sm:w-8 rounded-md border-[#7D39EB]/40 text-[#7D39EB] hover:bg-[#7D39EB]/10 shrink-0 active:scale-95 transition-all"
+                  title="Thêm buổi học trong tuần (VD: đẩy lên 2 tiết/tuần)"
+                  aria-label="Thêm buổi học trong tuần"
+                >
+                  <Plus className="h-4 w-4" />
+                </Button>
               </div>
-              <div className="grid grid-cols-7 gap-1.5 pt-0.5">
-                {WEEKDAYS.map((wd) => {
-                  const isSelected = scheduleDays.includes(wd.value);
+
+              <div className="space-y-2.5">
+                {weeklySlots.map((slot, idx) => {
+                  const matchedShift = getShiftByTimes(slot.startTime, slot.endTime);
+                  const isCustom = Boolean(customShiftSlotIds[slot.id]);
+                  const shiftSelectValue = isCustom
+                    ? "custom"
+                    : matchedShift
+                    ? String(matchedShift.id)
+                    : "";
+
                   return (
-                    <button
-                      key={wd.value}
-                      type="button"
-                      onClick={() => toggleScheduleDay(wd.value)}
-                      className={`h-8 rounded-md text-xs font-bold transition-all duration-150 border flex items-center justify-center cursor-pointer ${
-                        isSelected
-                          ? "bg-[#7D39EB] text-white border-[#7D39EB] shadow-xs scale-102"
-                          : "bg-background text-muted-foreground border-border/80 hover:bg-muted hover:text-foreground"
-                      }`}
-                      title={wd.fullLabel}
+                    <div
+                      key={slot.id}
+                      className={`space-y-2 ${idx > 0 ? "pt-2.5 border-t border-border/40" : ""}`}
                     >
-                      {wd.label}
-                    </button>
+                      <div className="grid grid-cols-12 gap-2 items-end">
+                        {/* Thứ */}
+                        <div className="col-span-4 sm:col-span-2 space-y-1">
+                          {idx === 0 && (
+                            <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
+                              <Calendar className="h-3 w-3 text-[#7D39EB]" />
+                              <span>Thứ</span>
+                            </Label>
+                          )}
+                          <select
+                            value={slot.dayOfWeek}
+                            onChange={(e) =>
+                              handleUpdateWeeklySlot(slot.id, {
+                                dayOfWeek: Number(e.target.value),
+                              })
+                            }
+                            className="w-full h-10 text-xs font-bold rounded-md border border-border/80 bg-background px-2 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB]"
+                            aria-label="Chọn thứ học"
+                          >
+                            {WEEKDAYS.map((wd) => (
+                              <option key={wd.value} value={wd.value}>
+                                {wd.label}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        {/* Ca học */}
+                        <div className="col-span-8 sm:col-span-3 space-y-1">
+                          {idx === 0 && (
+                            <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
+                              <Clock className="h-3 w-3 text-[#7D39EB]" />
+                              <span>Ca học</span>
+                            </Label>
+                          )}
+                          <select
+                            value={shiftSelectValue}
+                            onChange={(e) => handleSlotShiftSelect(slot.id, e.target.value)}
+                            className="w-full h-10 text-xs font-semibold rounded-md border border-border/80 bg-background px-2 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB]"
+                            aria-label="Chọn ca học"
+                          >
+                            <option value="">-- Ca --</option>
+                            {STUDY_SHIFTS.map((shift) => (
+                              <option key={shift.id} value={String(shift.id)}>
+                                {shift.name}
+                              </option>
+                            ))}
+                            <option value="custom">Tùy chỉnh</option>
+                          </select>
+                        </div>
+
+                        {/* Phòng học */}
+                        <div className="col-span-5 sm:col-span-3 space-y-1">
+                          {idx === 0 && (
+                            <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
+                              <MapPin className="h-3 w-3 text-[#7D39EB]" />
+                              <span>Phòng</span>
+                            </Label>
+                          )}
+                          <Input
+                            placeholder="VD: B.304"
+                            value={slot.room || ""}
+                            onChange={(e) =>
+                              handleUpdateWeeklySlot(slot.id, { room: e.target.value })
+                            }
+                            className="rounded-md h-10 text-xs"
+                          />
+                        </div>
+
+                        {/* Cơ sở */}
+                        <div className="col-span-5 sm:col-span-3 space-y-1">
+                          {idx === 0 && (
+                            <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
+                              <MapPin className="h-3 w-3 text-[#7D39EB]" />
+                              <span>Cơ sở</span>
+                            </Label>
+                          )}
+                          <select
+                            value={slot.campus || ""}
+                            onChange={(e) => handleSlotCampusSelect(slot.id, e.target.value)}
+                            className="w-full h-10 text-xs font-semibold rounded-md border border-border/80 bg-background px-2 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB]"
+                            aria-label="Chọn cơ sở"
+                          >
+                            <option value="">-- Cơ sở --</option>
+                            {CAMPUSES.map((c) => (
+                              <option key={c.id} value={c.name}>
+                                {c.name}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        {/* Nút xóa buổi */}
+                        <div className="col-span-2 sm:col-span-1 flex justify-end">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            disabled={weeklySlots.length <= 1}
+                            onClick={() => handleRemoveWeeklySlot(slot.id)}
+                            className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-10 sm:w-full rounded-md border-border/80 text-muted-foreground hover:text-destructive hover:border-destructive/40 hover:bg-destructive/10 disabled:opacity-35 transition-all"
+                            title="Xóa buổi cố định này"
+                            aria-label="Xóa buổi cố định này"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+
+                      {/* Giờ tùy chỉnh nếu không thuộc 5 ca cố định */}
+                      {isCustom && (
+                        <div className="grid grid-cols-2 gap-2 pl-2 border-l-2 border-[#7D39EB]/60">
+                          <div className="space-y-1">
+                            <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
+                              <Clock className="h-3 w-3 text-[#7D39EB]" />
+                              <span>Giờ bắt đầu</span>
+                            </Label>
+                            <Input
+                              type="time"
+                              value={slot.startTime || ""}
+                              onChange={(e) =>
+                                handleUpdateWeeklySlot(slot.id, { startTime: e.target.value })
+                              }
+                              className="h-9 rounded-md text-xs font-mono"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
+                              <Clock className="h-3 w-3 text-[#7D39EB]" />
+                              <span>Giờ kết thúc</span>
+                            </Label>
+                            <Input
+                              type="time"
+                              value={slot.endTime || ""}
+                              onChange={(e) =>
+                                handleUpdateWeeklySlot(slot.id, { endTime: e.target.value })
+                              }
+                              className="h-9 rounded-md text-xs font-mono"
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   );
                 })}
               </div>
             </div>
 
-            {/* HÀNG CUỐI CÙNG: Ca học, Phòng học và Cơ sở trên cùng một hàng */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {/* Cột 1: Ca học (chỉ hiển thị 5 ô chọn: Ca 1, Ca 2, ...) */}
-              <div className="space-y-1.5">
-                <Label htmlFor="studyShift" className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                  <Clock className="h-3.5 w-3.5 text-[#7D39EB]" />
-                  <span>Ca học</span>
-                </Label>
-                <select
-                  id="studyShift"
-                  value={selectedShift}
-                  onChange={(e) => handleShiftChange(e.target.value)}
-                  className="w-full h-10 text-xs font-semibold rounded-md border border-border/80 bg-background px-3 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB] transition-all"
-                >
-                  <option value="">-- Chọn ca học --</option>
-                  {STUDY_SHIFTS.map((shift) => (
-                    <option key={shift.id} value={String(shift.id)}>
-                      {shift.name}
-                    </option>
-                  ))}
-                </select>
+            {/* HÀNG 7: CA HỌC ĐIỀU CHỈNH NGOÀI KHUNG CỐ ĐỊNH (ĐỔI LỊCH / HỌC BÙ / NGHỈ BUỔI) */}
+            <div className="space-y-2.5 pt-2 border-t border-border/50">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                    <CalendarClock className="h-3.5 w-3.5 text-[#7D39EB]" />
+                    <span>Ca học điều chỉnh</span>
+                  </Label>
+                  {scheduleExceptions.length > 0 && (
+                    <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-xs bg-muted text-foreground">
+                      {scheduleExceptions.length}
+                    </span>
+                  )}
+                </div>
+
+                {/* Cụm 3 nút icon-only: Đổi lịch, Học bù/Tăng cường, Nghỉ buổi */}
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <Button
+                    type="button"
+                    variant={exceptionEditorOpen && exType === "reschedule" ? "default" : "outline"}
+                    size="icon"
+                    onClick={() => openNewExceptionEditor("reschedule")}
+                    className={`min-h-[40px] min-w-[40px] h-10 w-10 sm:min-h-[32px] sm:min-w-[32px] sm:h-8 sm:w-8 rounded-md transition-all active:scale-95 ${
+                      exceptionEditorOpen && exType === "reschedule"
+                        ? "bg-[#7D39EB] text-white border-[#7D39EB]"
+                        : "border-[#7D39EB]/40 text-[#7D39EB] hover:bg-[#7D39EB]/10"
+                    }`}
+                    title="Đổi ngày / Đổi ca / Đổi phòng một buổi"
+                    aria-label="Đổi lịch một buổi"
+                  >
+                    <ArrowLeftRight className="h-4 w-4" />
+                  </Button>
+
+                  <Button
+                    type="button"
+                    variant={exceptionEditorOpen && exType === "extra" ? "default" : "outline"}
+                    size="icon"
+                    onClick={() => openNewExceptionEditor("extra")}
+                    className={`min-h-[40px] min-w-[40px] h-10 w-10 sm:min-h-[32px] sm:min-w-[32px] sm:h-8 sm:w-8 rounded-md transition-all active:scale-95 ${
+                      exceptionEditorOpen && exType === "extra"
+                        ? "bg-emerald-600 text-white border-emerald-600"
+                        : "border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10"
+                    }`}
+                    title="Thêm buổi học bù / tăng cường"
+                    aria-label="Thêm buổi học bù hoặc tăng cường"
+                  >
+                    <CalendarPlus className="h-4 w-4" />
+                  </Button>
+
+                  <Button
+                    type="button"
+                    variant={exceptionEditorOpen && exType === "cancel" ? "default" : "outline"}
+                    size="icon"
+                    onClick={() => openNewExceptionEditor("cancel")}
+                    className={`min-h-[40px] min-w-[40px] h-10 w-10 sm:min-h-[32px] sm:min-w-[32px] sm:h-8 sm:w-8 rounded-md transition-all active:scale-95 ${
+                      exceptionEditorOpen && exType === "cancel"
+                        ? "bg-rose-600 text-white border-rose-600"
+                        : "border-rose-500/40 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10"
+                    }`}
+                    title="Báo nghỉ / Hủy một buổi học"
+                    aria-label="Báo nghỉ buổi học"
+                  >
+                    <CalendarX2 className="h-4 w-4" />
+                  </Button>
+                </div>
               </div>
 
-              {/* Cột 2: Phòng học */}
-              <div className="space-y-1.5">
-                <Label htmlFor="room" className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                  <MapPin className="h-3.5 w-3.5 text-[#7D39EB]" />
-                  <span>Phòng học</span>
-                </Label>
-                <Input
-                  id="room"
-                  placeholder="VD: B.304, Lab 02"
-                  value={room}
-                  onChange={(e) => setRoom(e.target.value)}
-                  className="rounded-md h-10 text-xs"
-                />
-              </div>
+              {/* Form inline thêm / sửa 1 ca điều chỉnh (đồng cấp, viền trái nổi bật, không bọc card nền xám) */}
+              {exceptionEditorOpen && (
+                <div className="pl-3 border-l-2 border-[#7D39EB] space-y-2.5 py-1 animate-in fade-in-50 duration-150">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {exType === "reschedule" && (
+                      <div className="space-y-1">
+                        <Label className="text-[11px] font-bold text-foreground flex items-center gap-1.5">
+                          <Calendar className="h-3.5 w-3.5 text-[#7D39EB]" />
+                          <span>Ngày gốc bị đổi</span>
+                        </Label>
+                        <SmartDatePicker
+                          value={exOriginalDate}
+                          onChange={(val) => {
+                            setExOriginalDate(val);
+                            if (!exDate) setExDate(val);
+                          }}
+                        />
+                      </div>
+                    )}
 
-              {/* Cột 3: Cơ sở (tự động gán link Google Maps theo cơ sở) */}
-              <div className="space-y-1.5">
-                <Label htmlFor="campus" className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                  <MapPin className="h-3.5 w-3.5 text-[#7D39EB]" />
-                  <span>Cơ sở</span>
-                </Label>
-                <select
-                  id="campus"
-                  value={campus}
-                  onChange={(e) => handleCampusChange(e.target.value)}
-                  className="w-full h-10 text-xs font-semibold rounded-md border border-border/80 bg-background px-3 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB] transition-all"
-                >
-                  <option value="">-- Chọn cơ sở --</option>
-                  {CAMPUSES.map((c) => (
-                    <option key={c.id} value={c.name}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+                    <div className="space-y-1">
+                      <Label className="text-[11px] font-bold text-foreground flex items-center gap-1.5">
+                        <Calendar className="h-3.5 w-3.5 text-[#7D39EB]" />
+                        <span>
+                          {exType === "cancel"
+                            ? "Ngày nghỉ học"
+                            : exType === "reschedule"
+                            ? "Ngày học mới"
+                            : "Ngày học bù / tăng cường"}
+                        </span>
+                      </Label>
+                      <SmartDatePicker
+                        value={exType === "cancel" ? (exOriginalDate || exDate) : exDate}
+                        onChange={(val) => {
+                          if (exType === "cancel") {
+                            setExOriginalDate(val);
+                            setExDate(val);
+                          } else {
+                            setExDate(val);
+                          }
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  {exType !== "cancel" && (
+                    <>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div className="space-y-1">
+                          <Label className="text-[11px] font-bold text-foreground flex items-center gap-1.5">
+                            <Clock className="h-3.5 w-3.5 text-[#7D39EB]" />
+                            <span>Ca học</span>
+                          </Label>
+                          <select
+                            value={
+                              exCustomShift
+                                ? "custom"
+                                : getShiftByTimes(exStartTime, exEndTime)
+                                ? String(getShiftByTimes(exStartTime, exEndTime)!.id)
+                                : ""
+                            }
+                            onChange={(e) => handleExShiftSelect(e.target.value)}
+                            className="w-full h-10 text-xs font-semibold rounded-md border border-border/80 bg-background px-2 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB]"
+                          >
+                            <option value="">-- Ca --</option>
+                            {STUDY_SHIFTS.map((shift) => (
+                              <option key={shift.id} value={String(shift.id)}>
+                                {shift.name}
+                              </option>
+                            ))}
+                            <option value="custom">Tùy chỉnh</option>
+                          </select>
+                        </div>
+
+                        <div className="space-y-1">
+                          <Label className="text-[11px] font-bold text-foreground flex items-center gap-1.5">
+                            <MapPin className="h-3.5 w-3.5 text-[#7D39EB]" />
+                            <span>Phòng</span>
+                          </Label>
+                          <Input
+                            placeholder="VD: C.201"
+                            value={exRoom}
+                            onChange={(e) => setExRoom(e.target.value)}
+                            className="rounded-md h-10 text-xs"
+                          />
+                        </div>
+
+                        <div className="space-y-1">
+                          <Label className="text-[11px] font-bold text-foreground flex items-center gap-1.5">
+                            <MapPin className="h-3.5 w-3.5 text-[#7D39EB]" />
+                            <span>Cơ sở</span>
+                          </Label>
+                          <select
+                            value={exCampus}
+                            onChange={(e) => handleExCampusSelect(e.target.value)}
+                            className="w-full h-10 text-xs font-semibold rounded-md border border-border/80 bg-background px-2 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB]"
+                          >
+                            <option value="">-- Cơ sở --</option>
+                            {CAMPUSES.map((c) => (
+                              <option key={c.id} value={c.name}>
+                                {c.name}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+
+                      {exCustomShift && (
+                        <div className="grid grid-cols-2 gap-2.5">
+                          <div className="space-y-1">
+                            <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
+                              <Clock className="h-3 w-3 text-[#7D39EB]" />
+                              <span>Giờ bắt đầu</span>
+                            </Label>
+                            <Input
+                              type="time"
+                              value={exStartTime}
+                              onChange={(e) => setExStartTime(e.target.value)}
+                              className="h-9 rounded-md text-xs font-mono"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
+                              <Clock className="h-3 w-3 text-[#7D39EB]" />
+                              <span>Giờ kết thúc</span>
+                            </Label>
+                            <Input
+                              type="time"
+                              value={exEndTime}
+                              onChange={(e) => setExEndTime(e.target.value)}
+                              className="h-9 rounded-md text-xs font-mono"
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  )}
+
+                  <div className="flex flex-col sm:flex-row sm:items-end gap-2">
+                    <div className="flex-1 space-y-1">
+                      <Label className="text-[11px] font-bold text-foreground flex items-center gap-1.5">
+                        <FileText className="h-3.5 w-3.5 text-[#7D39EB]" />
+                        <span>Ghi chú</span>
+                      </Label>
+                      <Input
+                        placeholder={
+                          exType === "cancel"
+                            ? "VD: Nghỉ lễ, GV bận..."
+                            : exType === "reschedule"
+                            ? "VD: Đổi phòng, Dời sang T6..."
+                            : "VD: Học bù, Tăng cường..."
+                        }
+                        value={exNote}
+                        onChange={(e) => setExNote(e.target.value)}
+                        className="rounded-md h-9 text-xs"
+                      />
+                    </div>
+
+                    <div className="flex items-center gap-1.5 justify-end shrink-0">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setExceptionEditorOpen(false);
+                          setEditingExceptionId(null);
+                        }}
+                        className="h-9 rounded-md text-xs font-semibold px-3"
+                      >
+                        Hủy
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={handleSaveException}
+                        className="h-9 rounded-md bg-[#7D39EB] hover:bg-[#682BCA] text-white text-xs font-bold px-3"
+                      >
+                        Xác nhận
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Danh sách các ca điều chỉnh đã lưu */}
+              {scheduleExceptions.length > 0 && (
+                <div className="divide-y divide-border/40">
+                  {scheduleExceptions.map((ex) => {
+                    const badgeCls =
+                      ex.type === "reschedule"
+                        ? "bg-[#7D39EB]/15 text-[#7D39EB] border-[#7D39EB]/30"
+                        : ex.type === "extra"
+                        ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
+                        : "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30";
+                    const typeLabel =
+                      ex.type === "reschedule"
+                        ? "Đổi lịch"
+                        : ex.type === "extra"
+                        ? "Học bù"
+                        : "Nghỉ";
+
+                    return (
+                      <div
+                        key={ex.id}
+                        className="py-1.5 flex items-center justify-between gap-2 text-xs"
+                      >
+                        <div className="flex items-center gap-2 min-w-0 flex-1">
+                          <span
+                            className={`w-16 h-5 inline-flex items-center justify-center rounded-xs border font-mono font-bold text-[10px] shrink-0 ${badgeCls}`}
+                          >
+                            {typeLabel}
+                          </span>
+                          <div className="min-w-0 flex-1 truncate">
+                            <span className="font-bold text-foreground">
+                              {ex.type === "reschedule" &&
+                              ex.originalDate &&
+                              ex.originalDate !== ex.date
+                                ? `${formatDateShortVi(ex.originalDate)} → ${formatDateShortVi(ex.date)}`
+                                : formatDateVi(ex.date || ex.originalDate || "")}
+                            </span>
+                            {ex.type !== "cancel" && (ex.startTime || ex.room) && (
+                              <span className="text-muted-foreground ml-1.5">
+                                {ex.startTime
+                                  ? `• ${
+                                      getShiftByTimes(ex.startTime, ex.endTime)?.name ||
+                                      `${ex.startTime}${ex.endTime ? `-${ex.endTime}` : ""}`
+                                    }`
+                                  : ""}
+                                {ex.room ? ` • P.${ex.room}` : ""}
+                              </span>
+                            )}
+                            {ex.note && (
+                              <span className="text-muted-foreground italic ml-1.5">
+                                ({ex.note})
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1 shrink-0">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => openEditExceptionEditor(ex)}
+                            className="h-8 w-8 rounded-md text-muted-foreground hover:text-[#7D39EB] hover:bg-[#7D39EB]/10"
+                            title="Sửa ca điều chỉnh"
+                            aria-label="Sửa ca điều chỉnh"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleDeleteException(ex.id)}
+                            className="h-8 w-8 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                            title="Xóa ca điều chỉnh"
+                            aria-label="Xóa ca điều chỉnh"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             {/* Hiển thị tính toán ngày kết thúc dự kiến */}

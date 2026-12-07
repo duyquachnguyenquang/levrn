@@ -1,5 +1,6 @@
 import { Subject, AttendanceRecord } from "@/lib/types";
 import { isSubjectCompleted } from "./semesterUtils";
+import { getSubjectSessionsForDate } from "./scheduleUtils";
 
 export interface SubjectCheckinStatus {
   isTodayClass: boolean;       // Hôm nay có phải là ngày học của môn không?
@@ -83,27 +84,9 @@ export function getSubjectCheckinStatus(
   const todayDayOfWeek = now.getDay(); // 0: CN, 1: T2, ..., 6: T7
   const totalWeeks = subject.totalWeeks || 15;
 
-  // 1. Kiểm tra hôm nay có ca học của môn này không
-  let isTodayClass = false;
-  if (Array.isArray(subject.scheduleDays) && subject.scheduleDays.length > 0) {
-    isTodayClass = subject.scheduleDays.includes(todayDayOfWeek);
-  } else if (subject.startDate) {
-    const parts = subject.startDate.split("-").map(Number);
-    if (parts.length === 3) {
-      const startDay = new Date(parts[0], parts[1] - 1, parts[2]).getDay();
-      isTodayClass = startDay === todayDayOfWeek;
-    }
-  }
-
-  // Kiểm tra thời hạn môn học (nếu có startDate / endDate)
-  if (isTodayClass) {
-    if (subject.startDate && todayDateStr < subject.startDate) {
-      isTodayClass = false;
-    }
-    if (subject.endDate && todayDateStr > subject.endDate) {
-      isTodayClass = false;
-    }
-  }
+  // 1. Kiểm tra hôm nay có ca học của môn này không (hỗ trợ nhiều ca/tuần & các ca điều chỉnh ngoại lệ)
+  const todaySessions = getSubjectSessionsForDate(subject, todayDateStr);
+  const isTodayClass = todaySessions.length > 0;
 
   // 2. Tính số buổi đã điểm danh (present hoặc late) dựa trên số ngày học duy nhất (distinct dates)
   const subjectRecords = records.filter((r) => r.subjectId === subject.id);
@@ -148,11 +131,28 @@ export function getSubjectCheckinStatus(
     ? todayRecord.checkinTime || todayRecord.updatedAt || todayRecord.createdAt
     : undefined;
 
-  // 4. Kiểm tra xem có đang trong khoảng thời gian giờ học (startTime -> endTime)
+  // 4. Kiểm tra xem có đang trong khoảng thời gian giờ học của bất kỳ ca nào hôm nay
   let isInTimeWindow = false;
   const currentMinutes = now.getHours() * 60 + now.getMinutes();
+  const primaryTodaySession = todaySessions[0];
+  const effectiveStartTime = primaryTodaySession?.startTime || subject.startTime;
 
-  if (subject.startTime && subject.endTime) {
+  if (todaySessions.length > 0) {
+    isInTimeWindow = todaySessions.some((ses) => {
+      const st = ses.startTime || subject.startTime;
+      const et = ses.endTime || subject.endTime;
+      if (st && et) {
+        const [startH, startM] = st.split(":").map(Number);
+        const [endH, endM] = et.split(":").map(Number);
+        if (!isNaN(startH) && !isNaN(endH)) {
+          const startMinutes = startH * 60 + (startM || 0);
+          const endMinutes = endH * 60 + (endM || 0);
+          return currentMinutes >= startMinutes && currentMinutes <= endMinutes;
+        }
+      }
+      return true;
+    });
+  } else if (subject.startTime && subject.endTime) {
     const [startH, startM] = subject.startTime.split(":").map(Number);
     const [endH, endM] = subject.endTime.split(":").map(Number);
     if (!isNaN(startH) && !isNaN(endH)) {
@@ -163,7 +163,6 @@ export function getSubjectCheckinStatus(
       isInTimeWindow = true;
     }
   } else {
-    // Nếu môn chưa thiết lập giờ chi tiết, mở trong cả ngày học
     isInTimeWindow = true;
   }
 
@@ -180,11 +179,11 @@ export function getSubjectCheckinStatus(
   } else if (isTodayClass) {
     if (isInTimeWindow) {
       statusText = "Đang trong giờ học (Bấm điểm danh)";
-    } else if (subject.startTime) {
-      const [startH, startM] = subject.startTime.split(":").map(Number);
+    } else if (effectiveStartTime) {
+      const [startH, startM] = effectiveStartTime.split(":").map(Number);
       const startMinutes = startH * 60 + (startM || 0);
       if (currentMinutes < startMinutes) {
-        statusText = `Chưa đến giờ (${subject.startTime})`;
+        statusText = `Chưa đến giờ (${effectiveStartTime})`;
       } else {
         statusText = "Đã qua giờ học hôm nay";
       }

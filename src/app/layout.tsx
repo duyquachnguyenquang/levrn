@@ -34,7 +34,7 @@ export default function RootLayout({
       <body className={`${beVietnamPro.className} ${beVietnamPro.variable} min-h-screen bg-background text-foreground antialiased`}>
         <ThemeProvider
           attribute="class"
-          defaultTheme="system"
+          defaultTheme="dark"
           enableSystem
           disableTransitionOnChange
         >

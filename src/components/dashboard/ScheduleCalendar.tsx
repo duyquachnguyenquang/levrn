@@ -35,11 +35,20 @@ import { useStudyPlans } from "@/hooks/useStudyPlans";
 import { useAttendance } from "@/hooks/useAttendance";
 import { cn } from "@/lib/utils";
 import { calculateAttendedCount, hasValidAttendanceCheckin } from "@/lib/checkinUtils";
+import { generateSubjectSessions } from "@/lib/scheduleUtils";
+import { ScheduleExceptionType } from "@/lib/types";
 
 export interface ClassSession {
   subject: Subject;
   dateStr: string;
   weekNumber: number;
+  startTime?: string;
+  endTime?: string;
+  room?: string;
+  campus?: string;
+  isException?: boolean;
+  exceptionType?: ScheduleExceptionType;
+  exceptionNote?: string;
 }
 
 // Chuyển đối tượng Date thành định dạng YYYY-MM-DD
@@ -65,52 +74,34 @@ export function formatDateVi(dateStr: string): string {
   return `${dayName}, ${dd}/${mm}/${yyyy}`;
 }
 
-// Tính toán toàn bộ các buổi học của tất cả môn học
+// Tính toán toàn bộ các buổi học của tất cả môn học (bao gồm nhiều ca/tuần và các ca điều chỉnh ngoại lệ)
 export function calculateAllSessions(subjects: Subject[]): Map<string, ClassSession[]> {
   const map = new Map<string, ClassSession[]>();
 
   subjects.forEach((subject) => {
-    if (!subject.startDate) return;
+    const resolved = generateSubjectSessions(subject);
+    resolved.forEach((item) => {
+      const session: ClassSession = {
+        subject: item.subject,
+        dateStr: item.dateStr,
+        weekNumber: item.weekNumber,
+        startTime: item.startTime,
+        endTime: item.endTime,
+        room: item.room,
+        campus: item.campus,
+        isException: item.isException,
+        exceptionType: item.exceptionType,
+        exceptionNote: item.exceptionNote,
+      };
+      const existing = map.get(item.dateStr) || [];
+      map.set(item.dateStr, [...existing, session]);
+    });
+  });
 
-    const [sy, sm, sd] = subject.startDate.split("-").map(Number);
-    const start = new Date(sy, sm - 1, sd);
-    if (isNaN(start.getTime())) return;
-
-    const totalWeeks = subject.totalWeeks || 15;
-    const scheduledDays =
-      subject.scheduleDays && subject.scheduleDays.length > 0
-        ? subject.scheduleDays
-        : [start.getDay()];
-
-    let endTimestamp = start.getTime() + totalWeeks * 7 * 86400000;
-    if (subject.endDate) {
-      const [ey, em, ed] = subject.endDate.split("-").map(Number);
-      const end = new Date(ey, em - 1, ed, 23, 59, 59);
-      if (!isNaN(end.getTime())) {
-        endTimestamp = end.getTime();
-      }
-    }
-
-    for (let week = 0; week < totalWeeks; week++) {
-      scheduledDays.forEach((dayOfWeek) => {
-        const dayDiff = (dayOfWeek - start.getDay() + 7) % 7;
-        const sessionTime = start.getTime() + (week * 7 + dayDiff) * 86400000;
-
-        if (sessionTime <= endTimestamp) {
-          const sessionDate = new Date(sessionTime);
-          const dateKey = toDateKey(sessionDate);
-
-          const session: ClassSession = {
-            subject,
-            dateStr: dateKey,
-            weekNumber: week + 1,
-          };
-
-          const existing = map.get(dateKey) || [];
-          map.set(dateKey, [...existing, session]);
-        }
-      });
-    }
+  // Sắp xếp các ca trong cùng 1 ngày theo giờ bắt đầu
+  map.forEach((list, key) => {
+    list.sort((a, b) => (a.startTime || "").localeCompare(b.startTime || ""));
+    map.set(key, list);
   });
 
   return map;
@@ -880,17 +871,31 @@ export function ScheduleCalendar({
                               {ses.subject.code}
                             </span>
                             <div className="min-w-0 flex-1">
-                              <p className="font-bold text-xs text-foreground truncate">
-                                {ses.subject.name}
-                              </p>
-                              <div className="flex items-center gap-2 text-[10px] text-muted-foreground font-mono">
-                                {ses.subject.startTime && (
-                                  <span>
-                                    {ses.subject.startTime} - {ses.subject.endTime || ""}
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <p className="font-bold text-xs text-foreground truncate">
+                                  {ses.subject.name}
+                                </p>
+                                {ses.isException && (
+                                  <span
+                                    className={`text-[9px] font-mono font-bold px-1.5 py-0.2 rounded-xs border shrink-0 ${
+                                      ses.exceptionType === "extra"
+                                        ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
+                                        : "bg-[#7D39EB]/15 text-[#7D39EB] border-[#7D39EB]/30"
+                                    }`}
+                                    title={ses.exceptionNote || undefined}
+                                  >
+                                    {ses.exceptionType === "extra" ? "Học bù" : "Đổi lịch"}
                                   </span>
                                 )}
-                                {ses.subject.room && <span>• P.{ses.subject.room}</span>}
-                                {ses.subject.campus && <span>• {ses.subject.campus}</span>}
+                              </div>
+                              <div className="flex items-center gap-2 text-[10px] text-muted-foreground font-mono">
+                                {(ses.startTime || ses.subject.startTime) && (
+                                  <span>
+                                    {ses.startTime || ses.subject.startTime} - {ses.endTime || ses.subject.endTime || ""}
+                                  </span>
+                                )}
+                                {(ses.room || ses.subject.room) && <span>• P.{ses.room || ses.subject.room}</span>}
+                                {(ses.campus || ses.subject.campus) && <span>• {ses.campus || ses.subject.campus}</span>}
                               </div>
                             </div>
                           </div>
@@ -1008,15 +1013,28 @@ export function ScheduleCalendar({
                                   />
                                   <div className="pl-1.5 space-y-0.5">
                                     {/* Giờ học */}
-                                    <div className="flex items-center gap-1 text-[10px] font-bold text-foreground font-mono">
-                                      <Clock className="h-3 w-3 text-[#7D39EB] shrink-0" />
-                                      <span className="truncate">
-                                        {sub.startTime && sub.endTime
-                                          ? `${sub.startTime} - ${sub.endTime}`
-                                          : sub.startTime
-                                          ? `Từ ${sub.startTime}`
-                                          : "Chưa đặt giờ"}
-                                      </span>
+                                    <div className="flex items-center justify-between gap-1 text-[10px] font-bold text-foreground font-mono">
+                                      <div className="flex items-center gap-1 min-w-0">
+                                        <Clock className="h-3 w-3 text-[#7D39EB] shrink-0" />
+                                        <span className="truncate">
+                                          {(ses.startTime || sub.startTime) && (ses.endTime || sub.endTime)
+                                            ? `${ses.startTime || sub.startTime} - ${ses.endTime || sub.endTime}`
+                                            : (ses.startTime || sub.startTime)
+                                            ? `Từ ${ses.startTime || sub.startTime}`
+                                            : "Chưa đặt giờ"}
+                                        </span>
+                                      </div>
+                                      {ses.isException && (
+                                        <span
+                                          className={`text-[8.5px] font-mono font-bold px-1 rounded-xs shrink-0 ${
+                                            ses.exceptionType === "extra"
+                                              ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                                              : "bg-[#7D39EB]/15 text-[#7D39EB]"
+                                          }`}
+                                        >
+                                          {ses.exceptionType === "extra" ? "Bù" : "Đổi"}
+                                        </span>
+                                      )}
                                     </div>
 
                                     {/* Tên môn & Mã môn */}
@@ -1025,13 +1043,13 @@ export function ScheduleCalendar({
                                     </p>
 
                                     {/* Phòng học & Cơ sở */}
-                                    {(sub.room || sub.campus) && (
+                                    {((ses.room || sub.room) || (ses.campus || sub.campus)) && (
                                       <div className="flex items-center gap-1 text-[10px] text-muted-foreground truncate">
                                         <MapPin className="h-3 w-3 text-[#C6FF33] shrink-0" />
                                         <span className="truncate">
-                                          {sub.room ? `P.${sub.room}` : ""}
-                                          {sub.room && sub.campus ? " • " : ""}
-                                          {sub.campus || ""}
+                                          {(ses.room || sub.room) ? `P.${ses.room || sub.room}` : ""}
+                                          {(ses.room || sub.room) && (ses.campus || sub.campus) ? " • " : ""}
+                                          {ses.campus || sub.campus || ""}
                                         </span>
                                       </div>
                                     )}

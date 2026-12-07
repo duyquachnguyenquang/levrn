@@ -1,5 +1,12 @@
 import { createClient } from "@supabase/supabase-js";
-import { Subject, SubjectFormData, CourseGrade, CourseGradeFormData } from "./types";
+import {
+  Subject,
+  SubjectFormData,
+  CourseGrade,
+  CourseGradeFormData,
+  WeeklyScheduleSlot,
+  ScheduleException,
+} from "./types";
 import { isPastSemester } from "./semesterUtils";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
@@ -23,6 +30,16 @@ export function mapRowToSubject(row: any): Subject {
   let campus: string | undefined = row.campus || undefined;
   let mapUrl: string | undefined = row.map_url || row.mapUrl || undefined;
   let imageUrl: string | undefined = row.image_url || row.imageUrl || undefined;
+  let weeklySlots: WeeklyScheduleSlot[] | undefined = Array.isArray(row.weekly_slots)
+    ? row.weekly_slots
+    : Array.isArray(row.weeklySlots)
+    ? row.weeklySlots
+    : undefined;
+  let scheduleExceptions: ScheduleException[] | undefined = Array.isArray(row.schedule_exceptions)
+    ? row.schedule_exceptions
+    : Array.isArray(row.scheduleExceptions)
+    ? row.scheduleExceptions
+    : undefined;
 
   if (Array.isArray(row.schedule_days)) {
     scheduleDays = row.schedule_days;
@@ -47,6 +64,8 @@ export function mapRowToSubject(row: any): Subject {
           if (meta.mapUrl) mapUrl = meta.mapUrl;
           if (meta.imageUrl) imageUrl = meta.imageUrl;
           if (meta.syncToGoogle !== undefined) syncToGoogle = Boolean(meta.syncToGoogle);
+          if (!weeklySlots && Array.isArray(meta.weeklySlots)) weeklySlots = meta.weeklySlots;
+          if (!scheduleExceptions && Array.isArray(meta.scheduleExceptions)) scheduleExceptions = meta.scheduleExceptions;
         }
       } catch {}
     } else if (row.note.includes("levrn_schedule:")) {
@@ -90,6 +109,8 @@ export function mapRowToSubject(row: any): Subject {
     room,
     campus,
     mapUrl,
+    weeklySlots,
+    scheduleExceptions,
     instructor: row.instructor ?? undefined,
     targetHours: row.target_hours ?? row.targetHours ?? undefined,
     note: cleanNote,
@@ -126,6 +147,8 @@ export function mapSubjectToRow(data: Partial<SubjectFormData & { googleEventId?
   if (data.room !== undefined) row.room = data.room || null;
   if (data.campus !== undefined) row.campus = data.campus || null;
   if (data.mapUrl !== undefined) row.map_url = data.mapUrl || null;
+  if (data.weeklySlots !== undefined) row.weekly_slots = data.weeklySlots;
+  if (data.scheduleExceptions !== undefined) row.schedule_exceptions = data.scheduleExceptions;
   if (data.googleEventId !== undefined) row.google_event_id = data.googleEventId || null;
   if (data.syncToGoogle !== undefined) row.sync_to_google = data.syncToGoogle;
   if (data.isCompleted !== undefined) {
@@ -146,6 +169,8 @@ export function mapSubjectToRow(data: Partial<SubjectFormData & { googleEventId?
   if (data.mapUrl) meta.mapUrl = data.mapUrl;
   if (data.imageUrl) meta.imageUrl = data.imageUrl;
   if (data.syncToGoogle !== undefined) meta.syncToGoogle = data.syncToGoogle;
+  if (data.weeklySlots && data.weeklySlots.length > 0) meta.weeklySlots = data.weeklySlots;
+  if (data.scheduleExceptions && data.scheduleExceptions.length > 0) meta.scheduleExceptions = data.scheduleExceptions;
 
   if (Object.keys(meta).length > 0) {
     const tag = `levrn_meta:${JSON.stringify(meta)}`;

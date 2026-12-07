@@ -20,6 +20,8 @@ import {
   Eye,
   EyeOff,
   ShieldCheck,
+  BookOpen,
+  GraduationCap,
 } from "lucide-react";
 
 function AuthPageContent() {
@@ -49,7 +51,13 @@ function AuthPageContent() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
 
-  // Cập nhật mode khi query ?mode=... thay đổi
+  // Subtle smoked-glass cursor lavender glow synced with Home Page
+  const [glowPos, setGlowPos] = useState<{ x: number; y: number; active: boolean }>({
+    x: 0,
+    y: 0,
+    active: false,
+  });
+
   useEffect(() => {
     const qMode = searchParams.get("mode");
     if (qMode === "signup" || qMode === "signin") {
@@ -57,28 +65,26 @@ function AuthPageContent() {
     }
   }, [searchParams]);
 
-  // Nếu đã đăng nhập, tự động chuyển hướng sang trang đích (mặc định /dashboard)
   useEffect(() => {
     if (!isLoading && user) {
       router.replace(safeNextPath);
     }
   }, [user, isLoading, router, safeNextPath]);
 
-  // Đánh giá độ mạnh mật khẩu (Password Strength)
   const getPasswordStrength = (pwd: string) => {
     if (!pwd) return { score: 0, label: "", color: "" };
-    if (pwd.length < 6) return { score: 1, label: "Mật khẩu yếu", color: "bg-destructive text-destructive" };
+    if (pwd.length < 6) return { score: 1, label: "Mật khẩu yếu", color: "text-rose-400" };
     const hasLetter = /[a-zA-Z]/.test(pwd);
     const hasNumber = /[0-9]/.test(pwd);
     const hasSpecial = /[^a-zA-Z0-9]/.test(pwd);
 
     if (pwd.length >= 8 && hasLetter && hasNumber && hasSpecial) {
-      return { score: 3, label: "Mật khẩu rất mạnh", color: "bg-[#C6FF33] text-emerald-600 dark:text-[#C6FF33]" };
+      return { score: 3, label: "Mật khẩu rất mạnh", color: "text-[#C6FF33]" };
     }
     if (pwd.length >= 6 && hasLetter && hasNumber) {
-      return { score: 2, label: "Good password", color: "bg-emerald-500 text-emerald-500" };
+      return { score: 2, label: "Mật khẩu tốt", color: "text-emerald-400" };
     }
-    return { score: 1, label: "Mật khẩu cơ bản", color: "bg-amber-500 text-amber-500" };
+    return { score: 1, label: "Mật khẩu cơ bản", color: "text-amber-400" };
   };
 
   const passwordStrength = getPasswordStrength(password);
@@ -118,7 +124,6 @@ function AuthPageContent() {
         setErrorMessage(result.error || "Đăng ký không thành công.");
       }
     } else {
-      // Đăng nhập
       setIsSubmitting(true);
       const result = await signIn(email, password);
       setIsSubmitting(false);
@@ -146,7 +151,7 @@ function AuthPageContent() {
     setSuccessNotice(null);
 
     if (!email.trim()) {
-      setErrorMessage("Vui lòng nhập email của bạn vào ô E-mail trước khi khôi phục mật khẩu.");
+      setErrorMessage("Vui lòng nhập Email của bạn trước khi khôi phục mật khẩu.");
       return;
     }
     if (!supabase) {
@@ -164,7 +169,9 @@ function AuthPageContent() {
       if (error) {
         setErrorMessage(error.message);
       } else {
-        setSuccessNotice(`Đã gửi liên kết đặt lại mật khẩu đến "${email.trim()}". Vui lòng kiểm tra hộp thư.`);
+        setSuccessNotice(
+          `Đã gửi liên kết đặt lại mật khẩu đến "${email.trim()}". Vui lòng kiểm tra hộp thư.`
+        );
       }
     } catch (err: any) {
       setErrorMessage(err.message || "Không thể gửi email khôi phục mật khẩu.");
@@ -173,151 +180,200 @@ function AuthPageContent() {
     }
   };
 
+  const handleCardPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    setGlowPos({
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top,
+      active: true,
+    });
+  };
+
   return (
-    <div className="min-h-screen w-full flex items-center justify-center p-4 sm:p-6 lg:p-8 bg-[#F5F6FA] dark:bg-[#0B0D12] transition-colors">
-      {/* Container thẻ chính: Chia 2 nửa (Banner bên trái + Form bên phải) bo góc 5-10% */}
-      <div className="w-full max-w-4xl bg-card border border-border/80 shadow-2xl rounded-lg overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[580px]">
-        {/* ================= CỘT TRÁI: BRAND BANNER GRAPHIC ================= */}
-        <div className="relative lg:col-span-5 bg-[#7D39EB] text-white p-8 sm:p-10 flex flex-col justify-between overflow-hidden select-none">
-          {/* Lớp hình khối đồ hoạ trang trí trừu tượng LEVRN */}
-          <div className="absolute inset-0 pointer-events-none overflow-hidden">
-            <div className="absolute -bottom-16 -left-16 w-80 h-80 rounded-full border-[38px] border-[#C6FF33]/85 opacity-90 transform -rotate-12" />
-            <div className="absolute bottom-20 left-12 w-48 h-48 rounded-full border-[32px] border-black/20 opacity-90" />
-            <div className="absolute top-1/2 -right-8 w-24 h-24 rounded-full bg-[#C6FF33]/25 blur-xl" />
-          </div>
+    <div className="relative min-h-screen w-full flex items-center justify-center p-4 sm:p-6 lg:p-8 bg-[#050507] text-[#F2F3F7] overflow-hidden">
+      {/* Nền lưới công nghệ & ánh sáng studio đồng bộ Home 3D */}
+      <div className="pointer-events-none fixed inset-0 levrn-micro-grid opacity-80" />
+      <div
+        className="pointer-events-none fixed -top-40 -left-32 h-[520px] w-[520px] opacity-30 blur-[120px]"
+        style={{
+          background: "radial-gradient(circle, rgba(125,57,235,0.55) 0%, rgba(5,5,7,0) 70%)",
+        }}
+      />
+      <div
+        className="pointer-events-none fixed -bottom-40 -right-24 h-[440px] w-[440px] opacity-20 blur-[120px]"
+        style={{
+          background: "radial-gradient(circle, rgba(185,171,255,0.45) 0%, rgba(5,5,7,0) 70%)",
+        }}
+      />
 
-          {/* Logo khối thương hiệu ở góc trên bên trái */}
-          <div className="relative z-10 space-y-5">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-black/25 hover:bg-black/40 border border-white/15 text-[11px] font-bold text-white transition-colors"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Trang chủ</span>
-            </Link>
+      {/* Container Smoked-Glass Slab chuẩn bo góc 5-10% (rounded-lg) */}
+      <div
+        onPointerMove={handleCardPointerMove}
+        onPointerLeave={() => setGlowPos((prev) => ({ ...prev, active: false }))}
+        className="relative z-10 w-full max-w-4xl rounded-lg border border-white/[0.1] bg-[#14151B]/92 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_28px_80px_rgba(0,0,0,0.68)] overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[560px]"
+      >
+        {/* Cursor Lavender Glow Layer bám chuột trên mặt kính */}
+        <div
+          className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+          style={{
+            opacity: glowPos.active ? 1 : 0,
+            background: `radial-gradient(380px circle at ${glowPos.x}px ${glowPos.y}px, rgba(125, 57, 235, 0.14), rgba(185, 171, 255, 0.05) 45%, transparent 72%)`,
+          }}
+        />
 
-            <div className="flex items-start gap-2.5">
-              <div className="bg-[#C6FF33] text-black text-[10px] font-black uppercase tracking-widest px-1.5 py-2.5 rounded-xs writing-vertical shadow-xs flex items-center justify-center">
-                LEVRN
+        {/* ================= CỘT TRÁI: SMOKED-GLASS ARCHITECTURAL PANEL ================= */}
+        <div className="relative lg:col-span-5 p-7 sm:p-9 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-white/[0.08] bg-gradient-to-b from-white/[0.03] to-transparent">
+          <div className="space-y-8">
+            {/* Thanh trên: Quay lại Trang chủ 3D + Logo */}
+            <div className="flex items-center justify-between gap-3">
+              <Link
+                href="/"
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.1] hover:border-[#B9ABFF]/40 text-xs font-medium text-white/80 hover:text-[#C4A7FF] transition-all"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>Trang chủ</span>
+              </Link>
+              <BrandLogo variant="icon" className="h-8 w-8" />
+            </div>
+
+            {/* Khối định vị thương hiệu đồng bộ Home 3D */}
+            <div className="space-y-3.5 pt-2">
+              <div className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-white/45">
+                <span className="h-1.5 w-1.5 bg-[#C6FF33]" />
+                <span>LEVRN · STUDY OS</span>
               </div>
-              <div className="text-3xl sm:text-4xl font-black tracking-tighter leading-[0.88] uppercase">
-                <div>STUDY</div>
-                <div>SMART</div>
-                <div className="text-[#C6FF33]">OS</div>
+              <div className="text-3xl sm:text-[34px] font-semibold tracking-[-0.04em] leading-[1.06] bg-gradient-to-b from-[#ECECF2] to-[#B0B0BE] bg-clip-text text-transparent">
+                Quản lý đại học
+                <br />
+                trên một màn hình.
+              </div>
+            </div>
+
+            {/* 3 mảnh kính cấu trúc gọn gàng */}
+            <div className="hidden lg:grid grid-cols-1 gap-2.5 pt-2">
+              <div className="px-3.5 py-2.5 rounded-md bg-white/[0.03] border border-white/[0.07] flex items-center gap-3">
+                <div className="h-8 w-8 rounded-md bg-[#7D39EB]/15 border border-[#7D39EB]/30 flex items-center justify-center shrink-0">
+                  <BookOpen className="h-4 w-4 text-[#C4A7FF]" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-white/90">Môn học, Lịch học & Điểm danh</div>
+                  <div className="text-[11px] text-white/45">Đồng bộ Google Calendar thời gian thực</div>
+                </div>
+              </div>
+
+              <div className="px-3.5 py-2.5 rounded-md bg-white/[0.03] border border-white/[0.07] flex items-center gap-3">
+                <div className="h-8 w-8 rounded-md bg-[#C6FF33]/10 border border-[#C6FF33]/25 flex items-center justify-center shrink-0">
+                  <GraduationCap className="h-4 w-4 text-[#C6FF33]" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-white/90">Bảng điểm & GPA hệ 4.0</div>
+                  <div className="text-[11px] text-white/45">Tính điểm thành phần & mô phỏng mục tiêu</div>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Thông điệp bên dưới */}
-          <div className="relative z-10 mt-16 lg:mt-0 pt-8">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-black/30 backdrop-blur-md border border-white/15 text-[11px] font-bold text-white/95">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#C6FF33]" />
+          {/* Nhãn bảo mật chân cột trái */}
+          <div className="relative z-10 pt-6 lg:pt-8 flex items-center justify-between gap-2 text-[11px] text-white/50">
+            <div className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-white/[0.04] border border-white/[0.08] font-medium text-white/75">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#C6FF33] shrink-0" />
               <span>Dữ liệu riêng tư theo tài khoản</span>
             </div>
           </div>
         </div>
 
-        {/* ================= CỘT PHẢI: FORM ĐĂNG KÝ / ĐĂNG NHẬP ================= */}
-        <div className="lg:col-span-7 p-6 sm:p-10 lg:p-12 flex flex-col justify-between bg-card">
+        {/* ================= CỘT PHẢI: FORM ĐĂNG NHẬP / ĐĂNG KÝ ================= */}
+        <div className="relative lg:col-span-7 p-6 sm:p-9 lg:p-11 flex flex-col justify-between">
           <div>
-            {/* Header tinh gọn theo Rule 1.1: Tiêu đề đứng độc lập, không chữ thừa */}
-            <div className="flex items-center justify-between gap-3 mb-6">
-              <h1 className="text-3xl sm:text-4xl font-black text-foreground tracking-tight">
-                {mode === "signup" ? "Đăng ký" : "Đăng nhập"}
-              </h1>
-              <BrandLogo variant="icon" className="h-8 w-8 lg:hidden" />
-            </div>
+            {/* Header đứng độc lập theo Rule 1.1 */}
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-[-0.03em] text-white mb-6">
+              {mode === "signup" ? "Đăng ký" : "Đăng nhập"}
+            </h1>
 
-            {/* Thông báo lỗi nếu có */}
             {errorMessage && (
-              <div className="mb-4 p-3 rounded-md bg-destructive/10 border border-destructive/25 text-destructive text-xs font-semibold flex items-center gap-2 animate-in fade-in-50">
+              <div className="mb-4 p-3 rounded-md bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-medium flex items-center gap-2 animate-in fade-in-50">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 <span>{errorMessage}</span>
               </div>
             )}
 
-            {/* Thông báo thành công */}
             {successNotice && (
-              <div className="mb-4 p-3.5 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs font-bold flex items-start gap-2 animate-in fade-in-50">
+              <div className="mb-4 p-3.5 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-medium flex items-start gap-2 animate-in fade-in-50">
                 <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
                 <span>{successNotice}</span>
               </div>
             )}
 
-            {/* FORM CHÍNH */}
             <form onSubmit={handleSubmit} className="space-y-4">
               {mode === "signup" && (
                 <>
-                  {/* Hàng 1: First name & Last name */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-1">
-                      <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                        <User className="h-3.5 w-3.5 text-muted-foreground" />
-                        <span>First name</span>
-                      </Label>
-                      <Input
-                        type="text"
-                        value={firstName}
-                        onChange={(e) => setFirstName(e.target.value)}
-                        placeholder="Kanye"
-                        required
-                        className="rounded-md h-10 border-border/70 focus-visible:ring-[#4C44F6]"
-                      />
-                    </div>
-
-                    <div className="space-y-1">
-                      <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                        <User className="h-3.5 w-3.5 text-muted-foreground" />
-                        <span>Last name</span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div className="space-y-1.5">
+                      <Label className="text-[11px] font-bold uppercase tracking-wider text-white/55 flex items-center gap-1.5">
+                        <User className="h-3.5 w-3.5 text-white/45" />
+                        <span>Họ & tên đệm</span>
                       </Label>
                       <Input
                         type="text"
                         value={lastName}
                         onChange={(e) => setLastName(e.target.value)}
-                        placeholder="West"
-                        className="rounded-md h-10 border-border/70 focus-visible:ring-[#4C44F6]"
+                        placeholder="Nguyễn Văn"
+                        className="rounded-md h-10 bg-white/[0.04] border-white/[0.1] text-white placeholder:text-white/25 focus-visible:ring-[#7D39EB] focus-visible:border-[#7D39EB]"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label className="text-[11px] font-bold uppercase tracking-wider text-white/55 flex items-center gap-1.5">
+                        <User className="h-3.5 w-3.5 text-white/45" />
+                        <span>Tên</span>
+                      </Label>
+                      <Input
+                        type="text"
+                        value={firstName}
+                        onChange={(e) => setFirstName(e.target.value)}
+                        placeholder="An"
+                        required
+                        className="rounded-md h-10 bg-white/[0.04] border-white/[0.1] text-white placeholder:text-white/25 focus-visible:ring-[#7D39EB] focus-visible:border-[#7D39EB]"
                       />
                     </div>
                   </div>
 
-                  {/* Hàng 2: Phone & Email */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-1">
-                      <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                        <Phone className="h-3.5 w-3.5 text-muted-foreground" />
-                        <span>Phone</span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div className="space-y-1.5">
+                      <Label className="text-[11px] font-bold uppercase tracking-wider text-white/55 flex items-center gap-1.5">
+                        <Phone className="h-3.5 w-3.5 text-white/45" />
+                        <span>Số điện thoại</span>
                       </Label>
                       <Input
                         type="tel"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         placeholder="0912 345 678"
-                        className="rounded-md h-10 border-border/70 focus-visible:ring-[#4C44F6]"
+                        className="rounded-md h-10 bg-white/[0.04] border-white/[0.1] text-white placeholder:text-white/25 focus-visible:ring-[#7D39EB] focus-visible:border-[#7D39EB]"
                       />
                     </div>
 
-                    <div className="space-y-1">
-                      <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                        <Mail className="h-3.5 w-3.5 text-muted-foreground" />
-                        <span>E-mail</span>
+                    <div className="space-y-1.5">
+                      <Label className="text-[11px] font-bold uppercase tracking-wider text-white/55 flex items-center gap-1.5">
+                        <Mail className="h-3.5 w-3.5 text-white/45" />
+                        <span>Email</span>
                       </Label>
                       <Input
                         type="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        placeholder="knwst@gmail.com"
+                        placeholder="ban@email.com"
                         required
-                        className="rounded-md h-10 border-border/70 focus-visible:ring-[#4C44F6]"
+                        className="rounded-md h-10 bg-white/[0.04] border-white/[0.1] text-white placeholder:text-white/25 focus-visible:ring-[#7D39EB] focus-visible:border-[#7D39EB]"
                       />
                     </div>
                   </div>
 
-                  {/* Hàng 3: Password & Confirm Password */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-1">
-                      <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                        <Lock className="h-3.5 w-3.5 text-muted-foreground" />
-                        <span>Password</span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div className="space-y-1.5">
+                      <Label className="text-[11px] font-bold uppercase tracking-wider text-white/55 flex items-center gap-1.5">
+                        <Lock className="h-3.5 w-3.5 text-white/45" />
+                        <span>Mật khẩu</span>
                       </Label>
                       <div className="relative">
                         <Input
@@ -326,29 +382,29 @@ function AuthPageContent() {
                           onChange={(e) => setPassword(e.target.value)}
                           placeholder="••••••••"
                           required
-                          className="rounded-md h-10 pr-9 border-border/70 focus-visible:ring-[#4C44F6]"
+                          className="rounded-md h-10 pr-9 bg-white/[0.04] border-white/[0.1] text-white placeholder:text-white/25 focus-visible:ring-[#7D39EB] focus-visible:border-[#7D39EB]"
                         />
                         <button
                           type="button"
                           onClick={() => setShowPassword(!showPassword)}
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                          aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/45 hover:text-white"
                           tabIndex={-1}
                         >
                           {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                         </button>
                       </div>
 
-                      {/* Password strength indicator bar */}
                       {password && (
-                        <div className="pt-1.5 space-y-1">
-                          <div className="h-1 w-full bg-muted rounded-full overflow-hidden">
+                        <div className="pt-1 space-y-1">
+                          <div className="h-1 w-full bg-white/10 rounded-xs overflow-hidden">
                             <div
                               className={`h-full transition-all duration-300 ${
                                 passwordStrength.score === 3
                                   ? "w-full bg-[#C6FF33]"
                                   : passwordStrength.score === 2
-                                  ? "w-2/3 bg-emerald-500"
-                                  : "w-1/3 bg-destructive"
+                                  ? "w-2/3 bg-emerald-400"
+                                  : "w-1/3 bg-rose-400"
                               }`}
                             />
                           </div>
@@ -359,10 +415,10 @@ function AuthPageContent() {
                       )}
                     </div>
 
-                    <div className="space-y-1">
-                      <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                        <Lock className="h-3.5 w-3.5 text-muted-foreground" />
-                        <span>Confirm Password</span>
+                    <div className="space-y-1.5">
+                      <Label className="text-[11px] font-bold uppercase tracking-wider text-white/55 flex items-center gap-1.5">
+                        <Lock className="h-3.5 w-3.5 text-white/45" />
+                        <span>Xác nhận mật khẩu</span>
                       </Label>
                       <Input
                         type={showPassword ? "text" : "password"}
@@ -370,42 +426,41 @@ function AuthPageContent() {
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         placeholder="••••••••"
                         required
-                        className="rounded-md h-10 border-border/70 focus-visible:ring-[#4C44F6]"
+                        className="rounded-md h-10 bg-white/[0.04] border-white/[0.1] text-white placeholder:text-white/25 focus-visible:ring-[#7D39EB] focus-visible:border-[#7D39EB]"
                       />
                     </div>
                   </div>
                 </>
               )}
 
-              {/* CHẾ ĐỘ ĐĂNG NHẬP (SIGN IN) */}
               {mode === "signin" && (
                 <div className="space-y-4">
-                  <div className="space-y-1">
-                    <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                      <Mail className="h-3.5 w-3.5 text-muted-foreground" />
-                      <span>E-mail</span>
+                  <div className="space-y-1.5">
+                    <Label className="text-[11px] font-bold uppercase tracking-wider text-white/55 flex items-center gap-1.5">
+                      <Mail className="h-3.5 w-3.5 text-white/45" />
+                      <span>Email</span>
                     </Label>
                     <Input
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="knwst@gmail.com"
+                      placeholder="ban@email.com"
                       required
-                      className="rounded-md h-10 border-border/70 focus-visible:ring-[#4C44F6]"
+                      className="rounded-md h-10 bg-white/[0.04] border-white/[0.1] text-white placeholder:text-white/25 focus-visible:ring-[#7D39EB] focus-visible:border-[#7D39EB]"
                     />
                   </div>
 
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                        <Lock className="h-3.5 w-3.5 text-muted-foreground" />
-                        <span>Password</span>
+                      <Label className="text-[11px] font-bold uppercase tracking-wider text-white/55 flex items-center gap-1.5">
+                        <Lock className="h-3.5 w-3.5 text-white/45" />
+                        <span>Mật khẩu</span>
                       </Label>
                       <button
                         type="button"
                         onClick={handleForgotPassword}
                         disabled={isResettingPassword}
-                        className="text-[11px] font-bold text-[#7D39EB] hover:underline disabled:opacity-50"
+                        className="text-[11px] font-semibold text-[#C4A7FF] hover:text-[#C6FF33] transition-colors disabled:opacity-50"
                       >
                         {isResettingPassword ? "Đang gửi..." : "Quên mật khẩu?"}
                       </button>
@@ -417,12 +472,13 @@ function AuthPageContent() {
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="••••••••"
                         required
-                        className="rounded-md h-10 pr-9 border-border/70 focus-visible:ring-[#4C44F6]"
+                        className="rounded-md h-10 pr-9 bg-white/[0.04] border-white/[0.1] text-white placeholder:text-white/25 focus-visible:ring-[#7D39EB] focus-visible:border-[#7D39EB]"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                        aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/45 hover:text-white"
                         tabIndex={-1}
                       >
                         {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -432,23 +488,21 @@ function AuthPageContent() {
                 </div>
               )}
 
-              {/* HÀNG NÚT BẤM HÀNH ĐỘNG VÀ ĐIỀU HƯỚNG */}
-              <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              {/* Nút chính đồng bộ 100% Home Page: sáng -> hover Lime #C6FF33 */}
+              <div className="pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <Button
                   type="submit"
                   disabled={isSubmitting}
-                  className="h-10 px-8 rounded-md bg-[#7D39EB] hover:bg-[#6B28D9] text-white font-bold text-xs shadow-md transition-all active:scale-95"
+                  className="h-10 px-7 rounded-md bg-[#F0F1F5] hover:bg-[#C6FF33] text-[#0D0E12] font-bold text-xs shadow-md transition-all active:scale-[0.98]"
                 >
-                  {isSubmitting ? (
-                    "Đang xử lý..."
-                  ) : mode === "signup" ? (
-                    "Tạo tài khoản"
-                  ) : (
-                    "Đăng nhập"
-                  )}
+                  {isSubmitting
+                    ? "Đang xử lý..."
+                    : mode === "signup"
+                    ? "Tạo tài khoản"
+                    : "Đăng nhập"}
                 </Button>
 
-                <div className="text-xs text-muted-foreground">
+                <div className="text-xs text-white/55">
                   {mode === "signup" ? (
                     <span>
                       Đã có tài khoản?{" "}
@@ -459,7 +513,7 @@ function AuthPageContent() {
                           setErrorMessage(null);
                           setSuccessNotice(null);
                         }}
-                        className="text-[#7D39EB] font-bold hover:underline"
+                        className="text-[#C4A7FF] hover:text-[#C6FF33] font-bold transition-colors"
                       >
                         Đăng nhập
                       </button>
@@ -474,7 +528,7 @@ function AuthPageContent() {
                           setErrorMessage(null);
                           setSuccessNotice(null);
                         }}
-                        className="text-[#7D39EB] font-bold hover:underline"
+                        className="text-[#C4A7FF] hover:text-[#C6FF33] font-bold transition-colors"
                       >
                         Đăng ký ngay
                       </button>
@@ -485,17 +539,17 @@ function AuthPageContent() {
             </form>
           </div>
 
-          {/* ĐĂNG NHẬP GOOGLE OAUTH */}
-          <div className="pt-6 border-t border-border/40 mt-6">
+          {/* Đăng nhập Google OAuth */}
+          <div className="pt-6 border-t border-white/[0.08] mt-6">
             <Button
               type="button"
               variant="outline"
               disabled={isGoogleLoading || isSubmitting}
               onClick={handleGoogleSignIn}
-              className="w-full h-10 rounded-md border-border/80 hover:bg-muted font-bold text-xs flex items-center justify-center gap-2 transition-all active:scale-98"
+              className="w-full h-10 rounded-md bg-white/[0.04] hover:bg-white/[0.09] border-white/[0.12] hover:border-[#B9ABFF]/40 text-white font-semibold text-xs flex items-center justify-center gap-2.5 transition-all active:scale-[0.98]"
             >
               {isGoogleLoading ? (
-                <div className="h-4 w-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                <div className="h-4 w-4 border-2 border-[#C6FF33] border-t-transparent rounded-full animate-spin" />
               ) : (
                 <svg className="h-4 w-4" viewBox="0 0 24 24">
                   <path
@@ -516,7 +570,9 @@ function AuthPageContent() {
                   />
                 </svg>
               )}
-              <span>{isGoogleLoading ? "Đang chuyển hướng sang Google..." : "Tiếp tục với Google"}</span>
+              <span>
+                {isGoogleLoading ? "Đang chuyển hướng sang Google..." : "Tiếp tục với Google"}
+              </span>
             </Button>
           </div>
         </div>
@@ -529,8 +585,8 @@ export default function AuthPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen w-full flex items-center justify-center bg-[#F5F6FA] dark:bg-[#0B0D12]">
-          <div className="h-5 w-5 border-2 border-[#7D39EB] border-t-transparent rounded-full animate-spin" />
+        <div className="min-h-screen w-full flex items-center justify-center bg-[#050507]">
+          <div className="h-5 w-5 border-2 border-[#C6FF33] border-t-transparent rounded-full animate-spin" />
         </div>
       }
     >

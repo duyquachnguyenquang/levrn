@@ -31,9 +31,9 @@ export function AuthGuard({ children }: AuthGuardProps) {
 
   if (isLoading || !user) {
     return (
-      <div className="min-h-screen w-full flex flex-col items-center justify-center gap-4 bg-background text-foreground">
+      <div className="min-h-screen w-full flex flex-col items-center justify-center gap-4 bg-[#050507] text-[#F2F3F7]">
         <BrandLogo variant="wordmark" className="h-9" />
-        <div className="h-5 w-5 border-2 border-[#7D39EB] border-t-transparent rounded-full animate-spin" />
+        <div className="h-5 w-5 border-2 border-[#C6FF33] border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }

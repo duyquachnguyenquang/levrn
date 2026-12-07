@@ -71,7 +71,7 @@ export function Sidebar({ className }: SidebarProps) {
   return (
     <aside
       className={cn(
-        "hidden lg:flex flex-col bg-[#13151B] text-white h-screen fixed left-0 top-0 bottom-0 z-30 select-none border-r border-[#1F222C] shadow-2xl justify-between transition-[width] duration-300 ease-in-out group/sidebar overflow-y-auto overflow-x-hidden",
+        "hidden lg:flex flex-col bg-[#0D0F14] text-white h-screen fixed left-0 top-0 bottom-0 z-30 select-none border-r border-white/[0.08] shadow-[inset_-1px_0_0_rgba(255,255,255,0.04),0_20px_50px_rgba(0,0,0,0.45)] justify-between transition-[width] duration-300 ease-in-out group/sidebar overflow-y-auto overflow-x-hidden",
         isCollapsed ? "w-[72px]" : "w-[240px]",
         className
       )}

@@ -17,7 +17,16 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   return (
     <AuthGuard>
       <SidebarProvider>
-        <div className="min-h-screen bg-background text-foreground flex flex-row">
+        <div className="relative min-h-screen bg-background text-foreground flex flex-row overflow-x-clip">
+          {/* Ánh sáng studio tím-oải hương cực dịu (Dark Mode) đồng bộ Home 3D & Auth */}
+          <div
+            className="pointer-events-none fixed -top-40 left-1/4 h-[460px] w-[560px] hidden dark:block opacity-20 blur-[130px] z-0"
+            style={{
+              background:
+                "radial-gradient(circle, rgba(125,57,235,0.45) 0%, rgba(9,10,14,0) 70%)",
+            }}
+          />
+
           {/* 1. Sidebar dọc bên trái cố định (fixed) cho desktop */}
           <Sidebar />
 
@@ -25,7 +34,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           <SidebarSpacer />
 
           {/* 3. Cột nội dung chính chứa Topbar và nội dung trang */}
-          <div className="flex-1 flex flex-col min-w-0">
+          <div className="relative z-10 flex-1 flex flex-col min-w-0">
             {/* Topbar ngang sticky trên cùng */}
             <Topbar />
 

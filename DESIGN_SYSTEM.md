@@ -1,17 +1,31 @@
-# 🎨 HỆ THỐNG QUY CHUẨN THIẾT KẾ LEVRN (LEVRN DESIGN SYSTEM)
+# 🎨 HỆ THỐNG QUY CHUẨN THIẾT KẾ LEVRN v2.0 (SMOKED GLASS × SHARP TECH)
 
-Tài liệu này là quy chuẩn bắt buộc về Ngôn ngữ thiết kế (Design Language), Giao diện người dùng (UI/UX) và Quy tắc làm việc cho AI/Developer trong toàn bộ dự án LEVRN.
+Tài liệu này là quy chuẩn bắt buộc về Ngôn ngữ thiết kế (Design Language), Bề mặt Kính khói (Smoked Glass), Chuyển động (Motion) và Quy tắc làm việc cho AI/Developer xuyên suốt toàn bộ 3 tầng giao diện của LEVRN: **Home (`/`) → Auth (`/login`) → Workspace (`/dashboard/*`)**.
 
 ---
 
-## 1. Triết Lý Thiết Kế Cốt Lõi (Core Aesthetic)
-- **Cứng cáp, hiện đại, chuẩn công nghệ (Sharp Tech / Brutalist-Refined):** Giao diện mang phong cách dứt khoát, chuyên nghiệp, vuông vức, tránh cảm giác "tròn xoe, hoạt hình, mềm yếu".
+## 1. Triết Lý Thiết Kế Cốt Lõi (Smoked Glass × Sharp Tech)
+- **Kính khói công nghệ & Sắc nét (Smoked Glass × Sharp Tech):** Giao diện kết hợp bề mặt kính khói tối có độ sâu, viền sáng mảnh (hairline specular rim) và ánh chuyển sắc tím-oải hương khi tương tác, đi cùng hình khối vuông vức dứt khoát (bo góc 5–10%, tuyệt đối tránh kiểu tròn trịa hoạt hình).
 - **Trực diện, loại bỏ xao nhãng (Direct & Zero Fluff):** Tập trung tuyệt đối vào luồng thao tác và dữ liệu của người dùng. Không thêm văn bản giải thích thừa thãi.
-- **Nhận diện thương hiệu LEVRN:** 
-  - Đen/Tối (`#000000` / `#0D0E12` / `#13151B`)
-  - Tím Violet (`#7D39EB` - Primary Action / Selection)
-  - Vàng chanh Lime (`#C6FF33` - Secondary / Accent / Focus / Today)
-  - Nền Canvas (`#F4F5F9` cho Light mode)
+- **Nhận diện thương hiệu thống nhất 3 tầng:**
+  - **Obsidian Void (Nền sâu):** `#050507` (Home 3D & Auth `/login`) · `#090A0E` (Workspace Dashboard Dark — dịu mắt khi học tập dài giờ)
+  - **Smoked Glass Surface (Mặt kính khói):** `#14151B` / `#17171B` kết hợp viền hairline sáng `rgba(255, 255, 255, 0.09)` và ánh sáng đỉnh `inset 0 1px 0 rgba(255, 255, 255, 0.06)`
+  - **Brand Violet (Hành động chính / Focus / Active):** `#7D39EB`
+  - **Lavender Sheen (Ánh sáng con trỏ & Hover kính):** `#B9ABFF` / `#C4A7FF`
+  - **Electric Lime (Hover CTA chính / Hôm nay / Badge nổi bật / Logo Mark):** `#C6FF33`
+  - **Frosted Light Mode (Tùy chọn chế độ sáng):** Nền Canvas `#F4F5F9` + Thẻ kính mờ trắng `#FFFFFF` viền sắc nét `#E2E4EC`
+
+### 1.1. Kiến trúc đồng bộ 3 tầng giao diện
+| Tầng | Tuyến (Route) | Nền & Bề mặt | Đặc trưng chuyển động |
+| :--- | :--- | :--- | :--- |
+| **1. Showcase** | `/` | Obsidian `#050507` + Mảnh kính 3D `#17171B` (WebGL) | Nghiêng theo chuột, lò xo nâng mảnh, Cursor Glow tím-oải hương, vỡ kính 3D (Shatter) |
+| **2. Auth Gate** | `/login` | Obsidian `#050507` + Tấm kính khói `.levrn-glass` + lưới micro-grid | Cursor Lavender Glow bám chuột trên thẻ kính, nút chính sáng chuyển Lime `#C6FF33` khi hover |
+| **3. Workspace** | `/dashboard/*` | Dark `#090A0E` (mặc định) / Light `#F4F5F9` + Sidebar `#0D0F14` + Thẻ `.levrn-glass` | Hairline rim sáng nhẹ khi hover, chuyển trạng thái mượt `150–300ms`, không gây mỏi mắt |
+
+### 1.2. Chuẩn Bề mặt Kính & Chuyển động (Smoked Glass Surface & Motion)
+- **Viền sáng Hairline (Specular Rim):** Mọi khối thẻ, thanh Topbar, Sidebar và hộp Auth trong Dark Mode đều có đường sáng mảnh ở mép trên (`inset 0 1px 0 rgba(255,255,255,0.06)`) và viền sắc `border-white/[0.09]` giúp tách khối rõ ràng trên nền Obsidian.
+- **Nút Primary CTA xuyên suốt:** Nút kêu gọi hành động chính trên Home & Auth dùng nền sáng `#F0F1F5` chữ `#0D0E12`, **hover chuyển LEVRN Lime `#C6FF33`**; trong Workspace dùng `#7D39EB` (Violet) hoặc `#C6FF33` (Lime) với bo góc `rounded-md`.
+- **Ánh sáng tương tác (Lavender Glow):** Ánh tím-oải hương nhẹ (`rgba(125, 57, 235, 0.14)` / `#B9ABFF`) dùng để dẫn mắt khi hover thẻ, nhập form hoặc di chuột qua bề mặt kính — tuyệt đối không dùng neon chói gắt gây loãng dữ liệu học tập.
 
 ---
 
@@ -237,8 +251,11 @@ Khi bố trí các nút tương tác (Buttons & Actions), phải tuân thủ ngh
 | **Thẻ mã môn trong List** | Chiều ngang cố định `w-14`, căn giữa | `w-14 h-5 inline-flex items-center justify-center font-mono font-black text-[10px] rounded-xs shrink-0 text-center truncate px-1` |
 | **Thẻ phân loại trong List** | Chiều ngang cố định `w-14`, căn giữa | `w-14 h-5 inline-flex items-center justify-center font-mono font-bold text-[9.5px] rounded-xs shrink-0 text-center truncate` |
 | **Primary Color** | Brand Violet | `bg-[#7D39EB]`, `text-[#7D39EB]`, `bg-primary` |
-| **Accent / Today** | Brand Lime | `bg-[#C6FF33]`, `text-[#C6FF33]`, `bg-secondary` |
-| **Dark Card Background**| Nền thẻ tối sang trọng | `bg-[#13151B]` / `bg-card` |
+| **Lavender Sheen** | Hover kính & ánh sáng mềm | `text-[#C4A7FF]`, `hover:border-[#B9ABFF]/35`, `.tech-glow-violet` |
+| **Accent / CTA Hover / Today** | Brand Lime | `bg-[#C6FF33]`, `hover:bg-[#C6FF33]`, `text-[#C6FF33]`, `bg-secondary` |
+| **Obsidian Void Canvas** | Nền sâu Home / Auth / Dashboard Dark | `bg-[#050507]` (Home/Auth), `dark:bg-[#090A0E]` (Workspace) |
+| **Smoked Glass Surface** | Thẻ kính khói có viền sáng hairline | `.levrn-glass`, `dark:bg-[#14151B]/90 dark:border-white/[0.09]` |
+| **Primary Light-to-Lime CTA**| Nút chính đồng bộ Home & Auth | `bg-[#F0F1F5] hover:bg-[#C6FF33] text-[#0D0E12] font-bold rounded-md` |
 | **Action Button** | Ưu tiên Icon-only | `<button title="..." className="h-8 w-8 rounded-md p-1.5 ..."><Icon className="w-4 h-4" /></button>` |
 | **Mobile Button Target** | Nút thân thiện ngón tay to (≥40px) | `min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9` hoặc `min-h-[40px] h-10 px-3.5 sm:h-9` |
 | **Mobile Button Row** | Cùng hàng PC, không rớt dòng, căn đều ra toàn trang | `flex flex-row items-center justify-between sm:justify-start gap-1.5 sm:gap-2 w-full sm:w-auto` |

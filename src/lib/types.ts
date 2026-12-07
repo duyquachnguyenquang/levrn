@@ -38,6 +38,34 @@ export const WEEKDAYS = [
   { value: 0, label: "CN", fullLabel: "Chủ Nhật" },
 ] as const;
 
+// Khung lịch học cố định hàng tuần (hỗ trợ 1, 2 hoặc nhiều ca/tuần với ca/phòng/cơ sở riêng)
+export interface WeeklyScheduleSlot {
+  id: string;
+  dayOfWeek: number;       // 0: CN, 1: T2, ..., 6: T7
+  startTime?: string;      // VD: "06:45"
+  endTime?: string;        // VD: "09:15"
+  room?: string;           // Phòng học riêng cho buổi này (VD: "B.304")
+  campus?: string;         // Cơ sở riêng cho buổi này (VD: "Cơ sở 1")
+  mapUrl?: string;         // Link Google Maps cơ sở
+}
+
+// Loại điều chỉnh / ngoại lệ lịch học ngoài khung cố định hàng tuần
+export type ScheduleExceptionType = "reschedule" | "extra" | "cancel";
+
+// Một ca học được chỉnh sửa ngoài khung cố định (đổi ngày/ca/phòng, học bù/tăng cường, hoặc nghỉ buổi)
+export interface ScheduleException {
+  id: string;
+  type: ScheduleExceptionType;
+  originalDate?: string;   // YYYY-MM-DD: Ngày gốc bị dời/đổi hoặc bị nghỉ (dùng cho 'reschedule' & 'cancel')
+  date: string;            // YYYY-MM-DD: Ngày học mới ('extra' | 'reschedule'), hoặc trùng originalDate ('cancel')
+  startTime?: string;      // Giờ bắt đầu mới (VD: "12:10")
+  endTime?: string;        // Giờ kết thúc mới (VD: "14:40")
+  room?: string;           // Phòng học mới
+  campus?: string;         // Cơ sở mới
+  mapUrl?: string;         // Link Google Maps mới
+  note?: string;           // Ghi chú ngắn (VD: "Học bù", "Đổi phòng", "Nghỉ lễ")
+}
+
 /**
  * Định nghĩa kiểu dữ liệu cho môn học (Subject) trong ứng dụng LEVRN
  */
@@ -57,12 +85,14 @@ export interface Subject {
   startDate?: string;      // Ngày bắt đầu (YYYY-MM-DD)
   totalWeeks?: number;     // Số tuần học (mặc định 15)
   endDate?: string;        // Ngày kết thúc (YYYY-MM-DD)
-  scheduleDays?: number[]; // Các thứ học trong tuần (1..6, 0: CN)
-  startTime?: string;      // Giờ bắt đầu học (VD: "08:00")
-  endTime?: string;        // Giờ kết thúc học (VD: "10:30")
-  room?: string;           // Phòng học (VD: "B.304")
-  campus?: string;         // Cơ sở (VD: "Cơ sở 1 - Nguyễn Tri Phương")
+  scheduleDays?: number[]; // Các thứ học trong tuần (1..6, 0: CN) - đồng bộ ngược từ weeklySlots
+  startTime?: string;      // Giờ bắt đầu học (VD: "08:00") - đồng bộ ngược từ weeklySlots[0]
+  endTime?: string;        // Giờ kết thúc học (VD: "10:30") - đồng bộ ngược từ weeklySlots[0]
+  room?: string;           // Phòng học (VD: "B.304") - đồng bộ ngược từ weeklySlots[0]
+  campus?: string;         // Cơ sở (VD: "Cơ sở 1") - đồng bộ ngược từ weeklySlots[0]
   mapUrl?: string;         // Đường dẫn Google Maps của cơ sở
+  weeklySlots?: WeeklyScheduleSlot[];        // Lịch cố định hàng tuần (hỗ trợ 1, 2+ buổi/tuần khác ca/phòng)
+  scheduleExceptions?: ScheduleException[];  // Các ca điều chỉnh ngoài khung cố định (đổi lịch, học bù, nghỉ)
   createdAt: string;       // Thời điểm tạo môn học (ISO string)
   
   // Dữ liệu cũ (tuỳ chọn giữ tương thích ngược)
