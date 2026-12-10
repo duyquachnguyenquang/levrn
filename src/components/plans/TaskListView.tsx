@@ -72,7 +72,20 @@ export function TaskListView({
   }
 
   return (
-    <div className="space-y-2">
+    <div className="flex-1 min-h-0 flex flex-col gap-2 overflow-hidden">
+      {/* Header của List được ghim cố định */}
+      <div className="shrink-0 rounded-lg border border-border/80 bg-card px-3.5 py-2.5 flex items-center justify-between gap-3 text-[11px] font-bold uppercase tracking-wider text-muted-foreground shadow-xs">
+        <div className="flex items-center gap-3 pl-1.5 min-w-0 flex-1">
+          <span className="w-5 shrink-0" />
+          <span>Nhiệm vụ ({tasks.length})</span>
+        </div>
+        <div className="flex items-center gap-4 shrink-0">
+          <span className="hidden sm:inline">Hạn chót &amp; Nộp bài</span>
+          <span>Thao tác</span>
+        </div>
+      </div>
+
+      <div className="flex-1 min-h-0 overflow-y-auto space-y-2 pr-0.5">
       {tasks.map((task) => {
         const sub = subjectsMap.get(task.subjectId);
         const subColor = sub?.color || "#7D39EB";
@@ -167,7 +180,7 @@ export function TaskListView({
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-black bg-gradient-to-r from-[#7D39EB] to-[#9246f8] text-white hover:brightness-110 shadow-xs border border-[#7D39EB]/50 transition-all active:scale-95 shrink-0"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-black bg-[#7D39EB] hover:bg-[#6826d4] text-white shadow-xs border border-[#7D39EB]/50 transition-all active:scale-95 shrink-0"
                   title="Mở link nộp bài"
                 >
                   <UploadCloud className="h-3 w-3 shrink-0" />
@@ -275,6 +288,7 @@ export function TaskListView({
           </div>
         );
       })}
+      </div>
     </div>
   );
 }

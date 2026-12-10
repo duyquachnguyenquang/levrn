@@ -287,7 +287,7 @@ export function GroupDetailDialog({
                   </div>
                   <div className="w-full h-2 rounded-md bg-muted/80 overflow-hidden border border-border/50">
                     <div
-                      className="h-full bg-gradient-to-r from-[#7D39EB] to-[#C6FF33] transition-all duration-300 rounded-sm"
+                      className="h-full bg-[#7D39EB] transition-all duration-300 rounded-sm"
                       style={{ width: `${progress}%` }}
                     />
                   </div>

@@ -26,6 +26,48 @@ export function getLocalDateKey(date: Date = new Date()): string {
 }
 
 /**
+ * Kiểm tra xem một ca học (theo ngày YYYY-MM-DD và giờ bắt đầu HH:mm) đã đến giờ mở điểm danh chưa.
+ * - Ngày tương lai (> hôm nay): khóa.
+ * - Ngày hôm nay: chỉ mở từ đúng giờ bắt đầu (startTime) trở đi.
+ * - Ngày quá khứ (< hôm nay): mở (điểm danh bù).
+ */
+export function isSessionOpenForCheckin(
+  dateStr: string,
+  startTime?: string,
+  now: Date = new Date()
+): { isOpen: boolean; reason?: string; openTime?: string } {
+  const todayStr = getLocalDateKey(now);
+
+  if (dateStr > todayStr) {
+    return { isOpen: false, reason: "Chưa đến ngày học, không thể điểm danh trước" };
+  }
+
+  if (dateStr === todayStr && startTime) {
+    const match = startTime.trim().match(/^(\d{1,2}):(\d{2})/);
+    if (match) {
+      const startH = Number(match[1]);
+      const startM = Number(match[2]);
+      if (!isNaN(startH) && !isNaN(startM)) {
+        const startMinutes = startH * 60 + startM;
+        const currentMinutes = now.getHours() * 60 + now.getMinutes();
+        if (currentMinutes < startMinutes) {
+          const hh = String(startH).padStart(2, "0");
+          const mm = String(startM).padStart(2, "0");
+          const formatted = `${hh}:${mm}`;
+          return {
+            isOpen: false,
+            reason: `Chưa đến giờ học (mở lúc ${formatted})`,
+            openTime: formatted,
+          };
+        }
+      }
+    }
+  }
+
+  return { isOpen: true };
+}
+
+/**
  * Kiểm tra xem bản ghi điểm danh có thời gian check-in thực tế hay không.
  * Bản ghi hợp lệ phải có checkinTime dạng ISO datetime hoặc HH:mm.
  */

@@ -60,9 +60,9 @@ export default function SubjectsPage() {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in-50 duration-300">
-      {/* 1. Header Trang: Luôn cùng một hàng trên mọi thiết bị */}
-      <div className="flex flex-row items-center justify-between gap-2 sm:gap-4 pb-2 border-b border-border/50">
+    <div className="flex flex-col gap-5 h-[calc(100vh-4rem-2rem)] sm:h-[calc(100vh-4rem-3rem)] lg:h-[calc(100vh-4rem-4rem)] min-h-[480px] overflow-hidden animate-in fade-in-50 duration-300">
+      {/* 1. Header Trang (Ghim cố định phía trên): Luôn cùng một hàng trên mọi thiết bị */}
+      <div className="shrink-0 flex flex-row items-center justify-between gap-2 sm:gap-4 pb-2 border-b border-border/50">
         <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
           <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-md bg-[#7D39EB]/15 flex items-center justify-center text-[#7D39EB] shrink-0">
             <BookOpen className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -111,7 +111,7 @@ export default function SubjectsPage() {
 
       {/* Thông báo hướng dẫn tạo bảng Supabase nếu bảng chưa được tạo */}
       {errorMessage && !isSupabaseActive && (
-        <div className="p-4 rounded-lg bg-amber-500/10 border border-amber-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-amber-800 dark:text-amber-300">
+        <div className="shrink-0 p-4 rounded-lg bg-amber-500/10 border border-amber-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-amber-800 dark:text-amber-300">
           <div className="flex items-start gap-2.5">
             <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
             <div>

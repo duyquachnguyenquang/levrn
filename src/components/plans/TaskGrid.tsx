@@ -209,7 +209,7 @@ export function TaskGrid({
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={(e) => e.stopPropagation()}
-                      className="w-[90px] h-7 rounded-md text-[11px] font-bold inline-flex items-center justify-center gap-1 shrink-0 bg-gradient-to-r from-[#7D39EB] to-[#9246f8] text-white hover:brightness-110 shadow-xs border border-[#7D39EB]/50 transition-all active:scale-95 ml-auto"
+                      className="w-[90px] h-7 rounded-md text-[11px] font-bold inline-flex items-center justify-center gap-1 shrink-0 bg-[#7D39EB] hover:bg-[#6826d4] text-white shadow-xs border border-[#7D39EB]/50 transition-all active:scale-95 ml-auto"
                       title="Mở trang nộp bài"
                     >
                       <UploadCloud className="h-3 w-3 shrink-0" />

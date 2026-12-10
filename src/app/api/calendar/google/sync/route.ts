@@ -104,17 +104,16 @@ export async function POST(request: NextRequest) {
     // 1. Đồng bộ 1 môn học
     if (action === "sync-subject" && subject) {
       if (subject.syncToGoogle === false) {
-        if (subject.googleEventId) {
-          await deleteSubjectFromGoogleCalendar(
-            accessToken,
-            integration.calendarId,
-            subject.googleEventId
-          );
-          await supabase
-            .from("subjects")
-            .update({ google_event_id: null, sync_to_google: false })
-            .eq("id", subject.id);
-        }
+        await deleteSubjectFromGoogleCalendar(
+          accessToken,
+          integration.calendarId,
+          subject.googleEventId,
+          { id: subject.id, code: subject.code, name: subject.name }
+        );
+        await supabase
+          .from("subjects")
+          .update({ google_event_id: null, sync_to_google: false })
+          .eq("id", subject.id);
         return NextResponse.json({ success: true, skipped: true });
       }
 
@@ -124,10 +123,10 @@ export async function POST(request: NextRequest) {
         subject as Subject
       );
 
-      if (result.eventId && result.eventId !== subject.googleEventId) {
+      if ((result.eventId || null) !== (subject.googleEventId || null)) {
         await supabase
           .from("subjects")
-          .update({ google_event_id: result.eventId, sync_to_google: true })
+          .update({ google_event_id: result.eventId || null, sync_to_google: true })
           .eq("id", subject.id);
       }
 
@@ -139,11 +138,12 @@ export async function POST(request: NextRequest) {
     }
 
     // 2. Xóa 1 môn học khỏi Google Calendar
-    if (action === "delete-subject" && googleEventId) {
+    if (action === "delete-subject" && (googleEventId || subject)) {
       const success = await deleteSubjectFromGoogleCalendar(
         accessToken,
         integration.calendarId,
-        googleEventId
+        googleEventId,
+        subject ? { id: subject.id, code: subject.code, name: subject.name } : undefined
       );
       return NextResponse.json({ success });
     }
@@ -177,13 +177,12 @@ export async function POST(request: NextRequest) {
 
         return NextResponse.json({ success: true, enabled: true, googleEventId: res.eventId });
       } else {
-        if (mappedSubject.googleEventId) {
-          await deleteSubjectFromGoogleCalendar(
-            accessToken,
-            integration.calendarId,
-            mappedSubject.googleEventId
-          );
-        }
+        await deleteSubjectFromGoogleCalendar(
+          accessToken,
+          integration.calendarId,
+          mappedSubject.googleEventId,
+          { id: mappedSubject.id, code: mappedSubject.code, name: mappedSubject.name }
+        );
 
         await supabase
           .from("subjects")

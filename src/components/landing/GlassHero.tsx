@@ -1062,7 +1062,7 @@ export function GlassHero() {
                   </span>
                 </div>
 
-                <h1 className="text-4xl sm:text-6xl font-semibold tracking-[-0.04em] leading-[1.02] bg-gradient-to-b from-[#ECECF2] to-[#B6B6C2] bg-clip-text text-transparent">
+                <h1 className="text-4xl sm:text-6xl font-semibold tracking-[-0.04em] leading-[1.02] text-[#F4F5F9]">
                   Quản lý đại học
                   <br />
                   trên một màn hình.

@@ -22,7 +22,6 @@ const INITIAL_DEMO_SUBJECTS: Subject[] = [
     color: "#3B82F6",
     courseUrl: "https://lms.university.edu.vn/courses/mat101",
     driveUrl: "https://drive.google.com/drive/folders/demo-mat",
-    imageUrl: "https://images.unsplash.com/photo-1635070041078-e363dbe005cb?auto=format&fit=crop&w=1000&q=80", // Toán học & Giải tích
     startDate: "2026-09-01",
     totalWeeks: 15,
     endDate: "2026-12-25",
@@ -45,7 +44,6 @@ const INITIAL_DEMO_SUBJECTS: Subject[] = [
     category: "Ngoại ngữ và Tin học",
     color: "#06B6D4",
     courseUrl: "https://lms.university.edu.vn/courses/eng201",
-    imageUrl: "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=1000&q=80", // Ngoại ngữ & Sách vở
     startDate: "2026-09-01",
     totalWeeks: 15,
     endDate: "2026-12-25",
@@ -69,7 +67,6 @@ const INITIAL_DEMO_SUBJECTS: Subject[] = [
     color: "#7D39EB",
     courseUrl: "https://lms.university.edu.vn/courses/cs102",
     driveUrl: "https://drive.google.com/drive/folders/demo-cs102",
-    imageUrl: "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=1000&q=80", // CNTT & Lập trình
     startDate: "2026-09-01",
     totalWeeks: 15,
     endDate: "2026-12-25",

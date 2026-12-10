@@ -83,7 +83,6 @@ export interface Subject {
   color: string;           // Màu đại diện (đồng bộ theo phân loại)
   courseUrl?: string;      // Link dẫn tới trang LMS của trường
   driveUrl?: string;       // Link Google Drive môn học
-  imageUrl?: string;       // Link ảnh bìa vĩnh viễn (permanent URL)
   startDate?: string;      // Ngày bắt đầu (YYYY-MM-DD)
   totalWeeks?: number;     // Số tuần học (mặc định 15)
   endDate?: string;        // Ngày kết thúc (YYYY-MM-DD)
@@ -513,7 +512,6 @@ export interface SubjectAttendanceSummary {
   subjectId: string;
   subjectCode: string;
   subjectName: string;
-  imageUrl?: string;          // Link ảnh bìa môn học
   color: string;
   semester: string;
   totalWeeks: number;
@@ -585,7 +583,6 @@ export interface GroupProject {
   repoUrl?: string;          // Repo Github / Figma / Canva
   meetingUrl?: string;       // Link họp nhóm Google Meet / Zoom
   chatUrl?: string;          // Link Zalo / Messenger / Discord nhóm
-  imageUrl?: string;         // Link ảnh bìa đồ án vĩnh viễn (permanent URL)
   // Gán trọng số điểm từ Quản lý điểm số
   gradeComponentId?: string; // ID cột điểm trong CourseGrade.components
   gradeComponentName?: string; // Tên cột điểm: VD "Báo cáo đồ án", "Giữa kỳ"...

@@ -139,6 +139,14 @@ Khi tạo hoặc chỉnh sửa các nút thao tác:
 - **Dàn trải gần viền của Box:** Giảm padding dư thừa của card/box trên mobile (`p-3` hoặc `p-3.5 sm:p-5`), các phần tử nội dung phân bổ dàn trải gần viền ngoài của box hơn (`w-full justify-between`), giải phóng diện tích, không để mép ngoài quá dày tạo cảm giác chật chội.
 - **Khoảng cách nút tính năng đều đặn:** Các cụm nút tính năng/công cụ (Filter, Sort, Search, Add...) phải duy trì khoảng cách đều đặn (`gap-2` đến `gap-2.5`), phân bổ hài hòa, tuyệt đối không để xảy ra tình trạng "chỗ thì rộng quá, chỗ thì bó chật chội vào nhau".
 
+### 1.20. Trang Bảng / Danh sách (List-Only): Ghim Cố Định Từ Header Bảng Ngược Lên Toàn Bộ Phần Trên
+- Toàn bộ trang xem danh sách nội dung (Môn học, Kế hoạch học tập, Đồ án nhóm, Bảng điểm...) chỉ giữ chế độ **Danh sách / Bảng (List)**, bỏ chế độ Thẻ và nút chuyển Thẻ/List.
+- **BẮT BUỘC ghim cố định từ Header bảng ngược lên tất cả các thành phần phía trên** (Header trang, hàng nút phụ bên phải, thẻ thống kê tóm tắt, thanh tìm kiếm/sắp xếp/bộ lọc), chỉ cho phép cuộn nội bộ phần thân dữ liệu bên dưới Header bảng:
+  - Khung trang: `flex flex-col gap-4 h-[calc(100vh-4rem-2rem)] sm:h-[calc(100vh-4rem-3rem)] lg:h-[calc(100vh-4rem-4rem)] min-h-[480px] overflow-hidden`
+  - Toàn bộ khối trên: `shrink-0`.
+  - Vùng bảng/danh sách: `flex-1 min-h-0 flex flex-col overflow-hidden`, phần danh sách dòng `flex-1 min-h-0 overflow-y-auto`, Header bảng `sticky top-0 z-20` (hoặc `shrink-0` ngay trên vùng cuộn).
+  - Bảng Desktop dùng `w-full table-fixed` với độ rộng cột rõ ràng, tuyệt đối không lấn tràn viền khung.
+
 ---
 
 ## 2. QUY TẮC TÁC VỤ & PHẢN HỒI CỦA AI (AI OPERATIONAL RULES)
@@ -153,3 +161,11 @@ Bất cứ khi nào có thay đổi trong Supabase (tạo/sửa bảng, thêm c�
 1. **Walkthrough:** Hướng dẫn chi tiết từng bước thực hiện trên giao diện Supabase Dashboard.
 2. **Lệnh SQL:** Cung cấp câu lệnh SQL hoàn chỉnh, chuẩn xác, sẵn sàng copy & paste vào SQL Editor của Supabase.
 3. **Đồng bộ mã nguồn:** Cập nhật ngay vào file `supabase_schema.sql` trong dự án.
+
+### 2.3. Tự động Build sau khi hoàn thành tác vụ (`npm run build`)
+- Sau khi hoàn tất chỉnh sửa mã nguồn cho bất kỳ tác vụ nào (trừ các tác vụ chỉ đọc/hỏi đáp không sửa code), AI **BẮT BUỘC tự động chạy `npm run build`** và đảm bảo build thành công (exit code 0, không lỗi) trước khi báo cáo hoàn thành.
+- Nếu `npm run build` báo lỗi, AI phải tự sửa dứt điểm và chạy lại `npm run build` cho đến khi pass hoàn toàn.
+- **Không tự chạy `npm start` hay `npm run dev`:** Người dùng sẽ tự chạy `npm start` để mở server test sau khi nhận báo cáo.
+
+### 2.4. Xoá triệt để toàn dự án khi người dùng yêu cầu bỏ tính năng/thông tin
+- Bất cứ khi nào người dùng yêu cầu xoá bỏ một tính năng, chế độ hiển thị, hay trường thông tin nào (VD: ảnh bìa, chế độ Thẻ, nút chức năng...), AI **BẮT BUỘC quét toàn bộ dự án** để tìm tất cả các nơi còn lưu dữ liệu, type, hook, state, form, modal xem/sửa, hoặc component liên quan và **cắt bỏ triệt để hết**, tuyệt đối không để sót lại ở trang khác hay pop-up chi tiết/chỉnh sửa.

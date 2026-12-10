@@ -102,7 +102,7 @@ export function SemesterGradeTable({
         return (
           <Card
             key={summary.semester}
-            className="rounded-lg border border-border/80 bg-card overflow-hidden shadow-xs transition-all hover:border-border/90"
+            className="rounded-lg border border-border/80 bg-card overflow-x-clip shadow-xs transition-all hover:border-border/90"
           >
             {/* Header học kỳ */}
             <div className="p-4 sm:p-5 bg-muted/20 border-b border-border/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -221,20 +221,20 @@ export function SemesterGradeTable({
                   })}
                 </div>
 
-                {/* 2. Giao diện Desktop: Bảng tính chi tiết đầy đủ cột */}
-                <div className="hidden md:block overflow-x-auto">
-                  <table className="w-full text-left text-xs border-collapse">
-                  <thead>
-                    <tr className="border-b border-border/60 bg-muted/10 text-muted-foreground uppercase text-[10px] font-bold tracking-wider">
-                      <th className="py-3 px-4 w-28">Mã môn</th>
-                      <th className="py-3 px-4 min-w-[180px]">Tên môn học</th>
-                      <th className="py-3 px-3 text-center w-16">Tín chỉ</th>
-                      <th className="py-3 px-4 min-w-[200px]">Cơ chế & Điểm thành phần</th>
-                      <th className="py-3 px-3 text-center w-24">Điểm Final</th>
-                      <th className="py-3 px-3 text-center w-20">Hệ 4</th>
-                      <th className="py-3 px-3 text-center w-16">Chữ</th>
-                      <th className="py-3 px-3 text-center w-24">Kết quả</th>
-                      <th className="py-3 px-4 text-right w-24">Thao tác</th>
+                {/* 2. Giao diện Desktop: Bảng tính chi tiết đầy đủ cột cố định (table-fixed w-full), không tràn khung, Header ghim cố định */}
+                <div className="hidden md:block w-full">
+                  <table className="w-full table-fixed text-left text-xs border-collapse">
+                  <thead className="sticky top-0 z-20">
+                    <tr className="border-b border-border/60 bg-card text-muted-foreground uppercase text-[10px] font-bold tracking-wider shadow-xs">
+                      <th className="py-3 px-3 w-[76px] bg-muted/95 backdrop-blur-md border-b border-border/60">Mã môn</th>
+                      <th className="py-3 px-3 bg-muted/95 backdrop-blur-md border-b border-border/60">Tên môn học</th>
+                      <th className="py-3 px-2 text-center w-[52px] bg-muted/95 backdrop-blur-md border-b border-border/60">TC</th>
+                      <th className="hidden lg:table-cell py-3 px-3 w-[220px] bg-muted/95 backdrop-blur-md border-b border-border/60">Cơ chế &amp; Điểm thành phần</th>
+                      <th className="py-3 px-2 text-center w-[76px] bg-muted/95 backdrop-blur-md border-b border-border/60">Final</th>
+                      <th className="py-3 px-2 text-center w-[60px] bg-muted/95 backdrop-blur-md border-b border-border/60">Hệ 4</th>
+                      <th className="py-3 px-2 text-center w-[52px] bg-muted/95 backdrop-blur-md border-b border-border/60">Chữ</th>
+                      <th className="py-3 px-2 text-center w-[84px] bg-muted/95 backdrop-blur-md border-b border-border/60">Kết quả</th>
+                      <th className="py-3 px-3 pr-4 text-right w-[92px] bg-muted/95 backdrop-blur-md border-b border-border/60">Thao tác</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/50">
@@ -285,7 +285,7 @@ export function SemesterGradeTable({
                           </td>
 
                           {/* 4. Cơ chế & Chi tiết thành phần */}
-                          <td className="py-3.5 px-4">
+                          <td className="hidden lg:table-cell py-3.5 px-3">
                             {course.gradingMethod === "final_only" ? (
                               <div className="flex items-center gap-1.5 text-muted-foreground">
                                 <Badge

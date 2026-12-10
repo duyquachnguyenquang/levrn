@@ -5,9 +5,6 @@ import {
   Search,
   Filter,
   X,
-  LayoutGrid,
-  List,
-  Clock,
   RotateCcw,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -26,13 +23,9 @@ import {
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export type PlanDisplayMode = "grid" | "list";
-
 interface PlanToolbarProps {
   searchQuery: string;
   onSearchQueryChange: (q: string) => void;
-  displayMode: PlanDisplayMode;
-  onDisplayModeChange: (mode: PlanDisplayMode) => void;
   selectedSubjectId: string; // "ALL" | id
   onSelectSubjectId: (id: string) => void;
   selectedClassification: string; // "ALL" | classification
@@ -48,8 +41,6 @@ interface PlanToolbarProps {
 export function PlanToolbar({
   searchQuery,
   onSearchQueryChange,
-  displayMode,
-  onDisplayModeChange,
   selectedSubjectId,
   onSelectSubjectId,
   selectedClassification,
@@ -211,41 +202,6 @@ export function PlanToolbar({
             </div>
           </PopoverContent>
         </Popover>
-
-        {/* Chuyển đổi Dạng xem: Thẻ (Grid) | Danh sách (List) */}
-        <div className="flex items-center bg-muted/60 p-0.5 rounded-md border border-border/60 h-9 shrink-0">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => onDisplayModeChange("grid")}
-            className={cn(
-              "h-8 w-8 p-0 sm:w-auto sm:px-2.5 sm:gap-1.5 rounded-xs transition-all cursor-pointer font-bold text-xs",
-              displayMode === "grid"
-                ? "bg-[#C6FF33] text-black shadow-xs font-black"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-            title="Dạng thẻ (Grid)"
-          >
-            <LayoutGrid className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-            <span className="hidden sm:inline">Thẻ</span>
-          </Button>
-
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => onDisplayModeChange("list")}
-            className={cn(
-              "h-8 w-8 p-0 sm:w-auto sm:px-2.5 sm:gap-1.5 rounded-xs transition-all cursor-pointer font-bold text-xs",
-              displayMode === "list"
-                ? "bg-[#C6FF33] text-black shadow-xs font-black"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-            title="Dạng danh sách (List)"
-          >
-            <List className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-            <span className="hidden sm:inline">List</span>
-          </Button>
-        </div>
       </div>
     </div>
   );

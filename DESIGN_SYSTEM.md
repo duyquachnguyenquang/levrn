@@ -224,6 +224,18 @@ Khi bố trí các nút tương tác (Buttons & Actions), phải tuân thủ ngh
 
 ---
 
+### 📌 Quy tắc 20: Trang Bảng / Danh sách (List-Only) — Ghim Cố Định Toàn Bộ Phần Trên Từ Header Bảng Ngược Lên
+- **Chỉ giữ chế độ xem Danh sách (List):** Toàn bộ các trang xem danh sách nội dung (Môn học, Kế hoạch học tập, Đồ án nhóm, Bảng điểm...) chỉ hiển thị dưới dạng **Danh sách / Bảng (List)**, **không dùng chế độ Thẻ (Grid/Card)** và **không đặt nút chuyển đổi Thẻ ↔ List**.
+- **Ghim cố định toàn bộ khối điều khiển từ Header bảng ngược lên trên (Viewport-Locked Flex Layout):**
+  - Mọi thành phần nằm từ **Header bảng (`<thead>` / thanh Header List)** ngược lên trên — bao gồm **Header trang**, **cụm nút thao tác bên phải**, **các thẻ tóm tắt KPI (nếu có)**, **thanh tìm kiếm, nút sắp xếp & bộ lọc** — **BẮT BUỘC được ghim cố định**, không trôi theo khi cuộn dữ liệu.
+  - **Cấu trúc kỹ thuật chuẩn:**
+    - Khung trang: `flex flex-col gap-4 h-[calc(100vh-4rem-2rem)] sm:h-[calc(100vh-4rem-3rem)] lg:h-[calc(100vh-4rem-4rem)] min-h-[480px] overflow-hidden`
+    - Toàn bộ khối trên (Header trang, nút phụ, KPI, thanh tìm kiếm/lọc): gắn `shrink-0`.
+    - Khung bảng/danh sách: `flex-1 min-h-0 flex flex-col overflow-hidden`, phần thân chứa dữ liệu cuộn nội bộ bằng `flex-1 min-h-0 overflow-y-auto`, và `thead` / Header List gắn `sticky top-0 z-20` (hoặc `shrink-0` ngay trên vùng cuộn).
+    - Bảng Desktop dùng `w-full table-fixed` với độ rộng cột tính toán chặt chẽ, tuyệt đối không lấn tràn viền phải.
+
+---
+
 ## 3. Quy Tắc Tác Vụ Dành Cho AI (AI Working & Interaction Rules)
  
 ### ⚡ Quy tắc 17: Tác phong làm việc của AI (Nhanh, Trúng, Không Screenshot)
@@ -265,3 +277,4 @@ Khi bố trí các nút tương tác (Buttons & Actions), phải tuân thủ ngh
 | **Header Layout** | Không có chữ giải thích bên dưới | `<h1 className="text-xl font-bold tracking-tight">Tiêu đề</h1>` |
 | **List View Xem Chi Tiết**| Bỏ nút Con mắt, click trực tiếp vào tên môn/tiêu đề | `<div onClick={() => setViewing(item)} className="cursor-pointer group"><span className="group-hover:text-[#7D39EB]">Tên</span></div>` |
 | **Box Padding Mobile** | Dàn trải gần viền box, không mép dày | `p-3.5 sm:p-5` hoặc `p-3 sm:p-4` kết hợp `w-full justify-between` |
+| **Pinned Table/List Page** | Ghim từ Header bảng ngược lên Header trang & Toolbar | `flex flex-col h-[calc(100vh-4rem-2rem)] sm:h-[calc(100vh-4rem-3rem)] lg:h-[calc(100vh-4rem-4rem)] overflow-hidden` + phần trên `shrink-0` + thân bảng `flex-1 min-h-0 overflow-y-auto` + `thead sticky top-0 z-20` |

@@ -6,6 +6,7 @@
 import { Subject, GoogleCalendarIntegration } from "./types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
+import { generateSubjectSessions, ResolvedClassSession } from "./scheduleUtils";
 
 const GOOGLE_CLIENT_ID =
   process.env.GOOGLE_CLIENT_ID ||
@@ -239,84 +240,50 @@ export async function ensureLevrnCalendar(accessToken: string): Promise<string> 
 }
 
 /**
- * Chuyển đổi môn học (Subject) trong LEVRN thành đối tượng Event của Google Calendar API
+ * Chuyển đổi một buổi học thực tế (ResolvedClassSession) thành đối tượng Event của Google Calendar API
  */
-export function buildGoogleCalendarEvent(subject: Subject): any {
+export function buildGoogleCalendarSessionEvent(
+  subject: Subject,
+  session: ResolvedClassSession
+): any {
   const summary = `[${subject.code}] ${subject.name}`;
 
   const descriptionParts: string[] = [];
+  if (session.isException) {
+    const label = session.exceptionType === "extra" ? "Buổi học bù / tăng cường" : "Buổi đổi lịch";
+    descriptionParts.push(
+      session.exceptionNote ? `${label}: ${session.exceptionNote}` : label
+    );
+  }
   if (subject.category) descriptionParts.push(`Phân loại: ${subject.category}`);
-  if (subject.credits !== undefined && subject.credits !== null) descriptionParts.push(`Số tín chỉ: ${subject.credits}`);
+  if (subject.credits !== undefined && subject.credits !== null) {
+    descriptionParts.push(`Số tín chỉ: ${subject.credits}`);
+  }
   if (subject.instructor) descriptionParts.push(`Giảng viên: ${subject.instructor}`);
   if (subject.courseUrl) descriptionParts.push(`Trang LMS: ${subject.courseUrl}`);
   if (subject.driveUrl) descriptionParts.push(`Google Drive: ${subject.driveUrl}`);
   if (subject.note) descriptionParts.push(`Ghi chú: ${subject.note}`);
   descriptionParts.push(`\nĐồng bộ tự động bởi LEVRN Study Suite`);
 
+  const room = session.room || subject.room;
+  const campus = session.campus || subject.campus;
   const locationParts: string[] = [];
-  if (subject.room) locationParts.push(`Phòng ${subject.room}`);
-  if (subject.campus) locationParts.push(subject.campus);
+  if (room) locationParts.push(`Phòng ${room}`);
+  if (campus) locationParts.push(campus);
   const location = locationParts.join(", ");
 
-  // Xử lý ngày & giờ
-  const today = new Date();
-  const startDateStr = subject.startDate || `${today.getFullYear()}-09-01`;
-  const [sYear, sMonth, sDay] = startDateStr.split("-").map(Number);
-  const baseStart = new Date(sYear, sMonth - 1, sDay);
-
-  const startTimeStr = subject.startTime || "07:30";
-  const endTimeStr = subject.endTime || "10:30";
+  const startTimeStr = session.startTime || subject.startTime || "07:30";
+  const endTimeStr = session.endTime || subject.endTime || "10:30";
   const [startHour, startMin] = startTimeStr.split(":").map(Number);
   const [endHour, endMin] = endTimeStr.split(":").map(Number);
 
-  const scheduledDays =
-    subject.scheduleDays && subject.scheduleDays.length > 0
-      ? subject.scheduleDays
-      : [baseStart.getDay()];
+  const sh = String(isNaN(startHour) ? 7 : startHour).padStart(2, "0");
+  const sm = String(isNaN(startMin) ? 30 : startMin).padStart(2, "0");
+  const eh = String(isNaN(endHour) ? 10 : endHour).padStart(2, "0");
+  const em = String(isNaN(endMin) ? 30 : endMin).padStart(2, "0");
 
-  // Tìm ngày học đầu tiên trên hoặc sau baseStart phù hợp với scheduledDays
-  let firstClassDate = new Date(baseStart);
-  let found = false;
-  for (let offset = 0; offset < 7; offset++) {
-    const checkDate = new Date(baseStart.getTime() + offset * 86400000);
-    if (scheduledDays.includes(checkDate.getDay())) {
-      firstClassDate = checkDate;
-      found = true;
-      break;
-    }
-  }
-  if (!found) firstClassDate = baseStart;
-
-  const fY = firstClassDate.getFullYear();
-  const fM = String(firstClassDate.getMonth() + 1).padStart(2, "0");
-  const fD = String(firstClassDate.getDate()).padStart(2, "0");
-  const firstDateStr = `${fY}-${fM}-${fD}`;
-
-  const startDateTime = `${firstDateStr}T${String(startHour).padStart(2, "0")}:${String(startMin).padStart(2, "0")}:00+07:00`;
-  const endDateTime = `${firstDateStr}T${String(endHour).padStart(2, "0")}:${String(endMin).padStart(2, "0")}:00+07:00`;
-
-  // Tính ngày kết thúc lặp lại UNTIL
-  const totalWeeks = subject.totalWeeks || 15;
-  let untilDate: Date;
-  if (subject.endDate) {
-    const [eYear, eMonth, eDay] = subject.endDate.split("-").map(Number);
-    untilDate = new Date(eYear, eMonth - 1, eDay, 23, 59, 59);
-  } else {
-    untilDate = new Date(baseStart.getTime() + totalWeeks * 7 * 86400000);
-  }
-
-  // Định dạng UNTIL theo chuẩn ISO UTC (YYYYMMDDTHHmmssZ)
-  const untilUtc = untilDate
-    .toISOString()
-    .replace(/[-:]/g, "")
-    .replace(/\.\d{3}/, "");
-
-  const byDays = scheduledDays
-    .map((day) => RRULE_DAY_MAP[day])
-    .filter(Boolean)
-    .join(",");
-
-  const recurrenceRule = `RRULE:FREQ=WEEKLY;BYDAY=${byDays};UNTIL=${untilUtc}`;
+  const startDateTime = `${session.dateStr}T${sh}:${sm}:00+07:00`;
+  const endDateTime = `${session.dateStr}T${eh}:${em}:00+07:00`;
 
   return {
     summary,
@@ -330,96 +297,216 @@ export function buildGoogleCalendarEvent(subject: Subject): any {
       dateTime: endDateTime,
       timeZone: "Asia/Ho_Chi_Minh",
     },
-    recurrence: [recurrenceRule],
+    extendedProperties: {
+      private: {
+        levrnManaged: "true",
+        levrnSubjectId: subject.id,
+        levrnDate: session.dateStr,
+      },
+    },
     reminders: {
       useDefault: false,
       overrides: [
-        { method: "popup", minutes: 30 }, // Báo trước 30 phút
-        { method: "popup", minutes: 10 }, // Báo trước 10 phút
+        { method: "popup", minutes: 30 },
+        { method: "popup", minutes: 10 },
       ],
     },
   };
 }
 
 /**
- * Đẩy một môn học lên Google Calendar (Thêm mới hoặc Cập nhật)
+ * Chạy các tác vụ bất đồng bộ theo từng batch nhỏ để tránh Google Calendar API rate limit
  */
-export async function syncSubjectToGoogleCalendar(
-  accessToken: string,
-  calendarId: string,
-  subject: Subject
-): Promise<{ eventId: string; htmlLink?: string }> {
-  const eventPayload = buildGoogleCalendarEvent(subject);
-
-  // Nếu đã có googleEventId, cập nhật sự kiện hiện có (PUT/PATCH)
-  if (subject.googleEventId) {
-    try {
-      const updateRes = await fetch(
-        `${GCAL_BASE_URL}/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(subject.googleEventId)}`,
-        {
-          method: "PUT",
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(eventPayload),
-        }
-      );
-
-      if (updateRes.ok) {
-        const data = await updateRes.json();
-        return { eventId: data.id, htmlLink: data.htmlLink };
-      }
-
-      // Nếu sự kiện đã bị xoá thủ công trên Google (404/410), tạo mới lại
-      if (updateRes.status === 404 || updateRes.status === 410) {
-        console.warn("Event không tồn tại trên Google Calendar, tiến hành tạo mới.");
-      }
-    } catch (e) {
-      console.warn("Lỗi khi update event trên Google Calendar, thử insert mới:", e);
-    }
+async function runInBatches<T, R>(
+  items: T[],
+  batchSize: number,
+  fn: (item: T) => Promise<R>
+): Promise<R[]> {
+  const results: R[] = [];
+  for (let i = 0; i < items.length; i += batchSize) {
+    const batch = items.slice(i, i + batchSize);
+    const batchResults = await Promise.all(batch.map(fn));
+    results.push(...batchResults);
   }
-
-  // Tạo mới sự kiện trên Google Calendar
-  const insertRes = await fetch(
-    `${GCAL_BASE_URL}/calendars/${encodeURIComponent(calendarId)}/events`,
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(eventPayload),
-    }
-  );
-
-  if (!insertRes.ok) {
-    const err = await insertRes.json();
-    throw new Error(err.error?.message || "Không thể tạo sự kiện trên Google Calendar");
-  }
-
-  const newEvent = await insertRes.json();
-  return { eventId: newEvent.id, htmlLink: newEvent.htmlLink };
+  return results;
 }
 
 /**
- * Xoá sự kiện môn học khỏi Google Calendar
+ * Liệt kê toàn bộ sự kiện do LEVRN quản lý trên lịch con "LEVRN - Lịch học"
+ * (lọc theo subjectId nếu truyền vào; bao gồm cả các sự kiện RRULE cũ có chữ ký LEVRN)
  */
-export async function deleteSubjectFromGoogleCalendar(
+async function listLevrnEventsOnCalendar(
   accessToken: string,
   calendarId: string,
-  googleEventId: string
+  subjectFilter?: { id: string; code: string; name: string; googleEventId?: string }
+): Promise<string[]> {
+  const eventIds = new Set<string>();
+  let pageToken: string | undefined = undefined;
+  const legacyPrefix = subjectFilter ? `[${subjectFilter.code}] ${subjectFilter.name}` : "";
+
+  do {
+    const params = new URLSearchParams({
+      maxResults: "250",
+      singleEvents: "false",
+    });
+    if (pageToken) params.set("pageToken", pageToken);
+
+    const res = await fetch(
+      `${GCAL_BASE_URL}/calendars/${encodeURIComponent(calendarId)}/events?${params.toString()}`,
+      {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      }
+    );
+
+    if (!res.ok) break;
+    const data = await res.json();
+    const items: any[] = data.items || [];
+
+    for (const ev of items) {
+      if (!ev?.id || ev.status === "cancelled") continue;
+      const priv = ev.extendedProperties?.private;
+      const isLevrnEvent =
+        priv?.levrnManaged === "true" ||
+        Boolean(priv?.levrnSubjectId) ||
+        (typeof ev.description === "string" &&
+          ev.description.includes("Đồng bộ tự động bởi LEVRN Study Suite"));
+
+      if (subjectFilter) {
+        const matchesSubject =
+          priv?.levrnSubjectId === subjectFilter.id ||
+          (subjectFilter.googleEventId && ev.id === subjectFilter.googleEventId) ||
+          (isLevrnEvent && ev.summary === legacyPrefix);
+        if (matchesSubject) {
+          eventIds.add(ev.id);
+        }
+      } else if (isLevrnEvent) {
+        eventIds.add(ev.id);
+      }
+    }
+
+    pageToken = data.nextPageToken;
+  } while (pageToken);
+
+  if (subjectFilter?.googleEventId) {
+    eventIds.add(subjectFilter.googleEventId);
+  }
+
+  return Array.from(eventIds);
+}
+
+/**
+ * Xoá một sự kiện đơn lẻ trên Google Calendar
+ */
+async function deleteSingleEvent(
+  accessToken: string,
+  calendarId: string,
+  eventId: string
 ): Promise<boolean> {
   try {
     const res = await fetch(
-      `${GCAL_BASE_URL}/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(googleEventId)}`,
+      `${GCAL_BASE_URL}/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(eventId)}`,
       {
         method: "DELETE",
         headers: { Authorization: `Bearer ${accessToken}` },
       }
     );
+    return res.status === 204 || res.status === 404 || res.status === 410;
+  } catch (e) {
+    console.error("Lỗi khi xoá sự kiện khỏi Google Calendar:", e);
+    return false;
+  }
+}
 
-    return res.status === 204 || res.status === 404;
+/**
+ * Đẩy một môn học lên Google Calendar theo ĐÚNG từng buổi học thực tế
+ * (đã áp dụng weeklySlots, fromWeek/toWeek và toàn bộ scheduleExceptions: nghỉ, đổi lịch, học bù)
+ */
+export async function syncSubjectToGoogleCalendar(
+  accessToken: string,
+  calendarId: string,
+  subject: Subject,
+  skipCleanup = false
+): Promise<{ eventId: string; htmlLink?: string; syncedCount: number }> {
+  // 1. Dọn sạch toàn bộ sự kiện cũ (cả RRULE cũ lẫn các buổi cũ) của môn học này
+  if (!skipCleanup) {
+    const oldIds = await listLevrnEventsOnCalendar(accessToken, calendarId, {
+      id: subject.id,
+      code: subject.code,
+      name: subject.name,
+      googleEventId: subject.googleEventId,
+    });
+    if (oldIds.length > 0) {
+      await runInBatches(oldIds, 5, (id) => deleteSingleEvent(accessToken, calendarId, id));
+    }
+  }
+
+  // 2. Sinh danh sách buổi học thực tế giống hệt trang Lịch học LEVRN
+  const sessions = generateSubjectSessions(subject);
+  if (sessions.length === 0) {
+    return { eventId: "", syncedCount: 0 };
+  }
+
+  // 3. Tạo sự kiện cho từng buổi học thực tế theo batch
+  const created = await runInBatches(sessions, 5, async (session) => {
+    const eventPayload = buildGoogleCalendarSessionEvent(subject, session);
+    const insertRes = await fetch(
+      `${GCAL_BASE_URL}/calendars/${encodeURIComponent(calendarId)}/events`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(eventPayload),
+      }
+    );
+
+    if (!insertRes.ok) {
+      const err = await insertRes.json().catch(() => ({}));
+      console.error(
+        `Lỗi tạo sự kiện ${subject.code} (${session.dateStr}):`,
+        err.error?.message || insertRes.status
+      );
+      return null;
+    }
+
+    const newEvent = await insertRes.json();
+    return { id: newEvent.id as string, htmlLink: newEvent.htmlLink as string | undefined };
+  });
+
+  const validCreated = created.filter(
+    (c): c is { id: string; htmlLink: string | undefined } => c !== null
+  );
+
+  return {
+    eventId: validCreated[0]?.id || "",
+    htmlLink: validCreated[0]?.htmlLink,
+    syncedCount: validCreated.length,
+  };
+}
+
+/**
+ * Xoá toàn bộ sự kiện của một môn học khỏi Google Calendar
+ */
+export async function deleteSubjectFromGoogleCalendar(
+  accessToken: string,
+  calendarId: string,
+  googleEventId?: string,
+  subjectFilter?: { id: string; code: string; name: string }
+): Promise<boolean> {
+  try {
+    const idsToDelete = subjectFilter
+      ? await listLevrnEventsOnCalendar(accessToken, calendarId, {
+          ...subjectFilter,
+          googleEventId,
+        })
+      : googleEventId
+      ? [googleEventId]
+      : [];
+
+    if (idsToDelete.length === 0) return true;
+    await runInBatches(idsToDelete, 5, (id) => deleteSingleEvent(accessToken, calendarId, id));
+    return true;
   } catch (e) {
     console.error("Lỗi khi xoá sự kiện khỏi Google Calendar:", e);
     return false;
@@ -428,6 +515,7 @@ export async function deleteSubjectFromGoogleCalendar(
 
 /**
  * Đồng bộ hàng loạt toàn bộ môn học hiện tại lên Google Calendar
+ * Dọn sạch toàn bộ sự kiện cũ do LEVRN tạo trên "LEVRN - Lịch học" trước khi đẩy lại để đảm bảo khớp 100%
  */
 export async function syncAllSubjectsToGoogle(
   accessToken: string,
@@ -438,27 +526,40 @@ export async function syncAllSubjectsToGoogle(
   const results: Array<{ subjectId: string; googleEventId: string }> = [];
   const client = dbClient || supabase;
 
+  // 1. Dọn toàn bộ sự kiện cũ do LEVRN quản lý trên lịch con "LEVRN - Lịch học"
+  // (không đụng tới sự kiện người dùng tự tạo thủ công nếu có)
+  const existingLevrnIds = await listLevrnEventsOnCalendar(accessToken, calendarId);
+  const subjectEventIds = subjects
+    .map((s) => s.googleEventId)
+    .filter((id): id is string => Boolean(id));
+  const allOldIds = Array.from(new Set([...existingLevrnIds, ...subjectEventIds]));
+
+  if (allOldIds.length > 0) {
+    await runInBatches(allOldIds, 6, (id) => deleteSingleEvent(accessToken, calendarId, id));
+  }
+
+  // 2. Đẩy lại chính xác từng buổi học của các môn đang bật đồng bộ
   for (const subject of subjects) {
-    // Nếu môn học được người dùng đánh dấu BỎ QUA (không đồng bộ Google Calendar)
     if (subject.syncToGoogle === false) {
-      if (subject.googleEventId) {
-        await deleteSubjectFromGoogleCalendar(accessToken, calendarId, subject.googleEventId);
-        if (client) {
-          await client.from("subjects").update({ google_event_id: null }).eq("id", subject.id);
-        }
+      if (subject.googleEventId && client) {
+        await client.from("subjects").update({ google_event_id: null }).eq("id", subject.id);
       }
       continue;
     }
 
     try {
-      const { eventId } = await syncSubjectToGoogleCalendar(accessToken, calendarId, subject);
+      const { eventId } = await syncSubjectToGoogleCalendar(
+        accessToken,
+        calendarId,
+        subject,
+        true // Đã dọn sạch toàn bộ sự kiện LEVRN ở bước 1
+      );
       results.push({ subjectId: subject.id, googleEventId: eventId });
 
-      // Lưu google_event_id vào Supabase
       if (client) {
         await client
           .from("subjects")
-          .update({ google_event_id: eventId })
+          .update({ google_event_id: eventId || null })
           .eq("id", subject.id);
       }
     } catch (err) {

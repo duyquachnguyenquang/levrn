@@ -34,7 +34,6 @@ import {
   Award,
   ExternalLink,
   CheckCircle2,
-  Image as ImageIcon,
   FileText,
 } from "lucide-react";
 import Link from "next/link";
@@ -102,11 +101,9 @@ export function GroupProjectModal({
     );
   }, [allCourseGrades, subjectId, subjectCode]);
 
-  // 5. Liên kết chung (Google Drive & Zalo/Discord) & Ảnh bìa
+  // 5. Liên kết chung (Google Drive & Zalo/Discord)
   const [driveUrl, setDriveUrl] = useState("");
   const [chatUrl, setChatUrl] = useState("");
-  const [imageUrl, setImageUrl] = useState("");
-  const [previewError, setPreviewError] = useState(false);
 
   // 6. Danh sách Thành viên (kèm SĐT)
   const [members, setMembers] = useState<GroupMember[]>([
@@ -139,8 +136,6 @@ export function GroupProjectModal({
 
       setDriveUrl(groupToEdit.driveUrl || "");
       setChatUrl(groupToEdit.chatUrl || "");
-      setImageUrl(groupToEdit.imageUrl || "");
-      setPreviewError(false);
       setMembers(groupToEdit.members || []);
       setNewMemberName("");
       setNewMemberId("");
@@ -174,8 +169,6 @@ export function GroupProjectModal({
 
       setDriveUrl("");
       setChatUrl("");
-      setImageUrl("");
-      setPreviewError(false);
       setMembers([
         {
           id: `mem-${Date.now()}`,
@@ -285,7 +278,6 @@ export function GroupProjectModal({
       deadline: deadline ? new Date(deadline).toISOString() : groupToEdit?.deadline || undefined,
       driveUrl: driveUrl.trim() || undefined,
       chatUrl: chatUrl.trim() || undefined,
-      imageUrl: imageUrl.trim() || undefined,
       repoUrl: groupToEdit?.repoUrl || undefined,
       meetingUrl: groupToEdit?.meetingUrl || undefined,
       // Gán Trọng số điểm & Điểm số
@@ -565,51 +557,7 @@ export function GroupProjectModal({
             </div>
           </div>
 
-          {/* 8. Ảnh bìa đồ án (Permanent link) */}
-          <div className="space-y-2 pt-2 border-t border-border/50">
-            <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
-              <ImageIcon className="h-3.5 w-3.5 text-[#7D39EB]" />
-              <span>Ảnh bìa đồ án (Permanent Link)</span>
-            </Label>
-
-            <div className="space-y-2">
-              <div className="relative">
-                <Input
-                  placeholder="Dán link ảnh vĩnh viễn (Unsplash, Imgur, Cloudinary...)"
-                  value={imageUrl}
-                  onChange={(e) => {
-                    setImageUrl(e.target.value);
-                    setPreviewError(false);
-                  }}
-                  className="h-8 text-xs rounded-md bg-card font-mono pr-8"
-                />
-                {imageUrl && (
-                  <button
-                    type="button"
-                    onClick={() => setImageUrl("")}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground text-xs"
-                  >
-                    ✕
-                  </button>
-                )}
-              </div>
-
-              {/* Xem trước ảnh nếu có */}
-              {imageUrl && !previewError && (
-                <div className="relative w-full h-24 rounded-lg overflow-hidden border border-border/70">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={imageUrl}
-                    alt="Preview cover"
-                    className="w-full h-full object-cover"
-                    onError={() => setPreviewError(true)}
-                  />
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* 9. Thành viên (kèm Số điện thoại, nút chỉ dấu cộng) */}
+          {/* 8. Thành viên (kèm Số điện thoại, nút chỉ dấu cộng) */}
           <div className="space-y-2 pt-2 border-t border-border/50">
             <div className="flex items-center justify-between">
               <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">

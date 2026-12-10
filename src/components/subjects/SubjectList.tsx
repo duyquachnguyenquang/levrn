@@ -2,7 +2,6 @@
 
 import React, { useState, useMemo } from "react";
 import { Subject, SUBJECT_CATEGORIES } from "@/lib/types";
-import { SubjectCard } from "./SubjectCard";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,8 +27,6 @@ import {
   ArrowUpDown,
   Check,
   X,
-  LayoutGrid,
-  List,
   Folder,
   Globe,
   ExternalLink,
@@ -95,7 +92,6 @@ export function SubjectList({
   const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
   const [selectedCredits, setSelectedCredits] = useState<string>("ALL");
   const [filterOpen, setFilterOpen] = useState(false);
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [subjectToDelete, setSubjectToDelete] = useState<Subject | null>(null);
 
   // Điểm danh & Thông báo
@@ -328,9 +324,9 @@ export function SubjectList({
   }
 
   return (
-    <div className="space-y-5 animate-in fade-in-50 duration-300">
-      {/* Thanh công cụ: Tìm kiếm + Nút Bộ lọc Popover + Chuyển đổi Grid/List (luôn ngang hàng) */}
-      <div className="flex flex-row items-center justify-between gap-2 bg-card p-2 sm:p-2.5 rounded-lg border border-border/70 shadow-xs">
+    <div className="flex-1 min-h-0 flex flex-col gap-4 overflow-hidden animate-in fade-in-50 duration-300">
+      {/* Thanh công cụ (Ghim cố định): Tìm kiếm + Nút Sắp xếp & Bộ lọc (luôn ngang hàng) */}
+      <div className="shrink-0 flex flex-row items-center justify-between gap-2 bg-card p-2 sm:p-2.5 rounded-lg border border-border/70 shadow-xs">
         {/* Input Tìm kiếm */}
         <div className="relative flex-1 min-w-0">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
@@ -604,42 +600,12 @@ export function SubjectList({
               </div>
             </PopoverContent>
           </Popover>
-
-          {/* Nút chuyển đổi giao diện: Xem theo Khối (5 môn/hàng) hoặc theo List */}
-          <div className="flex items-center p-0.5 bg-muted/60 rounded-md border border-border/70 min-h-[40px] h-10 sm:h-9 shrink-0">
-            <button
-              type="button"
-              onClick={() => setViewMode("grid")}
-              className={`min-h-[36px] min-w-[36px] h-9 w-9 sm:h-8 sm:w-auto sm:px-2.5 rounded-sm flex items-center justify-center gap-1 text-xs transition-all active:scale-95 cursor-pointer ${
-                viewMode === "grid"
-                  ? "bg-card text-foreground shadow-xs font-bold border border-border/40"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-              title="Xem dạng khối"
-              aria-label="Xem dạng khối"
-            >
-              <LayoutGrid className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("list")}
-              className={`min-h-[36px] min-w-[36px] h-9 w-9 sm:h-8 sm:w-auto sm:px-2.5 rounded-sm flex items-center justify-center gap-1 text-xs transition-all active:scale-95 cursor-pointer ${
-                viewMode === "list"
-                  ? "bg-card text-foreground shadow-xs font-bold border border-border/40"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-              title="Xem dạng danh sách"
-              aria-label="Xem dạng danh sách"
-            >
-              <List className="h-4 w-4" />
-            </button>
-          </div>
         </div>
       </div>
 
       {/* Toast phản hồi điểm danh thành công */}
       {toastMessage && (
-        <div className="p-3 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-semibold flex items-center justify-between gap-2 shadow-sm animate-in fade-in-50 duration-200">
+        <div className="shrink-0 p-3 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-semibold flex items-center justify-between gap-2 shadow-sm animate-in fade-in-50 duration-200">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
             <span>{toastMessage}</span>
@@ -654,28 +620,16 @@ export function SubjectList({
         </div>
       )}
 
-      {/* Hiển thị danh sách môn học theo chế độ Grid (5 môn/hàng) hoặc List */}
+      {/* Hiển thị danh sách môn học dạng Danh sách (List) với Header và toàn bộ thanh trên được ghim cố định */}
       {filteredSubjects.length > 0 ? (
-        viewMode === "grid" ? (
-          /* Khối: Mặc định 2 thẻ/hàng trên mobile, chuẩn 5 thẻ/hàng trên màn hình máy tính */
-          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-4">
-            {filteredSubjects.map((subject) => (
-              <SubjectCard
-                key={subject.id}
-                subject={subject}
-                onEdit={onEdit}
-                onDelete={onDelete}
-                onUpdateSubject={onUpdateSubject}
-                attendanceRecords={attendanceRecords}
-                onCheckin={handleCheckin}
-              />
-            ))}
-          </div>
-        ) : (
-          /* List: Trên mobile hiển thị gọn gàng trong toàn bộ chiều ngang thiết bị (KHÔNG cuộn ngang); Trên desktop hiển thị bảng đầy đủ */
-          <div className="w-full">
-            {/* Giao diện Mobile (dưới md): Danh sách hàng ngang co giãn 100% chiều ngang, tuyệt đối không có thanh kéo ngang */}
-            <div className="md:hidden flex flex-col gap-2 w-full">
+        <div className="flex-1 min-h-0 flex flex-col w-full overflow-hidden">
+          {/* Giao diện Mobile (dưới md): Header ghim cố định, chỉ cuộn phần danh sách bên dưới */}
+          <div className="md:hidden flex-1 min-h-0 flex flex-col gap-2 w-full overflow-hidden">
+            <div className="shrink-0 rounded-md border border-border/80 bg-card px-3 py-2 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-muted-foreground shadow-xs">
+              <span>Môn học ({filteredSubjects.length})</span>
+              <span>Liên kết</span>
+            </div>
+            <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-2 pr-0.5">
               {filteredSubjects.map((subject) => {
                 const cardColor = subject.color || "#7D39EB";
                 const scheduleDaysText =
@@ -770,22 +724,22 @@ export function SubjectList({
                 );
               })}
             </div>
+          </div>
 
-            {/* Giao diện Desktop (md trở lên): Bảng phân chia các cột rõ ràng */}
-            <div className="hidden md:block overflow-x-auto rounded-lg border border-border/80 bg-card shadow-xs">
-              <table className="w-full text-left border-collapse min-w-[900px]">
-              <thead>
-                <tr className="border-b border-border/80 bg-muted/40 text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                  <th className="py-3 px-3.5 whitespace-nowrap">Mã môn</th>
-                  <th className="py-3 px-3.5 min-w-[200px]">Tên môn</th>
-                  <th className="py-3 px-3 whitespace-nowrap">Năm học</th>
-                  <th className="py-3 px-3 whitespace-nowrap">Kỳ học</th>
-                  <th className="py-3 px-3 whitespace-nowrap">Phân loại</th>
-                  <th className="py-3 px-3 whitespace-nowrap text-center">Số tín chỉ</th>
-                  <th className="py-3 px-3 whitespace-nowrap text-center">Course</th>
-                  <th className="py-3 px-3 whitespace-nowrap text-center">Google Drive</th>
-                  <th className="py-3 px-3 whitespace-nowrap text-center">Tiến độ & Điểm danh</th>
-                  <th className="py-3 px-3.5 whitespace-nowrap text-right">Thao tác</th>
+            {/* Giao diện Desktop (md trở lên): Bảng phân chia cột cố định (table-fixed w-full), Header ghim cố định, chỉ cuộn thân bảng */}
+            <div className="hidden md:flex flex-col flex-1 min-h-0 w-full rounded-lg border border-border/80 bg-card shadow-xs overflow-hidden">
+              <div className="flex-1 min-h-0 overflow-y-auto">
+              <table className="w-full table-fixed text-left border-collapse">
+              <thead className="sticky top-0 z-20">
+                <tr className="border-b border-border/80 bg-card text-[11px] font-bold text-muted-foreground uppercase tracking-wider shadow-xs">
+                  <th className="w-[84px] py-3 px-3 whitespace-nowrap bg-muted/95 backdrop-blur-md border-b border-border/80 first:rounded-tl-lg">Mã môn</th>
+                  <th className="py-3 px-3 bg-muted/95 backdrop-blur-md border-b border-border/80">Tên môn</th>
+                  <th className="w-[140px] py-3 px-2.5 whitespace-nowrap bg-muted/95 backdrop-blur-md border-b border-border/80">Học kỳ</th>
+                  <th className="hidden lg:table-cell w-[185px] py-3 px-2.5 whitespace-nowrap bg-muted/95 backdrop-blur-md border-b border-border/80">Phân loại</th>
+                  <th className="w-[64px] py-3 px-2 whitespace-nowrap text-center bg-muted/95 backdrop-blur-md border-b border-border/80">TC</th>
+                  <th className="w-[96px] py-3 px-2 whitespace-nowrap text-center bg-muted/95 backdrop-blur-md border-b border-border/80">Liên kết</th>
+                  <th className="w-[108px] py-3 px-2 whitespace-nowrap text-center bg-muted/95 backdrop-blur-md border-b border-border/80">Tiến độ</th>
+                  <th className="w-[92px] py-3 px-3 pr-4 whitespace-nowrap text-right bg-muted/95 backdrop-blur-md border-b border-border/80 last:rounded-tr-lg">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/50 text-xs">
@@ -798,11 +752,11 @@ export function SubjectList({
                       className="group hover:bg-muted/30 transition-colors"
                     >
                       {/* Mã môn */}
-                      <td className="py-3 px-3.5 whitespace-nowrap">
+                      <td className="py-3 px-3 whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => onEdit(subject)}
-                          className="w-16 h-6 inline-flex items-center justify-center font-mono font-black text-xs rounded-md shadow-2xs hover:scale-105 active:scale-95 transition-all cursor-pointer text-center truncate px-1"
+                          className="w-14 h-6 inline-flex items-center justify-center font-mono font-black text-[11px] rounded-md shadow-2xs hover:scale-105 active:scale-95 transition-all cursor-pointer text-center truncate px-1"
                           style={{
                             backgroundColor: `${cardColor}20`,
                             color: cardColor,
@@ -815,44 +769,45 @@ export function SubjectList({
                       </td>
 
                       {/* Tên môn */}
-                      <td className="py-3 px-3.5 max-w-[320px]">
+                      <td className="py-3 px-3 min-w-0">
                         <button
                           type="button"
                           onClick={() => onEdit(subject)}
-                          className="font-bold text-sm text-foreground hover:text-[#7D39EB] transition-colors text-left group-hover:text-[#7D39EB] w-full"
+                          className="font-bold text-sm text-foreground hover:text-[#7D39EB] transition-colors text-left group-hover:text-[#7D39EB] w-full block min-w-0 cursor-pointer"
                           title={subject.name}
                         >
                           <MarqueeText text={subject.name} className="font-bold text-sm" />
                         </button>
                       </td>
 
-                      {/* Năm học */}
-                      <td className="py-3 px-3 whitespace-nowrap text-muted-foreground font-semibold">
-                        {year}
-                      </td>
-
-                      {/* Kỳ học */}
-                      <td className="py-3 px-3 whitespace-nowrap">
-                        <span className="px-2 py-0.5 rounded bg-muted font-bold text-[11px] text-foreground">
-                          {term}
-                        </span>
+                      {/* Học kỳ (Kỳ + Năm học gọn 1 cột) */}
+                      <td className="py-3 px-2.5 whitespace-nowrap">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="px-1.5 py-0.5 rounded-xs bg-muted font-bold text-[10px] text-foreground shrink-0">
+                            {term}
+                          </span>
+                          <span className="text-[11px] text-muted-foreground font-mono font-semibold truncate">
+                            {year}
+                          </span>
+                        </div>
                       </td>
 
                       {/* Phân loại */}
-                      <td className="py-3 px-3 whitespace-nowrap">
+                      <td className="hidden lg:table-cell py-3 px-2.5 whitespace-nowrap">
                         {subject.category ? (
                           <span
-                            className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold"
+                            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-bold max-w-full truncate"
                             style={{
                               backgroundColor: `${cardColor}15`,
                               color: cardColor,
                             }}
+                            title={subject.category}
                           >
                             <span
                               className="h-1.5 w-1.5 rounded-full shrink-0"
                               style={{ backgroundColor: cardColor }}
                             />
-                            <span>{subject.category}</span>
+                            <span className="truncate">{subject.category}</span>
                           </span>
                         ) : (
                           <span className="text-muted-foreground/40 font-mono">—</span>
@@ -860,57 +815,54 @@ export function SubjectList({
                       </td>
 
                       {/* Số tín chỉ */}
-                      <td className="py-3 px-3 whitespace-nowrap text-center font-bold text-foreground">
+                      <td className="py-3 px-2 whitespace-nowrap text-center font-mono font-bold text-foreground">
                         {subject.credits !== undefined ? (
-                          <span className="inline-flex items-center gap-1">
-                            <GraduationCap className="h-3.5 w-3.5 text-muted-foreground" />
-                            <span>{subject.credits} TC</span>
-                          </span>
+                          <span>{subject.credits} TC</span>
                         ) : (
-                          <span className="text-muted-foreground/40 font-mono">—</span>
+                          <span className="text-muted-foreground/40">—</span>
                         )}
                       </td>
 
-                      {/* Course (nút chuyển hướng) */}
-                      <td className="py-3 px-3 whitespace-nowrap text-center">
-                        {subject.courseUrl ? (
-                          <a
-                            href={subject.courseUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-[#7D39EB]/10 text-[#7D39EB] hover:bg-[#7D39EB]/20 border border-[#7D39EB]/30 transition-all hover:-translate-y-0.5 active:scale-95 shadow-2xs"
-                            title={`Mở Course: ${subject.courseUrl}`}
-                          >
-                            <Globe className="h-3.5 w-3.5" />
-                            <span>Course</span>
-                            <ExternalLink className="h-3 w-3 opacity-70" />
-                          </a>
-                        ) : (
-                          <span className="text-muted-foreground/40 font-mono text-xs">—</span>
-                        )}
-                      </td>
-
-                      {/* Google Drive (nút chuyển hướng) */}
-                      <td className="py-3 px-3 whitespace-nowrap text-center">
-                        {subject.driveUrl ? (
-                          <a
-                            href={subject.driveUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 border border-amber-500/30 transition-all hover:-translate-y-0.5 active:scale-95 shadow-2xs"
-                            title={`Mở Google Drive: ${subject.driveUrl}`}
-                          >
-                            <Folder className="h-3.5 w-3.5" />
-                            <span>Drive</span>
-                            <ExternalLink className="h-3 w-3 opacity-70" />
-                          </a>
-                        ) : (
-                          <span className="text-muted-foreground/40 font-mono text-xs">—</span>
-                        )}
+                      {/* Liên kết (Course & Drive dạng icon-only gọn chuẩn LEVRN) */}
+                      <td className="py-3 px-2 whitespace-nowrap text-center">
+                        <div className="inline-flex items-center justify-center gap-1.5">
+                          {subject.courseUrl ? (
+                            <a
+                              href={subject.courseUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="h-8 w-8 rounded-md inline-flex items-center justify-center bg-[#7D39EB]/10 text-[#7D39EB] hover:bg-[#7D39EB]/20 border border-[#7D39EB]/30 transition-all active:scale-95"
+                              title={`Mở Course: ${subject.courseUrl}`}
+                              aria-label="Mở Course môn học"
+                            >
+                              <Globe className="h-3.5 w-3.5" />
+                            </a>
+                          ) : (
+                            <span className="h-8 w-8 rounded-md inline-flex items-center justify-center border border-border/40 text-muted-foreground/30">
+                              <Globe className="h-3.5 w-3.5" />
+                            </span>
+                          )}
+                          {subject.driveUrl ? (
+                            <a
+                              href={subject.driveUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="h-8 w-8 rounded-md inline-flex items-center justify-center bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 border border-amber-500/30 transition-all active:scale-95"
+                              title={`Mở Google Drive: ${subject.driveUrl}`}
+                              aria-label="Mở Google Drive môn học"
+                            >
+                              <Folder className="h-3.5 w-3.5" />
+                            </a>
+                          ) : (
+                            <span className="h-8 w-8 rounded-md inline-flex items-center justify-center border border-border/40 text-muted-foreground/30">
+                              <Folder className="h-3.5 w-3.5" />
+                            </span>
+                          )}
+                        </div>
                       </td>
 
                       {/* Tiến độ & Điểm danh */}
-                      <td className="py-3 px-3 whitespace-nowrap text-center">
+                      <td className="py-3 px-2 whitespace-nowrap text-center">
                         {(() => {
                           const checkinStatus = getSubjectCheckinStatus(subject, attendanceRecords);
                           if (checkinStatus.canCheckin) {
@@ -918,7 +870,7 @@ export function SubjectList({
                               <Button
                                 size="sm"
                                 onClick={() => handleCheckin(subject)}
-                                className="h-7 px-2.5 bg-[#C6FF33] hover:bg-[#b5f514] text-black font-extrabold text-[11px] rounded-md shadow-xs transition-all active:scale-95 inline-flex items-center gap-1"
+                                className="h-7 px-2 bg-[#C6FF33] hover:bg-[#b5f514] text-black font-extrabold text-[10px] rounded-md shadow-xs transition-all active:scale-95 inline-flex items-center gap-1 cursor-pointer"
                                 title="Điểm danh buổi học hôm nay"
                               >
                                 <CheckCircle2 className="h-3 w-3 stroke-[2.5]" />
@@ -930,7 +882,7 @@ export function SubjectList({
                             return (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold text-[10px] border border-emerald-500/30">
                                 <CheckCircle2 className="h-3 w-3" />
-                                <span>Đã điểm danh</span>
+                                <span>Đã ĐD</span>
                               </span>
                             );
                           }
@@ -943,13 +895,13 @@ export function SubjectList({
                       </td>
 
                       {/* Thao tác: Nút Xoá môn học (Chuẩn Icon-only theo Design System) */}
-                      <td className="py-3 px-3.5 whitespace-nowrap text-right">
+                      <td className="py-3 px-3 pr-4 whitespace-nowrap text-right">
                         <div className="flex items-center justify-end">
                           <Button
                             variant="outline"
                             size="icon"
                             onClick={() => setSubjectToDelete(subject)}
-                            className="h-8 w-8 rounded-md border-border/80 text-muted-foreground hover:text-destructive hover:border-destructive/40 hover:bg-destructive/10 transition-all active:scale-95"
+                            className="h-8 w-8 rounded-md border-border/80 text-muted-foreground hover:text-destructive hover:border-destructive/40 hover:bg-destructive/10 transition-all active:scale-95 cursor-pointer"
                             title={`Xoá môn học [${subject.code}] ${subject.name}`}
                             aria-label={`Xoá môn học [${subject.code}] ${subject.name}`}
                           >
@@ -962,9 +914,9 @@ export function SubjectList({
                 })}
               </tbody>
             </table>
+              </div>
             </div>
           </div>
-        )
       ) : (
         <div className="flex flex-col items-center justify-center py-16 px-4 text-center rounded-lg border border-border/60 bg-card">
           <Search className="h-10 w-10 text-muted-foreground/60 mb-3" />

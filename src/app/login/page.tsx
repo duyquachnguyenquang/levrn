@@ -51,13 +51,6 @@ function AuthPageContent() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
 
-  // Subtle smoked-glass cursor lavender glow synced with Home Page
-  const [glowPos, setGlowPos] = useState<{ x: number; y: number; active: boolean }>({
-    x: 0,
-    y: 0,
-    active: false,
-  });
-
   useEffect(() => {
     const qMode = searchParams.get("mode");
     if (qMode === "signup" || qMode === "signin") {
@@ -180,49 +173,12 @@ function AuthPageContent() {
     }
   };
 
-  const handleCardPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    setGlowPos({
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top,
-      active: true,
-    });
-  };
-
   return (
     <div className="relative min-h-screen w-full flex items-center justify-center p-4 sm:p-6 lg:p-8 bg-[#050507] text-[#F2F3F7] overflow-hidden">
-      {/* Nền lưới công nghệ & ánh sáng studio đồng bộ Home 3D */}
-      <div className="pointer-events-none fixed inset-0 levrn-micro-grid opacity-80" />
-      <div
-        className="pointer-events-none fixed -top-40 -left-32 h-[520px] w-[520px] opacity-30 blur-[120px]"
-        style={{
-          background: "radial-gradient(circle, rgba(125,57,235,0.55) 0%, rgba(5,5,7,0) 70%)",
-        }}
-      />
-      <div
-        className="pointer-events-none fixed -bottom-40 -right-24 h-[440px] w-[440px] opacity-20 blur-[120px]"
-        style={{
-          background: "radial-gradient(circle, rgba(185,171,255,0.45) 0%, rgba(5,5,7,0) 70%)",
-        }}
-      />
-
       {/* Container Smoked-Glass Slab chuẩn bo góc 5-10% (rounded-lg) */}
-      <div
-        onPointerMove={handleCardPointerMove}
-        onPointerLeave={() => setGlowPos((prev) => ({ ...prev, active: false }))}
-        className="relative z-10 w-full max-w-4xl rounded-lg border border-white/[0.1] bg-[#14151B]/92 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_28px_80px_rgba(0,0,0,0.68)] overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[560px]"
-      >
-        {/* Cursor Lavender Glow Layer bám chuột trên mặt kính */}
-        <div
-          className="pointer-events-none absolute inset-0 transition-opacity duration-300"
-          style={{
-            opacity: glowPos.active ? 1 : 0,
-            background: `radial-gradient(380px circle at ${glowPos.x}px ${glowPos.y}px, rgba(125, 57, 235, 0.14), rgba(185, 171, 255, 0.05) 45%, transparent 72%)`,
-          }}
-        />
-
+      <div className="relative z-10 w-full max-w-4xl rounded-lg border border-white/[0.1] bg-[#14151B] shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_28px_80px_rgba(0,0,0,0.68)] overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[560px]">
         {/* ================= CỘT TRÁI: SMOKED-GLASS ARCHITECTURAL PANEL ================= */}
-        <div className="relative lg:col-span-5 p-7 sm:p-9 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-white/[0.08] bg-gradient-to-b from-white/[0.03] to-transparent">
+        <div className="relative lg:col-span-5 p-7 sm:p-9 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-white/[0.08] bg-[#171820]">
           <div className="space-y-8">
             {/* Thanh trên: Quay lại Trang chủ 3D + Logo */}
             <div className="flex items-center justify-between gap-3">
@@ -242,7 +198,7 @@ function AuthPageContent() {
                 <span className="h-1.5 w-1.5 bg-[#C6FF33]" />
                 <span>LEVRN · STUDY OS</span>
               </div>
-              <div className="text-3xl sm:text-[34px] font-semibold tracking-[-0.04em] leading-[1.06] bg-gradient-to-b from-[#ECECF2] to-[#B0B0BE] bg-clip-text text-transparent">
+              <div className="text-3xl sm:text-[34px] font-semibold tracking-[-0.04em] leading-[1.06] text-[#F2F3F7]">
                 Quản lý đại học
                 <br />
                 trên một màn hình.

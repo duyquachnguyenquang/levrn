@@ -3,14 +3,25 @@
 import React, { useState, useMemo } from "react";
 import { useSubjects } from "@/hooks/useSubjects";
 import { useGroups } from "@/hooks/useGroups";
-import { GroupProjectCard } from "@/components/groups/GroupProjectCard";
 import { GroupProjectModal } from "@/components/groups/GroupProjectModal";
 import { GroupDetailDialog } from "@/components/groups/GroupDetailDialog";
-import { GroupProject, GroupProjectFormData, GroupProjectStatus } from "@/lib/types";
+import {
+  GroupProject,
+  GroupProjectFormData,
+  GroupProjectStatus,
+} from "@/lib/types";
+
+const GROUP_STATUS_META: Record<GroupProjectStatus, { label: string; color: string }> = {
+  planning: { label: "Lên kế hoạch", color: "#64748B" },
+  in_progress: { label: "Đang thực hiện", color: "#7D39EB" },
+  submitted: { label: "Đã nộp bài", color: "#06B6D4" },
+  completed: { label: "Hoàn thành", color: "#10B981" },
+};
 import { Card } from "@/components/ui/card";
 import { LedTicker } from "@/components/ui/led-ticker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MarqueeText } from "@/components/ui/marquee-text";
 import {
   Users,
   Plus,
@@ -21,6 +32,9 @@ import {
   Clock,
   TrendingUp,
   AlertCircle,
+  Calendar,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -102,9 +116,9 @@ export default function GroupsPage() {
   }, [groups, detailGroup]);
 
   return (
-    <div className="space-y-6 pb-12">
-      {/* 1. Header Trang: Đồng bộ chuẩn Môn học & Kế hoạch học tập, luôn nằm cùng hàng trên mọi thiết bị */}
-      <div className="flex flex-row items-center justify-between gap-2 sm:gap-4 pb-2 border-b border-border/50">
+    <div className="flex flex-col gap-4 h-[calc(100vh-4rem-2rem)] sm:h-[calc(100vh-4rem-3rem)] lg:h-[calc(100vh-4rem-4rem)] min-h-[480px] overflow-hidden">
+      {/* 1. Header Trang (Ghim cố định phía trên) */}
+      <div className="shrink-0 flex flex-row items-center justify-between gap-2 sm:gap-4 pb-2 border-b border-border/50">
         <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
           <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-md bg-[#7D39EB]/15 flex items-center justify-center text-[#7D39EB] shrink-0">
             <Users className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -143,8 +157,8 @@ export default function GroupsPage() {
         </div>
       </div>
 
-      {/* 2. 4 Box chỉ số tối giản tinh gọn chuẩn Kế hoạch học tập & Điểm số */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-3.5">
+      {/* 2. 4 Box chỉ số tối giản tinh gọn (Ghim cố định) */}
+      <div className="shrink-0 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-3.5">
         {/* Box 1: Tổng số nhóm đồ án */}
         <Card className="rounded-lg border border-border/80 bg-card p-3 sm:p-4 shadow-xs flex items-center justify-between transition-all hover:border-border/90">
           <div className="flex-1 min-w-0 pr-2 sm:pr-3">
@@ -239,8 +253,8 @@ export default function GroupsPage() {
         </Card>
       </div>
 
-      {/* Toolbar tìm kiếm và lọc: luôn cùng một hàng, không rớt dòng, căn trái */}
-      <div className="flex flex-row items-center justify-start gap-2.5 pt-2 overflow-x-auto no-scrollbar flex-nowrap">
+      {/* Toolbar tìm kiếm và lọc (Ghim cố định): luôn cùng một hàng, không rớt dòng, căn trái */}
+      <div className="shrink-0 flex flex-row items-center justify-start gap-2.5 overflow-x-auto no-scrollbar flex-nowrap">
         <div className="relative flex-1 min-w-[200px] max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <Input
@@ -266,24 +280,142 @@ export default function GroupsPage() {
         </div>
       </div>
 
-      {/* Danh sách các nhóm đồ án */}
+      {/* Danh sách các nhóm đồ án (Chỉ dạng Danh sách - List với Header ghim cố định, chỉ cuộn phần thân) */}
       {isLoading ? (
-        <div className="py-16 text-center text-sm text-muted-foreground">
+        <div className="flex-1 flex items-center justify-center text-sm text-muted-foreground">
           Đang tải danh sách nhóm đồ án...
         </div>
       ) : filteredGroups.length > 0 ? (
-        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-4">
-          {filteredGroups.map((group) => (
-            <GroupProjectCard
-              key={group.id}
-              group={group}
-              onOpenDetail={handleOpenDetail}
-              onEdit={handleOpenEdit}
-              onDelete={deleteGroup}
-              onUpdateGradeScore={updateGroupGradeScore}
-              onUpdateGroup={updateGroup}
-            />
-          ))}
+        <div className="flex-1 min-h-0 flex flex-col w-full gap-2 overflow-hidden">
+          {/* Header của List ghim cố định */}
+          <div className="shrink-0 rounded-lg border border-border/80 bg-card px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground shadow-xs flex md:grid md:grid-cols-12 items-center justify-between gap-3">
+            <div className="md:col-span-5 flex items-center gap-2.5 min-w-0">
+              <span className="w-14 text-center shrink-0">Mã môn</span>
+              <span>Nhóm &amp; Đề tài ({filteredGroups.length})</span>
+            </div>
+            <div className="hidden md:block md:col-span-2">Trạng thái</div>
+            <div className="hidden md:block md:col-span-2">Tiến độ</div>
+            <div className="hidden md:block md:col-span-2">Thành viên &amp; Hạn</div>
+            <div className="md:col-span-1 text-right shrink-0">Thao tác</div>
+          </div>
+
+          <div className="flex-1 min-h-0 overflow-y-auto space-y-2 pr-0.5">
+            {filteredGroups.map((group) => {
+              const statusMeta =
+                GROUP_STATUS_META[group.status] || GROUP_STATUS_META.planning;
+              const totalTasks = group.tasks?.length || 0;
+              const doneTasks = group.tasks?.filter((t) => t.status === "done").length || 0;
+              const progress =
+                totalTasks > 0
+                  ? Math.round((doneTasks / totalTasks) * 100)
+                  : group.status === "completed" || group.status === "submitted"
+                  ? 100
+                  : 0;
+              const matchedSubject = subjects.find((s) => s.id === group.subjectId);
+              const accentColor = matchedSubject?.color || "#7D39EB";
+
+              return (
+                <div
+                  key={group.id}
+                  onClick={() => handleOpenDetail(group)}
+                  className="w-full rounded-lg border border-border/80 bg-card hover:border-[#7D39EB]/50 transition-all px-3.5 py-3 flex md:grid md:grid-cols-12 items-center justify-between gap-3 cursor-pointer shadow-2xs"
+                >
+                  {/* Mã môn (w-14 cố định) + Tên nhóm & Đề tài */}
+                  <div className="md:col-span-5 flex items-center gap-2.5 min-w-0 flex-1">
+                    <span
+                      className="w-14 h-5 inline-flex items-center justify-center font-mono font-black text-[10px] sm:text-[11px] rounded-xs shrink-0 text-center truncate px-1 text-white"
+                      style={{ backgroundColor: accentColor }}
+                      title={group.subjectCode || "GRP"}
+                    >
+                      {group.subjectCode || "GRP"}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <MarqueeText
+                        text={group.name}
+                        className="font-bold text-sm text-foreground"
+                      />
+                      {group.topic && (
+                        <MarqueeText
+                          text={group.topic}
+                          className="text-[11px] text-muted-foreground"
+                        />
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Trạng thái */}
+                  <div className="hidden md:flex md:col-span-2 items-center">
+                    <span
+                      className="px-2 py-0.5 rounded-xs text-[10px] font-bold border"
+                      style={{
+                        backgroundColor: `${statusMeta.color}18`,
+                        color: statusMeta.color,
+                        borderColor: `${statusMeta.color}40`,
+                      }}
+                    >
+                      {statusMeta.label}
+                    </span>
+                  </div>
+
+                  {/* Tiến độ */}
+                  <div className="hidden md:flex md:col-span-2 items-center gap-2">
+                    <div className="flex-1 h-1.5 rounded-sm bg-muted overflow-hidden">
+                      <div
+                        className="h-full bg-[#7D39EB] rounded-sm transition-all"
+                        style={{ width: `${progress}%` }}
+                      />
+                    </div>
+                    <span className="text-[11px] font-mono font-bold text-foreground w-9 text-right shrink-0">
+                      {progress}%
+                    </span>
+                  </div>
+
+                  {/* Thành viên & Hạn nộp */}
+                  <div className="hidden md:flex md:col-span-2 items-center gap-3 text-[11px] text-muted-foreground font-mono">
+                    <span className="flex items-center gap-1 shrink-0">
+                      <Users className="h-3 w-3 text-[#7D39EB]" />
+                      {group.members?.length || 0}
+                    </span>
+                    {group.deadline && (
+                      <span className="flex items-center gap-1 truncate">
+                        <Calendar className="h-3 w-3 text-amber-500 shrink-0" />
+                        <span className="truncate">{group.deadline.slice(0, 10)}</span>
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Thao tác Icon-only */}
+                  <div
+                    className="md:col-span-1 flex items-center justify-end gap-1.5 shrink-0"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      onClick={() => handleOpenEdit(group)}
+                      className="h-8 w-8 rounded-md border-border/80 text-muted-foreground hover:text-[#7D39EB] hover:border-[#7D39EB]/50 cursor-pointer"
+                      title={`Chỉnh sửa nhóm ${group.name}`}
+                      aria-label={`Chỉnh sửa nhóm ${group.name}`}
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      onClick={() => deleteGroup(group.id)}
+                      className="h-8 w-8 rounded-md border-border/80 text-muted-foreground hover:text-destructive hover:border-destructive/40 hover:bg-destructive/10 cursor-pointer"
+                      title={`Xoá nhóm ${group.name}`}
+                      aria-label={`Xoá nhóm ${group.name}`}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       ) : (
         <div className="text-center py-16 border border-dashed border-border/80 rounded-lg p-8">

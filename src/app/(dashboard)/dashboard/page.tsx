@@ -74,6 +74,11 @@ export default function DashboardPage() {
     }
 
     const res = await checkinMultipleSubjectsForDate(dateStr, subjectsToMark);
+    if (!res.success && res.message) {
+      setCheckinToast(res.message);
+      setTimeout(() => setCheckinToast(null), 3000);
+      return res;
+    }
     if (res.success) {
       const parts = dateStr.split("-");
       const dateVi = parts.length === 3 ? `${parts[2]}/${parts[1]}` : dateStr;

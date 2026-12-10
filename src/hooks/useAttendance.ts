@@ -12,7 +12,9 @@ import {
   getLocalDateKey,
   calculateAttendedCount,
   hasValidAttendanceCheckin,
+  isSessionOpenForCheckin,
 } from "@/lib/checkinUtils";
+import { getSubjectSessionsForDate } from "@/lib/scheduleUtils";
 
 const LOCAL_STORAGE_KEY = "levrn_attendance_data";
 
@@ -664,7 +666,6 @@ export function useAttendance(subjects: Subject[] = []) {
         subjectId: sub.id,
         subjectCode: sub.code,
         subjectName: sub.name,
-        imageUrl: sub.imageUrl,
         color: sub.color || "#7D39EB",
         semester: sub.semester || "Chưa xếp kỳ",
         totalWeeks,
@@ -725,18 +726,35 @@ export function useAttendance(subjects: Subject[] = []) {
         return { success: false, message: "Không có môn học nào để điểm danh" };
       }
 
-      // Không cho phép điểm danh ngày tương lai
+      // Không cho phép điểm danh ngày tương lai hoặc hôm nay nhưng chưa đến giờ bắt đầu học
       const now = new Date();
       const todayStr = getLocalDateKey(now);
       if (dateStr > todayStr) {
         return { success: false, message: "Chưa đến ngày học, không thể điểm danh trước" };
       }
 
+      const eligibleSubjects =
+        dateStr === todayStr
+          ? subjectsToMark.filter((sub) => {
+              const todaySessions = getSubjectSessionsForDate(sub, dateStr);
+              if (todaySessions.length > 0) {
+                return todaySessions.some(
+                  (ses) => isSessionOpenForCheckin(dateStr, ses.startTime || sub.startTime, now).isOpen
+                );
+              }
+              return isSessionOpenForCheckin(dateStr, sub.startTime, now).isOpen;
+            })
+          : subjectsToMark;
+
+      if (eligibleSubjects.length === 0) {
+        return { success: false, message: "Chưa đến giờ học, chưa mở điểm danh" };
+      }
+
       const nowIso = now.toISOString();
       let updatedList = [...records];
       const redundantIdsToDelete: string[] = [];
 
-      for (const sub of subjectsToMark) {
+      for (const sub of eligibleSubjects) {
         const matchingIndices = updatedList
           .map((r, i) => (r.subjectId === sub.id && r.date === dateStr ? i : -1))
           .filter((i) => i !== -1);
@@ -811,10 +829,18 @@ export function useAttendance(subjects: Subject[] = []) {
       const todayStr = getLocalDateKey(now);
       const nowIso = now.toISOString();
 
-      // Lọc các ngày hợp lệ (<= hôm nay) và khử trùng lặp theo (subject.id, dateStr)
+      // Lọc các ngày hợp lệ (<= hôm nay, và nếu hôm nay thì phải đã đến giờ học) và khử trùng lặp
       const uniqueMap = new Map<string, BulkMakeupItem>();
       items.forEach((item) => {
         if (!item.dateStr || item.dateStr > todayStr) return;
+        if (item.dateStr === todayStr) {
+          const check = isSessionOpenForCheckin(
+            item.dateStr,
+            item.startTime || item.subject.startTime,
+            now
+          );
+          if (!check.isOpen) return;
+        }
         const key = `${item.subject.id}__${item.dateStr}`;
         if (!uniqueMap.has(key)) {
           uniqueMap.set(key, item);

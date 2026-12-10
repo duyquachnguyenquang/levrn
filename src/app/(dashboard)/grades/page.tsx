@@ -120,9 +120,9 @@ export default function GradesPage() {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in-50 duration-300">
-      {/* 1. Header Trang: Đồng bộ chuẩn Môn học & Kế hoạch học tập, luôn nằm cùng hàng */}
-      <div className="flex flex-row items-center justify-between gap-2 sm:gap-4 pb-2 border-b border-border/50">
+    <div className="flex flex-col gap-4 h-[calc(100vh-4rem-2rem)] sm:h-[calc(100vh-4rem-3rem)] lg:h-[calc(100vh-4rem-4rem)] min-h-[480px] overflow-hidden animate-in fade-in-50 duration-300">
+      {/* 1. Header Trang (Ghim cố định phía trên) */}
+      <div className="shrink-0 flex flex-row items-center justify-between gap-2 sm:gap-4 pb-2 border-b border-border/50">
         <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
           <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-md bg-[#7D39EB]/15 flex items-center justify-center text-[#7D39EB] shrink-0">
             <GraduationCap className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -188,11 +188,13 @@ export default function GradesPage() {
         </div>
       )}
 
-      {/* 2. 4 thẻ thống kê GPA tinh gọn */}
-      <GPASummaryCard summary={cumulativeGPA} />
+      {/* 2. 4 thẻ thống kê GPA tinh gọn (Ghim cố định) */}
+      <div className="shrink-0">
+        <GPASummaryCard summary={cumulativeGPA} />
+      </div>
 
-      {/* 3. Thanh tìm kiếm và Nút Bộ lọc Popover (đồng bộ theo trang Môn học) */}
-      <div className="flex flex-row items-center justify-between gap-2.5 bg-card p-2 sm:p-2.5 rounded-lg border border-border/70 shadow-xs">
+      {/* 3. Thanh tìm kiếm và Nút Bộ lọc Popover (Ghim cố định) */}
+      <div className="shrink-0 flex flex-row items-center justify-between gap-2.5 bg-card p-2 sm:p-2.5 rounded-lg border border-border/70 shadow-xs">
         {/* Input Tìm kiếm */}
         <div className="relative flex-1 min-w-0">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
@@ -296,14 +298,16 @@ export default function GradesPage() {
         </Popover>
       </div>
 
-      {/* 4. Bảng danh sách điểm theo từng học kỳ */}
-      <SemesterGradeTable
-        semesterSummaries={filteredSemesters}
-        onEditCourse={handleEditCourse}
-        onDeleteCourse={deleteCourseGrade}
-        filterSemester={selectedSemester}
-        searchQuery={searchQuery}
-      />
+      {/* 4. Bảng danh sách điểm theo từng học kỳ (Chỉ cuộn bên trong vùng bảng) */}
+      <div className="flex-1 min-h-0 overflow-y-auto pr-0.5">
+        <SemesterGradeTable
+          semesterSummaries={filteredSemesters}
+          onEditCourse={handleEditCourse}
+          onDeleteCourse={deleteCourseGrade}
+          filterSemester={selectedSemester}
+          searchQuery={searchQuery}
+        />
+      </div>
 
       {/* Modal Thêm/Sửa Môn học */}
       <CourseGradeModal

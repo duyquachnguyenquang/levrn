@@ -5,8 +5,7 @@ import { useSubjects } from "@/hooks/useSubjects";
 import { useStudyPlans } from "@/hooks/useStudyPlans";
 import { useGroups } from "@/hooks/useGroups";
 import { PlanHeader } from "@/components/plans/PlanHeader";
-import { PlanToolbar, PlanDisplayMode } from "@/components/plans/PlanToolbar";
-import { TaskGrid } from "@/components/plans/TaskGrid";
+import { PlanToolbar } from "@/components/plans/PlanToolbar";
 import { TaskListView } from "@/components/plans/TaskListView";
 import { TaskFormDialog } from "@/components/plans/TaskFormDialog";
 import { GoogleTasksModal } from "@/components/tasks/GoogleTasksModal";
@@ -51,9 +50,6 @@ export default function PlansPage() {
     rescheduleTask,
     refreshTasks,
   } = useStudyPlans();
-
-  // Dạng hiển thị: "grid" (Thẻ) | "list" (Danh sách)
-  const [displayMode, setDisplayMode] = useState<PlanDisplayMode>("grid");
 
   // Google Tasks modal
   const [isGoogleTasksOpen, setIsGoogleTasksOpen] = useState(false);
@@ -199,68 +195,50 @@ export default function PlansPage() {
   };
 
   return (
-    <div className="space-y-5 animate-in fade-in-50 duration-300 pb-12">
-      {/* 1. Header Trang: Tiêu đề + 2 nút thao tác chuẩn (Tải lại & Thêm) + 4 Box chỉ số tối giản */}
-      <PlanHeader
-        stats={stats}
-        isRefreshing={isRefreshing}
-        onRefresh={handleRefresh}
-        onAddNew={handleAddNew}
-        onGoogleTasks={() => setIsGoogleTasksOpen(true)}
-        isSupabaseActive={isSupabaseActive}
-        errorMessage={errorMessage}
-      />
+    <div className="flex flex-col gap-4 h-[calc(100vh-4rem-2rem)] sm:h-[calc(100vh-4rem-3rem)] lg:h-[calc(100vh-4rem-4rem)] min-h-[480px] overflow-hidden animate-in fade-in-50 duration-300">
+      {/* 1. Header Trang + Thanh công cụ (Ghim cố định phía trên) */}
+      <div className="shrink-0 space-y-4">
+        <PlanHeader
+          stats={stats}
+          isRefreshing={isRefreshing}
+          onRefresh={handleRefresh}
+          onAddNew={handleAddNew}
+          onGoogleTasks={() => setIsGoogleTasksOpen(true)}
+          isSupabaseActive={isSupabaseActive}
+          errorMessage={errorMessage}
+        />
 
-      {/* 2. Thanh công cụ tinh gọn: Tìm kiếm + Nút 'Bộ lọc' duy nhất + Chuyển đổi hiển thị (Cột / Thẻ / List / Giờ) */}
-      <PlanToolbar
-        searchQuery={searchQuery}
-        onSearchQueryChange={setSearchQuery}
-        displayMode={displayMode}
-        onDisplayModeChange={setDisplayMode}
-        selectedSubjectId={selectedSubjectId}
-        onSelectSubjectId={setSelectedSubjectId}
-        selectedClassification={selectedClassification}
-        onSelectClassification={setSelectedClassification}
-        selectedTimeFilter={selectedTimeFilter}
-        onSelectTimeFilter={setSelectedTimeFilter}
-        selectedPriority={selectedPriority}
-        onSelectPriority={setSelectedPriority}
-        onResetFilters={handleResetFilters}
-        subjects={subjects}
-      />
+        <PlanToolbar
+          searchQuery={searchQuery}
+          onSearchQueryChange={setSearchQuery}
+          selectedSubjectId={selectedSubjectId}
+          onSelectSubjectId={setSelectedSubjectId}
+          selectedClassification={selectedClassification}
+          onSelectClassification={setSelectedClassification}
+          selectedTimeFilter={selectedTimeFilter}
+          onSelectTimeFilter={setSelectedTimeFilter}
+          selectedPriority={selectedPriority}
+          onSelectPriority={setSelectedPriority}
+          onResetFilters={handleResetFilters}
+          subjects={subjects}
+        />
+      </div>
 
-      {/* 3. Khu vực hiển thị danh sách nhiệm vụ */}
+      {/* 3. Khu vực hiển thị danh sách nhiệm vụ (Chỉ dạng List, chỉ cuộn phần thân) */}
       {isLoading ? (
-        <div className="flex flex-col items-center justify-center min-h-[300px] space-y-3">
+        <div className="flex-1 flex flex-col items-center justify-center space-y-3">
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#7D39EB] border-t-transparent" />
           <p className="text-xs text-muted-foreground font-medium">Đang tải kế hoạch học tập...</p>
         </div>
       ) : (
-        <div>
-          {/* Chế độ 1: Dạng Thẻ (Grid) */}
-          {displayMode === "grid" && (
-            <TaskGrid
-              tasks={filteredTasks}
-              subjects={subjects}
-              onToggleComplete={toggleTaskComplete}
-              onEditTask={handleEditTask}
-              onDeleteTask={deleteTask}
-              onRescheduleTomorrow={handleRescheduleTomorrow}
-            />
-          )}
-
-          {/* Chế độ 3: Dạng Danh sách (List) */}
-          {displayMode === "list" && (
-            <TaskListView
-              tasks={filteredTasks}
-              subjects={subjects}
-              onToggleComplete={toggleTaskComplete}
-              onEditTask={handleEditTask}
-              onDeleteTask={deleteTask}
-              onRescheduleTomorrow={handleRescheduleTomorrow}
-            />
-          )}
-        </div>
+        <TaskListView
+          tasks={filteredTasks}
+          subjects={subjects}
+          onToggleComplete={toggleTaskComplete}
+          onEditTask={handleEditTask}
+          onDeleteTask={deleteTask}
+          onRescheduleTomorrow={handleRescheduleTomorrow}
+        />
       )}
 
       {/* 4. Dialog Thêm / Sửa Nhiệm vụ */}

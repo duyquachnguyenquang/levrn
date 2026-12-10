@@ -39,7 +39,11 @@ import { GoogleCalendarModal } from "@/components/calendar/GoogleCalendarModal";
 import { useStudyPlans } from "@/hooks/useStudyPlans";
 import { useAttendance, BulkMakeupItem } from "@/hooks/useAttendance";
 import { cn } from "@/lib/utils";
-import { calculateAttendedCount, hasValidAttendanceCheckin } from "@/lib/checkinUtils";
+import {
+  calculateAttendedCount,
+  hasValidAttendanceCheckin,
+  isSessionOpenForCheckin,
+} from "@/lib/checkinUtils";
 import { generateSubjectSessions } from "@/lib/scheduleUtils";
 import { ScheduleExceptionType } from "@/lib/types";
 
@@ -152,8 +156,13 @@ export function ScheduleCalendar({
   onCancelCheckinDate: propOnCancelCheckinDate,
   onBulkMakeupCheckin: propOnBulkMakeupCheckin,
 }: ScheduleCalendarProps) {
-  const today = useMemo(() => new Date(), []);
-  const todayKey = useMemo(() => toDateKey(today), [today]);
+  const [now, setNow] = useState<Date>(() => new Date());
+  React.useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+  const today = now;
+  const todayKey = useMemo(() => toDateKey(now), [now]);
 
   // Hook study plans dự phòng nếu props không truyền
   const fallbackPlans = useStudyPlans();
@@ -257,10 +266,31 @@ export function ScheduleCalendar({
     return selectedSessions.some((ses) => !isSessionCheckedIn(ses));
   }, [selectedSessions, isSessionCheckedIn]);
 
-  // Xử lý điểm danh / điểm danh bù cho ngày đang chọn
+  // Các ca chưa điểm danh và ĐÃ ĐẾN GIỜ mở điểm danh
+  const openUncheckedSelected = useMemo(() => {
+    return selectedSessions.filter(
+      (ses) =>
+        !isSessionCheckedIn(ses) &&
+        isSessionOpenForCheckin(ses.dateStr, ses.startTime || ses.subject.startTime, now).isOpen
+    );
+  }, [selectedSessions, isSessionCheckedIn, now]);
+
+  // Giờ mở điểm danh sớm nhất trong các ca hôm nay chưa tới giờ
+  const nextUnlockTimeSelected = useMemo(() => {
+    if (!isSelectedToday) return undefined;
+    const lockedTimes = selectedSessions
+      .filter((ses) => !isSessionCheckedIn(ses))
+      .map((ses) => isSessionOpenForCheckin(ses.dateStr, ses.startTime || ses.subject.startTime, now))
+      .filter((st) => !st.isOpen && st.openTime)
+      .map((st) => st.openTime as string)
+      .sort();
+    return lockedTimes[0];
+  }, [selectedSessions, isSelectedToday, isSessionCheckedIn, now]);
+
+  // Xử lý điểm danh / điểm danh bù cho ngày đang chọn (chỉ điểm danh các ca đã mở giờ)
   const handleCheckinSelectedDate = async () => {
-    if (selectedSessions.length === 0 || isSelectedFuture) return;
-    const subjectsToMark = selectedSessions.map((s) => s.subject);
+    if (openUncheckedSelected.length === 0 || isSelectedFuture) return;
+    const subjectsToMark = openUncheckedSelected.map((s) => s.subject);
     if (onCheckinDate) {
       await onCheckinDate(selectedDateStr, subjectsToMark);
     } else {
@@ -282,13 +312,18 @@ export function ScheduleCalendar({
     }
   };
 
-  // Xử lý điểm danh cho 1 môn cụ thể
-  const handleCheckinSingleSubject = async (sub: Subject) => {
-    if (isSelectedFuture) return;
+  // Xử lý điểm danh cho 1 ca cụ thể (chặn nếu chưa đến giờ học)
+  const handleCheckinSingleSubject = async (ses: ClassSession) => {
+    const check = isSessionOpenForCheckin(
+      ses.dateStr,
+      ses.startTime || ses.subject.startTime,
+      now
+    );
+    if (!check.isOpen) return;
     if (onCheckinDate) {
-      await onCheckinDate(selectedDateStr, [sub]);
+      await onCheckinDate(selectedDateStr, [ses.subject]);
     } else {
-      await fallbackAttendance.checkinMultipleSubjectsForDate(selectedDateStr, [sub]);
+      await fallbackAttendance.checkinMultipleSubjectsForDate(selectedDateStr, [ses.subject]);
     }
   };
 
@@ -544,17 +579,29 @@ export function ScheduleCalendar({
                       <CalendarCheck className="h-4 w-4 sm:mr-1.5 text-amber-600 dark:text-amber-400 shrink-0" />
                       <span className="hidden sm:inline text-xs">Điểm danh bù</span>
                     </Button>
-                  ) : isSelectedFuture ? (
-                    // Ngày học chưa đến -> Nút Điểm danh chuyển xám, không thể bấm
+                  ) : isSelectedFuture || (hasUncheckedSelected && openUncheckedSelected.length === 0) ? (
+                    // Ngày học chưa đến hoặc hôm nay chưa đến giờ bắt đầu ca học -> Nút Điểm danh khóa xám
                     <Button
                       type="button"
                       disabled
                       className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-auto sm:px-2.5 rounded-lg bg-muted text-muted-foreground/50 border border-border/60 font-bold cursor-not-allowed flex items-center justify-center shrink-0 opacity-60 pointer-events-none"
-                      title={`Chưa đến ngày học (${formatDateVi(selectedDateStr)})`}
-                      aria-label="Chưa đến ngày học"
+                      title={
+                        isSelectedFuture
+                          ? `Chưa đến ngày học (${formatDateVi(selectedDateStr)})`
+                          : nextUnlockTimeSelected
+                          ? `Chưa đến giờ học (mở điểm danh lúc ${nextUnlockTimeSelected})`
+                          : "Chưa đến giờ học"
+                      }
+                      aria-label={
+                        nextUnlockTimeSelected
+                          ? `Mở điểm danh lúc ${nextUnlockTimeSelected}`
+                          : "Chưa đến giờ học"
+                      }
                     >
-                      <CheckCircle2 className="h-4 w-4 sm:mr-1.5 text-muted-foreground/40 shrink-0" />
-                      <span className="hidden sm:inline text-xs">Điểm danh</span>
+                      <Clock className="h-4 w-4 sm:mr-1.5 text-muted-foreground/50 shrink-0" />
+                      <span className="hidden sm:inline text-xs">
+                        {nextUnlockTimeSelected ? `Mở ${nextUnlockTimeSelected}` : "Điểm danh"}
+                      </span>
                     </Button>
                   ) : hasUncheckedSelected ? (
                     // Ngày hôm nay hoặc có ca học chưa điểm danh -> Hiện nút Điểm danh
@@ -986,39 +1033,56 @@ export function ScheduleCalendar({
                                 /{totalWeeks} ngày
                               </span>
                             </div>
-                            {isCheckedIn ? (
-                              <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-[10px] font-bold py-0.5">
-                                <Check className="h-3 w-3 mr-1" /> Đã điểm danh
-                              </Badge>
-                            ) : isSelectedPast ? (
-                              <Button
-                                type="button"
-                                size="sm"
-                                onClick={() => handleCheckinSingleSubject(ses.subject)}
-                                className="h-6 px-2 text-[10px] font-bold bg-amber-500 hover:bg-amber-600 text-white rounded-md cursor-pointer active:scale-95"
-                              >
-                                Điểm danh bù
-                              </Button>
-                            ) : isSelectedFuture ? (
-                              <Button
-                                type="button"
-                                size="sm"
-                                disabled
-                                className="h-6 px-2 text-[10px] font-bold bg-muted text-muted-foreground/50 border border-border/60 rounded-md cursor-not-allowed opacity-60 pointer-events-none"
-                                title="Chưa đến ngày học, không thể điểm danh trước"
-                              >
-                                Điểm danh
-                              </Button>
-                            ) : (
-                              <Button
-                                type="button"
-                                size="sm"
-                                onClick={() => handleCheckinSingleSubject(ses.subject)}
-                                className="h-6 px-2 text-[10px] font-bold bg-[#7D39EB] hover:bg-[#6826d4] text-white rounded-md cursor-pointer active:scale-95"
-                              >
-                                Điểm danh
-                              </Button>
-                            )}
+                            {(() => {
+                              const openStatus = isSessionOpenForCheckin(
+                                ses.dateStr,
+                                ses.startTime || ses.subject.startTime,
+                                now
+                              );
+
+                              if (isCheckedIn) {
+                                return (
+                                  <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-[10px] font-bold py-0.5">
+                                    <Check className="h-3 w-3 mr-1" /> Đã điểm danh
+                                  </Badge>
+                                );
+                              }
+                              if (isSelectedPast) {
+                                return (
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    onClick={() => handleCheckinSingleSubject(ses)}
+                                    className="h-6 px-2 text-[10px] font-bold bg-amber-500 hover:bg-amber-600 text-white rounded-md cursor-pointer active:scale-95"
+                                  >
+                                    Điểm danh bù
+                                  </Button>
+                                );
+                              }
+                              if (!openStatus.isOpen) {
+                                return (
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    disabled
+                                    className="h-6 px-2 text-[10px] font-bold bg-muted text-muted-foreground/60 border border-border/60 rounded-md cursor-not-allowed opacity-70 pointer-events-none"
+                                    title={openStatus.reason || "Chưa đến giờ học"}
+                                  >
+                                    {openStatus.openTime ? `Mở ${openStatus.openTime}` : "Điểm danh"}
+                                  </Button>
+                                );
+                              }
+                              return (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  onClick={() => handleCheckinSingleSubject(ses)}
+                                  className="h-6 px-2 text-[10px] font-bold bg-[#7D39EB] hover:bg-[#6826d4] text-white rounded-md cursor-pointer active:scale-95"
+                                >
+                                  Điểm danh
+                                </Button>
+                              );
+                            })()}
                           </div>
                         </div>
                       );

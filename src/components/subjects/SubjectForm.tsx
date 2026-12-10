@@ -64,7 +64,6 @@ import {
   ChevronDown,
   X,
   MapPin,
-  Image as ImageIcon,
   Pencil,
   Trash2,
   CalendarSync,
@@ -76,8 +75,6 @@ import {
   FileText,
   Check,
 } from "lucide-react";
-import { IMAGE_PRESETS, getSubjectCoverImage } from "@/lib/imagePresets";
-import { ChangeCoverDialog } from "@/components/ui/change-cover-dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -345,7 +342,6 @@ export function SubjectForm({
   onUpdateSubject,
 }: SubjectFormProps) {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [showCoverDialog, setShowCoverDialog] = useState(false);
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [academicYear, setAcademicYear] = useState(CURRENT_ACADEMIC_YEAR);
@@ -356,11 +352,9 @@ export function SubjectForm({
   const [category, setCategory] = useState<SubjectCategory>("Môn chuyên ngành");
   const [categoryColors, setCategoryColors] = useState<Record<SubjectCategory, string>>(DEFAULT_CATEGORY_COLORS);
 
-  // Link Course và Google Drive & Ảnh bìa
+  // Link Course và Google Drive
   const [courseUrl, setCourseUrl] = useState("");
   const [driveUrl, setDriveUrl] = useState("");
-  const [imageUrl, setImageUrl] = useState("");
-  const [previewError, setPreviewError] = useState(false);
   const [driveHelpNotice, setDriveHelpNotice] = useState<string | null>(null);
 
   // Lịch học
@@ -449,8 +443,6 @@ export function SubjectForm({
       setCategory(initialData.category || "Môn chuyên ngành");
       setCourseUrl(initialData.courseUrl || "");
       setDriveUrl(initialData.driveUrl || "");
-      setImageUrl(initialData.imageUrl || "");
-      setPreviewError(false);
       setStartDate(initialData.startDate || "");
       setTotalWeeks(initialData.totalWeeks ? String(initialData.totalWeeks) : "15");
       const loadedSlots = getEffectiveWeeklySlots(initialData).map((slot, idx) => {
@@ -501,8 +493,6 @@ export function SubjectForm({
       setCategory("Môn chuyên ngành");
       setCourseUrl("");
       setDriveUrl("");
-      setImageUrl("");
-      setPreviewError(false);
       setStartDate("");
       setTotalWeeks("15");
       setWeeklySlots([
@@ -842,7 +832,6 @@ export function SubjectForm({
       color: activeColor,
       courseUrl: courseUrl.trim() || undefined,
       driveUrl: driveUrl.trim() || undefined,
-      imageUrl: imageUrl.trim() || undefined,
       startDate: startDate || undefined,
       totalWeeks: weeksNum > 0 ? weeksNum : undefined,
       endDate: computedEndDate,
@@ -1206,40 +1195,6 @@ export function SubjectForm({
               </span>
             </div>
 
-            {/* KHỐI 4: QUẢN LÝ ẢNH BÌA */}
-            <div className="border-t border-border/50 pt-3 space-y-2">
-              <div className="flex items-center justify-between">
-                <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80 flex items-center gap-1.5">
-                  <ImageIcon className="h-3.5 w-3.5 text-[#7D39EB]" />
-                  <span>Ảnh bìa môn học</span>
-                </Label>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowCoverDialog(true)}
-                  className="h-7 px-2.5 rounded-md text-xs font-semibold gap-1.5 text-[#7D39EB] border-[#7D39EB]/40 hover:bg-[#7D39EB]/10 transition-all shadow-2xs"
-                >
-                  <ImageIcon className="h-3.5 w-3.5" />
-                  <span>Đổi ảnh bìa</span>
-                </Button>
-              </div>
-
-              {/* Khung xem trước ảnh bìa */}
-              <div className="relative w-full h-24 rounded-lg overflow-hidden border border-border/70 bg-muted/40">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={imageUrl || getSubjectCoverImage(initialData || undefined)}
-                  alt={name}
-                  className="w-full h-full object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent pointer-events-none" />
-                <div className="absolute bottom-2 left-2.5 text-[11px] text-white/90 font-medium truncate max-w-[90%]">
-                  {imageUrl ? imageUrl : "Ảnh mặc định theo danh mục môn học"}
-                </div>
-              </div>
-            </div>
-
             {/* FOOTER: Nút Xoá môn học bên trái, Nút Đóng bên phải */}
             <DialogFooter className="pt-3 border-t border-border/50 flex flex-row items-center justify-between sm:justify-between w-full">
               {initialData?.id && onDelete ? (
@@ -1490,53 +1445,7 @@ export function SubjectForm({
               </div>
             )}
 
-            {/* HÀNG 4: Ảnh bìa môn học (Permanent Link) - ĐỒNG CẤP, KHÔNG Ô BAO QUANH */}
-            <div className="space-y-1.5">
-              <Label htmlFor="subjectImageUrl" className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                <ImageIcon className="h-3.5 w-3.5 text-[#7D39EB]" />
-                <span>Ảnh bìa môn học (Permanent Link)</span>
-              </Label>
-
-              <div className="space-y-2">
-                <div className="relative">
-                  <Input
-                    id="subjectImageUrl"
-                    type="url"
-                    placeholder="https://images.unsplash.com/... (link ảnh vĩnh viễn)"
-                    value={imageUrl}
-                    onChange={(e) => {
-                      setImageUrl(e.target.value);
-                      setPreviewError(false);
-                    }}
-                    className="rounded-md font-mono text-xs pr-8"
-                  />
-                  {imageUrl && (
-                    <button
-                      type="button"
-                      onClick={() => setImageUrl("")}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground text-xs"
-                    >
-                      ✕
-                    </button>
-                  )}
-                </div>
-
-                {/* Xem trước ảnh */}
-                {imageUrl && !previewError && (
-                  <div className="relative w-full h-24 rounded-lg overflow-hidden border border-border/70">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={imageUrl}
-                      alt="Preview cover"
-                      className="w-full h-full object-cover"
-                      onError={() => setPreviewError(true)}
-                    />
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* HÀNG 5: Ngày bắt đầu, Số tuần học - ĐỒNG CẤP */}
+            {/* HÀNG 4: Ngày bắt đầu, Số tuần học - ĐỒNG CẤP */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {/* Ngày bắt đầu (Smart Date Picker) */}
               <div className="space-y-1.5">
@@ -2212,21 +2121,6 @@ export function SubjectForm({
         )}
       </DialogContent>
     </Dialog>
-
-    {/* Modal thay đổi link ảnh bìa vĩnh viễn */}
-    <ChangeCoverDialog
-      open={showCoverDialog}
-      onOpenChange={setShowCoverDialog}
-      currentUrl={imageUrl || ""}
-      title="Đổi ảnh bìa môn học"
-      subtitle={`Dán link ảnh vĩnh viễn cho môn "${name}" (${code}) để giao diện sinh động và ngăn nắp.`}
-      onSave={(newUrl) => {
-        setImageUrl(newUrl);
-        if (initialData?.id && onUpdateSubject) {
-          onUpdateSubject(initialData.id, { imageUrl: newUrl });
-        }
-      }}
-    />
 
     {/* Alert Dialog xác nhận trước khi xoá an toàn */}
     <AlertDialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
