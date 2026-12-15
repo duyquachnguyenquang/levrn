@@ -24,6 +24,7 @@ import {
 import { DateTimePicker } from "./DateTimePicker";
 import { CURRENT_SEMESTER } from "@/lib/semesterUtils";
 import { getSupabaseAuthHeaders, prepareGoogleOAuthCookie } from "@/lib/authHeaders";
+import { generateSubjectSessions } from "@/lib/scheduleUtils";
 import {
   FileText,
   Layers,
@@ -108,6 +109,29 @@ export function TaskFormDialog({
     () => subjects.find((s) => s.id === subjectId) || null,
     [subjects, subjectId]
   );
+
+  // Danh sách các ngày có ca học thực tế của môn học đang chọn (để làm nổi bật trên lịch chọn Deadline)
+  const subjectClassDates = useMemo(() => {
+    const map: Record<string, string> = {};
+    if (!selectedSubject) return map;
+
+    const sessions = generateSubjectSessions(selectedSubject);
+    sessions.forEach((s) => {
+      const timeRange =
+        s.startTime && s.endTime ? `${s.startTime} - ${s.endTime}` : s.startTime || "";
+      const roomPart = s.room ? `P.${s.room}` : "";
+      const label = [
+        `[${selectedSubject.code}]`,
+        timeRange,
+        roomPart,
+      ]
+        .filter(Boolean)
+        .join(" • ");
+
+      map[s.dateStr] = map[s.dateStr] ? `${map[s.dateStr]} | ${label}` : label;
+    });
+    return map;
+  }, [selectedSubject]);
 
   // Danh sách các học kỳ duy nhất lấy từ danh sách Môn học của tôi
   const availableSemesters = useMemo(() => {
@@ -597,6 +621,7 @@ export function TaskFormDialog({
                 value={deadline}
                 onChange={setDeadline}
                 placeholder="Chọn ngày & giờ..."
+                highlightedDates={subjectClassDates}
                 className="h-10 text-xs sm:text-sm rounded-lg"
               />
             </div>

@@ -5,21 +5,20 @@ import {
   CalendarClock,
   Plus,
   RefreshCw,
-  Calendar,
+  AlertTriangle,
   Layers,
   CheckCircle2,
-  TrendingUp,
   AlertCircle,
   ExternalLink,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { LedTicker } from "@/components/ui/led-ticker";
+import { cn } from "@/lib/utils";
 
 interface PlanHeaderProps {
   stats: {
-    todayCount: number;
-    todayCompletedCount: number;
+    overdueCount: number;
     weekCount: number;
     weekCompletedCount: number;
     totalCompleted: number;
@@ -121,25 +120,49 @@ export function PlanHeader({
 
       {/* 2. 4 Box chỉ số tối giản: Hạn chế tối đa chữ, tập trung vào số liệu & biểu đồ */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-3.5">
-        {/* Box 1: Số nhiệm vụ trong ngày */}
-        <Card className="rounded-lg border border-border/80 bg-card p-3 sm:p-4 shadow-xs flex items-center justify-between transition-all hover:border-border/90">
+        {/* Box 1: Số nhiệm vụ Quá hạn */}
+        <Card
+          className={cn(
+            "rounded-lg border bg-card p-3 sm:p-4 shadow-xs flex items-center justify-between transition-all",
+            stats.overdueCount > 0
+              ? "border-destructive/50 bg-destructive/[0.04] hover:border-destructive/70"
+              : "border-border/80 hover:border-border/90"
+          )}
+        >
           <div className="flex-1 min-w-0 pr-2 sm:pr-3">
-            <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block truncate">
-              Trong ngày
+            <span
+              className={cn(
+                "text-[11px] font-bold uppercase tracking-wider block truncate",
+                stats.overdueCount > 0 ? "text-destructive" : "text-muted-foreground"
+              )}
+            >
+              Quá hạn
             </span>
             <LedTicker className="mt-1">
               <div className="flex items-baseline gap-1.5">
-                <span className="text-xl sm:text-3xl font-black text-foreground">
-                  {stats.todayCount}
+                <span
+                  className={cn(
+                    "text-xl sm:text-3xl font-black",
+                    stats.overdueCount > 0 ? "text-destructive" : "text-foreground"
+                  )}
+                >
+                  {stats.overdueCount}
                 </span>
                 <span className="text-[11px] font-semibold text-muted-foreground">
-                  ({stats.todayCompletedCount} xong)
+                  nhiệm vụ
                 </span>
               </div>
             </LedTicker>
           </div>
-          <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg bg-blue-500/15 text-blue-500 flex items-center justify-center shrink-0">
-            <Calendar className="h-4 w-4" />
+          <div
+            className={cn(
+              "h-8 w-8 sm:h-9 sm:w-9 rounded-lg flex items-center justify-center shrink-0",
+              stats.overdueCount > 0
+                ? "bg-destructive/15 text-destructive"
+                : "bg-muted text-muted-foreground"
+            )}
+          >
+            <AlertTriangle className="h-4 w-4" />
           </div>
         </Card>
 

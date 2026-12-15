@@ -22,6 +22,15 @@ interface DateTimePickerProps {
   onChange: (val?: string) => void;
   placeholder?: string;
   className?: string;
+  /** Map ngày có ca học (YYYY-MM-DD -> mô tả tooltip ca học) để làm nổi bật trên lịch */
+  highlightedDates?: Record<string, string>;
+}
+
+function toLocalDateKey(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
 }
 
 export function DateTimePicker({
@@ -29,6 +38,7 @@ export function DateTimePicker({
   onChange,
   placeholder = "Chọn ngày giờ hạn chót...",
   className,
+  highlightedDates,
 }: DateTimePickerProps) {
   const [open, setOpen] = useState(false);
 
@@ -180,7 +190,7 @@ export function DateTimePicker({
 
       <PopoverContent
         align="start"
-        className="w-72 p-3.5 rounded-xl border border-border/80 shadow-2xl bg-card text-foreground space-y-3 z-50 animate-in fade-in-50 zoom-in-95"
+        className="w-72 p-3.5 rounded-lg border border-border/80 shadow-2xl bg-card text-foreground space-y-3 z-50 animate-in fade-in-50 zoom-in-95"
       >
         {/* Tháng & Năm */}
         <div className="flex items-center justify-between pb-2 border-b border-border/60">
@@ -224,24 +234,63 @@ export function DateTimePicker({
             const isToday =
               new Date().toDateString() === item.date.toDateString();
 
+            const dateKey = toLocalDateKey(item.date);
+            const classTooltip = highlightedDates?.[dateKey];
+            const hasClassSession = Boolean(classTooltip);
+
             return (
               <button
                 key={idx}
                 type="button"
                 onClick={() => handleSelectDay(item.date)}
+                title={classTooltip || undefined}
                 className={cn(
-                  "h-7 w-7 rounded-md font-bold text-xs flex items-center justify-center transition-all cursor-pointer mx-auto",
-                  !item.isCurrentMonth && "text-muted-foreground/40",
-                  item.isCurrentMonth && !isSelected && "hover:bg-muted text-foreground",
-                  isToday && !isSelected && "border border-[#7D39EB]/50 font-black",
-                  isSelected && "bg-[#C6FF33] text-black font-black shadow-xs scale-105"
+                  "relative h-8 w-8 rounded-md font-bold text-xs flex items-center justify-center transition-all cursor-pointer mx-auto",
+                  !item.isCurrentMonth && !hasClassSession && "text-muted-foreground/40",
+                  !item.isCurrentMonth &&
+                    hasClassSession &&
+                    !isSelected &&
+                    "bg-[#7D39EB]/10 text-muted-foreground/80 border border-[#7D39EB]/35 hover:bg-[#7D39EB]/25",
+                  item.isCurrentMonth &&
+                    !isSelected &&
+                    !hasClassSession &&
+                    "hover:bg-muted text-foreground",
+                  item.isCurrentMonth &&
+                    !isSelected &&
+                    hasClassSession &&
+                    "bg-[#7D39EB]/20 text-foreground border border-[#7D39EB]/60 font-black hover:bg-[#7D39EB]/35 shadow-2xs",
+                  isToday &&
+                    !isSelected &&
+                    "ring-1 ring-[#C6FF33] border-[#C6FF33] text-[#C6FF33] font-black",
+                  isSelected &&
+                    "bg-[#7D39EB] text-white font-black shadow-xs scale-105 border border-[#7D39EB]"
                 )}
               >
-                {item.date.getDate()}
+                <span>{item.date.getDate()}</span>
+                {hasClassSession && (
+                  <span
+                    className={cn(
+                      "absolute bottom-0.5 left-1/2 -translate-x-1/2 h-1 w-3 rounded-xs",
+                      isSelected ? "bg-[#C6FF33]" : "bg-[#C6FF33]"
+                    )}
+                  />
+                )}
               </button>
             );
           })}
         </div>
+
+        {/* Chú thích ngày có ca học */}
+        {highlightedDates && Object.keys(highlightedDates).length > 0 && (
+          <div className="flex items-center justify-between text-[10px] text-muted-foreground px-0.5">
+            <span className="inline-flex items-center gap-1.5 font-semibold">
+              <span className="inline-flex items-end justify-center h-3.5 w-3.5 rounded-[3px] bg-[#7D39EB]/25 border border-[#7D39EB]/60 pb-[2px]">
+                <span className="h-[2px] w-2 rounded-xs bg-[#C6FF33]" />
+              </span>
+              <span>Ngày có ca học của môn</span>
+            </span>
+          </div>
+        )}
 
         {/* Bộ chọn Giờ : Phút hoặc Cả ngày */}
         <div className="pt-2 border-t border-border/60 space-y-2">

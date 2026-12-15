@@ -100,9 +100,27 @@ export default function PlansPage() {
     };
   }, []);
 
-  // Lọc nhiệm vụ
+  // Helper lấy mốc thời gian sắp xếp của nhiệm vụ (ưu tiên deadline, fallback date)
+  const getTaskSortTimestamp = (task: StudyTask): number => {
+    if (task.deadline) {
+      const trimmed = task.deadline.trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+        const [y, m, d] = trimmed.split("-").map(Number);
+        return new Date(y, m - 1, d, 23, 59, 59, 999).getTime();
+      }
+      const ts = new Date(trimmed).getTime();
+      if (!isNaN(ts)) return ts;
+    }
+    if (task.date && /^\d{4}-\d{2}-\d{2}$/.test(task.date)) {
+      const [y, m, d] = task.date.split("-").map(Number);
+      return new Date(y, m - 1, d, 23, 59, 59, 999).getTime();
+    }
+    return Number.MAX_SAFE_INTEGER;
+  };
+
+  // Lọc và sắp xếp nhiệm vụ từ ngày gần nhất đến ngày xa nhất
   const filteredTasks = useMemo(() => {
-    return tasks.filter((task) => {
+    const filtered = tasks.filter((task) => {
       // 1. Tìm kiếm theo từ khoá
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
@@ -141,6 +159,15 @@ export default function PlansPage() {
       }
 
       return true;
+    });
+
+    // Sắp xếp từ ngày gần nhất đến ngày xa nhất (task quá hạn / gần hạn nhất nằm đầu)
+    return [...filtered].sort((a, b) => {
+      const tsA = getTaskSortTimestamp(a);
+      const tsB = getTaskSortTimestamp(b);
+      if (tsA !== tsB) return tsA - tsB;
+      if (a.status !== b.status) return a.status === "completed" ? 1 : -1;
+      return a.title.localeCompare(b.title, "vi");
     });
   }, [
     tasks,

@@ -11,6 +11,7 @@ import {
   FolderArchive,
   ExternalLink,
   ArrowRight,
+  AlertTriangle,
 } from "lucide-react";
 import {
   StudyTask,
@@ -70,6 +71,28 @@ function parseDeadlineDateTime(deadline?: string): { dateText: string; timeText:
   };
 }
 
+/**
+ * Kiểm tra nhiệm vụ có đang quá hạn hay không (chưa hoàn thành & đã qua deadline/date)
+ */
+function checkTaskOverdue(task: StudyTask, nowTs: number, todayStr: string): boolean {
+  if (task.status === "completed") return false;
+  if (task.deadline) {
+    const trimmed = task.deadline.trim();
+    let ts: number;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+      const [y, m, d] = trimmed.split("-").map(Number);
+      ts = new Date(y, m - 1, d, 23, 59, 59, 999).getTime();
+    } else {
+      ts = new Date(trimmed).getTime();
+    }
+    return !isNaN(ts) && ts < nowTs;
+  }
+  if (task.date && /^\d{4}-\d{2}-\d{2}$/.test(task.date)) {
+    return task.date < todayStr;
+  }
+  return false;
+}
+
 export function TaskListView({
   tasks,
   subjects,
@@ -82,6 +105,13 @@ export function TaskListView({
     subjects.forEach((s) => map.set(s.id, s));
     return map;
   }, [subjects]);
+
+  const nowTs = Date.now();
+  const todayDate = new Date(nowTs);
+  const todayStr = `${todayDate.getFullYear()}-${String(todayDate.getMonth() + 1).padStart(
+    2,
+    "0"
+  )}-${String(todayDate.getDate()).padStart(2, "0")}`;
 
   if (tasks.length === 0) {
     return (
@@ -107,6 +137,7 @@ export function TaskListView({
           const normalizedCls = normalizeStudyClassification(task.classification);
           const clsMeta = STUDY_CLASSIFICATIONS[normalizedCls];
           const isDone = task.status === "completed";
+          const isOverdue = checkTaskOverdue(task, nowTs, todayStr);
           const { dateText, timeText } = parseDeadlineDateTime(task.deadline);
           const showDuration =
             normalizedCls !== "theory" &&
@@ -118,7 +149,10 @@ export function TaskListView({
               key={task.id}
               onClick={() => onEditTask(task)}
               className={cn(
-                "w-full rounded-lg border border-border/80 bg-card p-3 flex items-center justify-between gap-2.5 shadow-2xs hover:border-[#7D39EB]/40 transition-all cursor-pointer",
+                "w-full rounded-lg border p-3 flex items-center justify-between gap-2.5 shadow-2xs transition-all cursor-pointer",
+                isOverdue
+                  ? "border-destructive/60 bg-destructive/[0.07] hover:border-destructive"
+                  : "border-border/80 bg-card hover:border-[#7D39EB]/40",
                 isDone && "opacity-70"
               )}
             >
@@ -165,6 +199,12 @@ export function TaskListView({
                     >
                       {clsMeta.shortLabel}
                     </span>
+                    {isOverdue && (
+                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-black bg-destructive/15 text-destructive border border-destructive/40 shrink-0">
+                        <AlertTriangle className="h-2.5 w-2.5" />
+                        Quá hạn
+                      </span>
+                    )}
                   </div>
 
                   <div className="min-w-0">
@@ -271,6 +311,7 @@ export function TaskListView({
                 const normalizedCls = normalizeStudyClassification(task.classification);
                 const clsMeta = STUDY_CLASSIFICATIONS[normalizedCls];
                 const isDone = task.status === "completed";
+                const isOverdue = checkTaskOverdue(task, nowTs, todayStr);
                 const { dateText, timeText } = parseDeadlineDateTime(task.deadline);
                 const showDuration =
                   normalizedCls !== "theory" &&
@@ -282,7 +323,10 @@ export function TaskListView({
                   <tr
                     key={task.id}
                     className={cn(
-                      "group hover:bg-muted/30 transition-colors",
+                      "group transition-colors",
+                      isOverdue
+                        ? "bg-destructive/[0.07] hover:bg-destructive/[0.12] border-l-2 border-l-destructive"
+                        : "hover:bg-muted/30",
                       isDone && "opacity-70"
                     )}
                   >
@@ -340,29 +384,52 @@ export function TaskListView({
 
                     {/* Tiêu đề Nhiệm vụ */}
                     <td className="py-3 px-3 min-w-0">
-                      <button
-                        type="button"
-                        onClick={() => onEditTask(task)}
-                        className="font-bold text-sm text-foreground hover:text-[#7D39EB] transition-colors text-left group-hover:text-[#7D39EB] w-full block min-w-0 cursor-pointer"
-                        title={task.title}
-                      >
-                        <MarqueeText
-                          text={task.title}
+                      <div className="flex items-center gap-2 min-w-0">
+                        <button
+                          type="button"
+                          onClick={() => onEditTask(task)}
                           className={cn(
-                            "font-bold text-sm",
-                            isDone && "line-through text-muted-foreground"
+                            "font-bold text-sm transition-colors text-left flex-1 min-w-0 cursor-pointer",
+                            isOverdue
+                              ? "text-destructive hover:text-destructive/80"
+                              : "text-foreground hover:text-[#7D39EB] group-hover:text-[#7D39EB]"
                           )}
-                        />
-                      </button>
+                          title={task.title}
+                        >
+                          <MarqueeText
+                            text={task.title}
+                            className={cn(
+                              "font-bold text-sm",
+                              isDone && "line-through text-muted-foreground"
+                            )}
+                          />
+                        </button>
+                        {isOverdue && (
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-black bg-destructive/15 text-destructive border border-destructive/40 shrink-0">
+                            <AlertTriangle className="h-3 w-3" />
+                            Quá hạn
+                          </span>
+                        )}
+                      </div>
                     </td>
 
                     {/* Ngày (dd/mm/yyyy) */}
-                    <td className="py-3 px-2 whitespace-nowrap text-center font-mono font-semibold text-foreground">
+                    <td
+                      className={cn(
+                        "py-3 px-2 whitespace-nowrap text-center font-mono font-semibold",
+                        isOverdue ? "text-destructive font-bold" : "text-foreground"
+                      )}
+                    >
                       {dateText || ""}
                     </td>
 
                     {/* Giờ (hh:mm, cả ngày thì để trống) */}
-                    <td className="py-3 px-2 whitespace-nowrap text-center font-mono font-semibold text-muted-foreground">
+                    <td
+                      className={cn(
+                        "py-3 px-2 whitespace-nowrap text-center font-mono font-semibold",
+                        isOverdue ? "text-destructive font-bold" : "text-muted-foreground"
+                      )}
+                    >
                       {timeText || ""}
                     </td>
 

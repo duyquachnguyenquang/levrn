@@ -475,10 +475,26 @@ export function useStudyPlans() {
     const weekStart = format(monday);
     const weekEnd = format(sunday);
 
-    // 1. Nhiệm vụ trong ngày
-    const todayTasks = tasks.filter((t) => t.date === todayStr);
-    const todayCount = todayTasks.length;
-    const todayCompletedCount = todayTasks.filter((t) => t.status === "completed").length;
+    // 1. Nhiệm vụ quá hạn (chưa hoàn thành và đã qua hạn chót)
+    const nowTs = Date.now();
+    const overdueCount = tasks.filter((t) => {
+      if (t.status === "completed") return false;
+      if (t.deadline) {
+        const trimmed = t.deadline.trim();
+        let ts: number;
+        if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+          const [y, m, d] = trimmed.split("-").map(Number);
+          ts = new Date(y, m - 1, d, 23, 59, 59, 999).getTime();
+        } else {
+          ts = new Date(trimmed).getTime();
+        }
+        return !isNaN(ts) && ts < nowTs;
+      }
+      if (t.date && /^\d{4}-\d{2}-\d{2}$/.test(t.date)) {
+        return t.date < todayStr;
+      }
+      return false;
+    }).length;
 
     // 2. Nhiệm vụ trong tuần
     const weekTasks = tasks.filter((t) => t.date >= weekStart && t.date <= weekEnd);
@@ -494,8 +510,7 @@ export function useStudyPlans() {
       weekCount > 0 ? Math.round((weekCompletedCount / weekCount) * 100) : 0;
 
     return {
-      todayCount,
-      todayCompletedCount,
+      overdueCount,
       weekCount,
       weekCompletedCount,
       totalCompleted,
