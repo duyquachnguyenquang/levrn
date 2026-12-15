@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useRef, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -20,12 +20,10 @@ import {
   CheckSquare,
   Plus,
   Trash2,
-  Crown,
   Clock,
   Folder,
   Flag,
   UserPlus,
-  Phone,
   Award,
   ExternalLink,
   Pencil,
@@ -44,11 +42,29 @@ interface GroupDetailDialogProps {
   group: GroupProject | null;
   onEdit?: (group: GroupProject) => void;
   onAddMember: (groupId: string, memberData: Omit<GroupMember, "id">) => void;
+  onAddMembers?: (groupId: string, membersData: Omit<GroupMember, "id">[]) => void;
+  onUpdateMemberRole?: (groupId: string, memberId: string, role: GroupMemberRole) => void;
   onRemoveMember: (groupId: string, memberId: string) => void;
   onAddTask: (groupId: string, taskData: any) => void;
   onUpdateTaskStatus: (groupId: string, taskId: string, status: GroupTaskStatus) => void;
   onDeleteTask: (groupId: string, taskId: string) => void;
   onUpdateGradeScore?: (groupId: string, score: number | null) => void;
+}
+
+interface MemberDraft {
+  id: string;
+  name: string;
+  studentId: string;
+  role: GroupMemberRole;
+}
+
+function createEmptyMemberDraft(): MemberDraft {
+  return {
+    id: `draft-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    name: "",
+    studentId: "",
+    role: "member",
+  };
 }
 
 export function GroupDetailDialog({
@@ -57,6 +73,8 @@ export function GroupDetailDialog({
   group,
   onEdit,
   onAddMember,
+  onAddMembers,
+  onUpdateMemberRole,
   onRemoveMember,
   onAddTask,
   onUpdateTaskStatus,
@@ -72,13 +90,21 @@ export function GroupDetailDialog({
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
   const [dragOverCol, setDragOverCol] = useState<GroupTaskStatus | null>(null);
 
-  // Form thêm thành viên mới
-  const [newMemberName, setNewMemberName] = useState("");
-  const [newMemberStudentId, setNewMemberStudentId] = useState("");
-  const [newMemberRole, setNewMemberRole] = useState<GroupMemberRole>("member");
-  const [newMemberEmail, setNewMemberEmail] = useState("");
-  const [newMemberPhone, setNewMemberPhone] = useState("");
+  // Form thêm nhiều thành viên cùng lúc
+  const [memberDrafts, setMemberDrafts] = useState<MemberDraft[]>(() => [createEmptyMemberDraft()]);
   const [showAddMemberForm, setShowAddMemberForm] = useState(false);
+  const nameInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  const pendingFocusDraftIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!pendingFocusDraftIdRef.current) return;
+    const targetId = pendingFocusDraftIdRef.current;
+    const el = nameInputRefs.current[targetId];
+    if (el) {
+      el.focus();
+      pendingFocusDraftIdRef.current = null;
+    }
+  }, [memberDrafts, showAddMemberForm]);
 
   const tasksToShow = useMemo(() => {
     if (!group) return [];
@@ -87,30 +113,85 @@ export function GroupDetailDialog({
 
   if (!group) return null;
 
-  const handleCreateMember = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newMemberName.trim()) return;
+  const handleToggleAddMemberForm = () => {
+    setShowAddMemberForm((prev) => {
+      const next = !prev;
+      if (next) {
+        const freshDraft = createEmptyMemberDraft();
+        setMemberDrafts([freshDraft]);
+        pendingFocusDraftIdRef.current = freshDraft.id;
+      }
+      return next;
+    });
+  };
 
-    onAddMember(group.id, {
-      name: newMemberName.trim(),
-      studentId: newMemberStudentId.trim() || undefined,
-      phone: newMemberPhone.trim() || undefined,
-      role: newMemberRole,
-      email: newMemberEmail.trim() || undefined,
+  const handleAppendDraftRow = (afterIndex?: number) => {
+    const newDraft = createEmptyMemberDraft();
+    pendingFocusDraftIdRef.current = newDraft.id;
+    setMemberDrafts((prev) => {
+      if (afterIndex === undefined || afterIndex < 0 || afterIndex >= prev.length) {
+        return [...prev, newDraft];
+      }
+      const next = [...prev];
+      next.splice(afterIndex + 1, 0, newDraft);
+      return next;
+    });
+  };
+
+  const handleUpdateDraft = (
+    draftId: string,
+    field: "name" | "studentId" | "role",
+    value: string
+  ) => {
+    setMemberDrafts((prev) =>
+      prev.map((d) => (d.id === draftId ? { ...d, [field]: value } : d))
+    );
+  };
+
+  const handleRemoveDraftRow = (draftId: string) => {
+    setMemberDrafts((prev) => {
+      if (prev.length <= 1) return prev;
+      return prev.filter((d) => d.id !== draftId);
+    });
+  };
+
+  const handleDraftKeyDown = (
+    e: React.KeyboardEvent<HTMLInputElement>,
+    index: number
+  ) => {
+    if (e.key === "Enter" && e.shiftKey) {
+      e.preventDefault();
+      handleAppendDraftRow(index);
+    }
+  };
+
+  const hasValidMemberDraft = memberDrafts.some((d) => d.name.trim().length > 0);
+
+  const handleCreateMembers = (e: React.FormEvent) => {
+    e.preventDefault();
+    const validDrafts = memberDrafts.filter((d) => d.name.trim().length > 0);
+    if (validDrafts.length === 0) return;
+
+    const payloads: Omit<GroupMember, "id">[] = validDrafts.map((d) => ({
+      name: d.name.trim(),
+      studentId: d.studentId.trim() || undefined,
+      role: d.role,
       contributionScore: 100,
       avatarColor:
-        newMemberRole === "leader"
+        d.role === "leader"
           ? "#7D39EB"
-          : newMemberRole === "secretary"
+          : d.role === "secretary"
           ? "#EC4899"
           : "#3B82F6",
-    });
+    }));
 
-    setNewMemberName("");
-    setNewMemberStudentId("");
-    setNewMemberPhone("");
-    setNewMemberRole("member");
-    setNewMemberEmail("");
+    if (onAddMembers) {
+      onAddMembers(group.id, payloads);
+    } else {
+      payloads.forEach((p) => onAddMember(group.id, p));
+    }
+
+    setMemberDrafts([createEmptyMemberDraft()]);
     setShowAddMemberForm(false);
   };
 
@@ -198,10 +279,10 @@ export function GroupDetailDialog({
             </div>
           </div>
 
-          {/* Phần nội dung cuộn */}
-          <div className="px-4 py-3 sm:px-5 sm:py-3.5 overflow-y-auto flex-1 space-y-3">
+          {/* Phần nội dung: Ghim cố định từ Header bảng trở lên, chỉ cuộn phần dữ liệu */}
+          <div className="px-4 py-3 sm:px-5 sm:py-3.5 flex-1 min-h-0 flex flex-col gap-3 overflow-hidden">
             {/* Tab switcher: Nhiệm vụ & Thành viên dạng icon-only tinh gọn */}
-            <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-2">
+            <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-2 shrink-0">
               <div className="flex items-center gap-1.5">
                 {/* Nút icon Nhiệm vụ */}
                 <button
@@ -261,7 +342,7 @@ export function GroupDetailDialog({
               {activeTab === "members" && (
                 <button
                   type="button"
-                  onClick={() => setShowAddMemberForm(!showAddMemberForm)}
+                  onClick={handleToggleAddMemberForm}
                   className="h-8 w-8 rounded-md bg-[#7D39EB] text-white hover:bg-[#6D28D9] flex items-center justify-center shadow-xs transition-all"
                   title={showAddMemberForm ? "Đóng form" : "Thêm thành viên mới"}
                   aria-label={showAddMemberForm ? "Đóng form" : "Thêm thành viên mới"}
@@ -273,7 +354,7 @@ export function GroupDetailDialog({
 
             {/* TAB 1: DANH SÁCH NHIỆM VỤ THEO KANBAN */}
             {activeTab === "tasks" && (
-              <div className="space-y-3">
+              <div className="flex-1 min-h-0 overflow-y-auto space-y-3 pr-0.5">
                 {/* Thanh tiến độ dự án ngang dài, chỉ hiện số lượng hoàn thành trên tổng số ở trên bên phải */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
@@ -423,155 +504,197 @@ export function GroupDetailDialog({
               </div>
             )}
 
-            {/* TAB 2: DANH SÁCH THÀNH VIÊN */}
+            {/* TAB 2: DANH SÁCH THÀNH VIÊN (Ghim cố định từ Header bảng trở lên) */}
             {activeTab === "members" && (
-              <div className="space-y-3">
-                {/* Form thêm thành viên mới nếu đang bật */}
+              <div className="flex-1 min-h-0 flex flex-col gap-3 overflow-hidden">
+                {/* Form thêm nhiều thành viên mới nếu đang bật */}
                 {showAddMemberForm && (
                   <form
-                    onSubmit={handleCreateMember}
-                    className="p-3.5 rounded-lg bg-muted/40 border border-[#7D39EB]/30 space-y-3 animate-in fade-in-50 duration-150"
+                    onSubmit={handleCreateMembers}
+                    className="shrink-0 p-3 rounded-lg bg-muted/40 border border-[#7D39EB]/30 space-y-2.5 animate-in fade-in-50 duration-150"
                   >
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2.5">
-                      <Input
-                        placeholder="Họ và tên *"
-                        value={newMemberName}
-                        onChange={(e) => setNewMemberName(e.target.value)}
-                        required
-                        className="h-8 text-xs rounded-md bg-card"
-                      />
-                      <Input
-                        placeholder="Mã số SV (MSSV)"
-                        value={newMemberStudentId}
-                        onChange={(e) => setNewMemberStudentId(e.target.value)}
-                        className="h-8 text-xs rounded-md bg-card"
-                      />
-                      <Input
-                        placeholder="Số điện thoại"
-                        value={newMemberPhone}
-                        onChange={(e) => setNewMemberPhone(e.target.value)}
-                        className="h-8 text-xs rounded-md bg-card"
-                      />
-                      <select
-                        value={newMemberRole}
-                        onChange={(e) => setNewMemberRole(e.target.value as GroupMemberRole)}
-                        className="h-8 text-xs px-2 rounded-md bg-card border border-border/80 text-foreground"
-                      >
-                        <option value="member">Thành viên</option>
-                        <option value="leader">Trưởng nhóm</option>
-                        <option value="secretary">Thư ký</option>
-                      </select>
-                      <Input
-                        placeholder="Email liên hệ"
-                        value={newMemberEmail}
-                        onChange={(e) => setNewMemberEmail(e.target.value)}
-                        className="h-8 text-xs rounded-md bg-card"
-                      />
+                    <div className="space-y-2 max-h-[168px] overflow-y-auto pr-0.5">
+                      {memberDrafts.map((draft, index) => (
+                        <div
+                          key={draft.id}
+                          className="flex items-center gap-2"
+                        >
+                          <Input
+                            ref={(el) => {
+                              nameInputRefs.current[draft.id] = el;
+                            }}
+                            placeholder="Họ và tên *"
+                            value={draft.name}
+                            onChange={(e) =>
+                              handleUpdateDraft(draft.id, "name", e.target.value)
+                            }
+                            onKeyDown={(e) => handleDraftKeyDown(e, index)}
+                            className="h-8 text-xs rounded-md bg-card flex-1 min-w-0"
+                          />
+                          <Input
+                            placeholder="Mã số SV (MSSV)"
+                            value={draft.studentId}
+                            onChange={(e) =>
+                              handleUpdateDraft(draft.id, "studentId", e.target.value)
+                            }
+                            onKeyDown={(e) => handleDraftKeyDown(e, index)}
+                            className="h-8 text-xs rounded-md bg-card w-32 sm:w-40 shrink-0"
+                          />
+                          <select
+                            value={draft.role}
+                            onChange={(e) =>
+                              handleUpdateDraft(
+                                draft.id,
+                                "role",
+                                e.target.value as GroupMemberRole
+                              )
+                            }
+                            className="h-8 text-xs px-2 rounded-md bg-card border border-border/80 text-foreground shrink-0"
+                            title="Vai trò"
+                            aria-label="Vai trò"
+                          >
+                            <option value="member">Thành viên</option>
+                            <option value="leader">Trưởng nhóm</option>
+                            <option value="secretary">Thư ký</option>
+                          </select>
+                          {memberDrafts.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveDraftRow(draft.id)}
+                              className="h-8 w-8 rounded-md border border-border/70 bg-card hover:bg-destructive/10 text-muted-foreground hover:text-destructive flex items-center justify-center shrink-0 transition-colors"
+                              title="Xoá dòng này"
+                              aria-label="Xoá dòng này"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      ))}
                     </div>
-                    <div className="flex justify-end gap-2">
-                      <Button
+
+                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-border/50">
+                      <button
                         type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setShowAddMemberForm(false)}
-                        className="h-7 text-xs"
+                        onClick={() => handleAppendDraftRow()}
+                        className="h-8 w-8 rounded-md border border-[#7D39EB]/40 bg-[#7D39EB]/10 hover:bg-[#7D39EB] text-[#7D39EB] hover:text-white flex items-center justify-center transition-colors shrink-0"
+                        title="Thêm thành viên (Shift + Enter)"
+                        aria-label="Thêm thành viên"
                       >
-                        Hủy
-                      </Button>
-                      <Button
-                        type="submit"
-                        size="sm"
-                        disabled={!newMemberName.trim()}
-                        className="h-7 text-xs bg-[#7D39EB] text-white font-bold"
-                      >
-                        Thêm ngay
-                      </Button>
+                        <Plus className="h-4 w-4" />
+                      </button>
+
+                      <div className="flex items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setShowAddMemberForm(false)}
+                          className="h-8 text-xs rounded-md"
+                        >
+                          Hủy
+                        </Button>
+                        <Button
+                          type="submit"
+                          size="sm"
+                          disabled={!hasValidMemberDraft}
+                          className="h-8 text-xs rounded-md bg-[#7D39EB] hover:bg-[#6D28D9] text-white font-bold"
+                        >
+                          Thêm ngay
+                        </Button>
+                      </div>
                     </div>
                   </form>
                 )}
 
-                {/* Bảng danh sách thành viên */}
-                <div className="border border-border/70 rounded-lg overflow-hidden bg-card">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-muted/50 border-b border-border/60 text-muted-foreground font-bold">
-                      <tr>
-                        <th className="py-2.5 px-3">Thành viên</th>
-                        <th className="py-2.5 px-3">MSSV</th>
-                        <th className="py-2.5 px-3">Vai trò</th>
-                        <th className="py-2.5 px-3">Liên hệ</th>
-                        <th className="py-2.5 px-3 text-right">Đóng góp</th>
-                        <th className="py-2.5 px-3 text-center">Xoá</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border/50">
-                      {group.members.map((member) => (
-                        <tr key={member.id} className="hover:bg-muted/30 transition-colors">
-                          <td className="py-2.5 px-3">
-                            <div className="flex items-center gap-2">
-                              <div
-                                className="h-7 w-7 rounded-full flex items-center justify-center font-bold text-white text-[11px] shrink-0"
-                                style={{ backgroundColor: member.avatarColor || "#7D39EB" }}
-                              >
-                                {member.name.charAt(0).toUpperCase()}
-                              </div>
-                              <span className="font-bold text-foreground">{member.name}</span>
-                            </div>
-                          </td>
-                          <td className="py-2.5 px-3 font-mono text-muted-foreground">
-                            {member.studentId || "—"}
-                          </td>
-                          <td className="py-2.5 px-3">
-                            {member.role === "leader" ? (
-                              <span className="inline-flex items-center gap-1 font-bold text-[10px] px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-500 border border-amber-500/30">
-                                <Crown className="h-3 w-3" /> Trưởng nhóm
-                              </span>
-                            ) : member.role === "secretary" ? (
-                              <span className="inline-flex items-center gap-1 font-bold text-[10px] px-2 py-0.5 rounded-md bg-pink-500/15 text-pink-500 border border-pink-500/30">
-                                Thư ký
-                              </span>
-                            ) : (
-                              <span className="text-muted-foreground">Thành viên</span>
-                            )}
-                          </td>
-                          <td className="py-2.5 px-3 text-muted-foreground truncate max-w-[180px]">
-                            {member.phone ? (
-                              <div className="flex flex-col">
-                                <span className="font-mono text-xs text-foreground flex items-center gap-1 font-semibold">
-                                  <Phone className="h-3 w-3 text-[#7D39EB]" /> {member.phone}
-                                </span>
-                                {member.email && (
-                                  <span className="text-[10px] text-muted-foreground truncate">
-                                    {member.email}
-                                  </span>
-                                )}
-                              </div>
-                            ) : member.email ? (
-                              member.email
-                            ) : (
-                              "—"
-                            )}
-                          </td>
-                          <td className="py-2.5 px-3 text-right">
-                            <span className="font-mono font-bold text-[#7D39EB]">
-                              {member.contributionScore ?? 100}%
-                            </span>
-                          </td>
-                          <td className="py-2.5 px-3 text-center">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => onRemoveMember(group.id, member.id)}
-                              className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                              title="Xoá thành viên khỏi nhóm"
-                              aria-label="Xoá thành viên khỏi nhóm"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
-                          </td>
+                {/* Bảng danh sách thành viên: Sticky Header + Cuộn nội bộ thân bảng */}
+                <div className="flex-1 min-h-0 border border-border/70 rounded-lg bg-card flex flex-col overflow-hidden">
+                  <div className="flex-1 min-h-0 overflow-y-auto">
+                    <table className="w-full table-fixed text-left text-xs">
+                      <thead className="sticky top-0 z-20 bg-muted/95 backdrop-blur-xs border-b border-border/60 text-muted-foreground font-bold">
+                        <tr>
+                          <th className="py-2.5 px-3 w-[42%]">Thành viên</th>
+                          <th className="py-2.5 px-3 w-[20%]">MSSV</th>
+                          <th className="py-2.5 px-3 w-[18%]">Vai trò</th>
+                          <th className="py-2.5 px-3 w-[11%] text-right">Đóng góp</th>
+                          <th className="py-2.5 px-3 w-[9%] text-center">Xoá</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody className="divide-y divide-border/50">
+                        {group.members.map((member) => (
+                          <tr key={member.id} className="hover:bg-muted/30 transition-colors">
+                            <td className="py-2.5 px-3">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <div
+                                  className="h-7 w-7 rounded-full flex items-center justify-center font-bold text-white text-[11px] shrink-0"
+                                  style={{ backgroundColor: member.avatarColor || "#7D39EB" }}
+                                >
+                                  {member.name.charAt(0).toUpperCase()}
+                                </div>
+                                <div className="min-w-0 flex-1 overflow-hidden">
+                                  <MarqueeText
+                                    text={member.name}
+                                    className="font-bold text-foreground"
+                                  />
+                                </div>
+                              </div>
+                            </td>
+                            <td className="py-2.5 px-3 font-mono text-muted-foreground">
+                              {member.studentId || "—"}
+                            </td>
+                            <td className="py-2.5 px-3">
+                              <select
+                                value={member.role}
+                                onChange={(e) =>
+                                  onUpdateMemberRole?.(
+                                    group.id,
+                                    member.id,
+                                    e.target.value as GroupMemberRole
+                                  )
+                                }
+                                title="Thay đổi vai trò"
+                                aria-label={`Thay đổi vai trò của ${member.name}`}
+                                className={cn(
+                                  "h-6 w-[104px] text-[11px] font-bold px-1.5 rounded-md border cursor-pointer transition-colors focus:outline-none focus:ring-1 focus:ring-[#7D39EB]",
+                                  member.role === "leader"
+                                    ? "bg-amber-500/15 text-amber-500 border-amber-500/30"
+                                    : member.role === "secretary"
+                                    ? "bg-pink-500/15 text-pink-500 border-pink-500/30"
+                                    : "bg-muted/50 text-muted-foreground border-border/60 hover:text-foreground"
+                                )}
+                              >
+                                <option value="leader" className="bg-card text-foreground">
+                                  Trưởng nhóm
+                                </option>
+                                <option value="secretary" className="bg-card text-foreground">
+                                  Thư ký
+                                </option>
+                                <option value="member" className="bg-card text-foreground">
+                                  Thành viên
+                                </option>
+                              </select>
+                            </td>
+                            <td className="py-2.5 px-3 text-right">
+                              <span className="font-mono font-bold text-[#7D39EB]">
+                                {member.contributionScore ?? 100}%
+                              </span>
+                            </td>
+                            <td className="py-2.5 px-3 text-center">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => onRemoveMember(group.id, member.id)}
+                                className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                                title="Xoá thành viên khỏi nhóm"
+                                aria-label="Xoá thành viên khỏi nhóm"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               </div>
             )}

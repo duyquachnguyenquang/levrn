@@ -15,6 +15,7 @@ import {
   GroupProject,
   GroupProjectFormData,
   GroupMember,
+  GroupMemberRole,
   GroupProjectStatus,
   Subject,
 } from "@/lib/types";
@@ -30,7 +31,6 @@ import {
   Plus,
   Trash2,
   Crown,
-  Phone,
   Award,
   ExternalLink,
   CheckCircle2,
@@ -39,6 +39,7 @@ import {
 import Link from "next/link";
 import { DateTimePicker } from "@/components/ui/datetime-picker";
 import { useCourseGrades } from "@/hooks/useCourseGrades";
+import { useUserProfile } from "@/hooks/useUserProfile";
 
 interface GroupProjectModalProps {
   open: boolean;
@@ -105,19 +106,23 @@ export function GroupProjectModal({
   const [driveUrl, setDriveUrl] = useState("");
   const [chatUrl, setChatUrl] = useState("");
 
-  // 6. Danh sách Thành viên (kèm SĐT)
-  const [members, setMembers] = useState<GroupMember[]>([
-    {
-      id: "mem-self",
-      name: "Quang Duy (Bạn)",
-      studentId: "2251010045",
-      phone: "",
-      role: "leader",
-    },
-  ]);
+  // Hồ sơ người dùng hiện tại để đồng bộ thông tin thành viên bản thân
+  const { profile } = useUserProfile();
+
+  const buildSelfMember = (): GroupMember => ({
+    id: "mem-self",
+    name: profile.fullName?.trim() ? `${profile.fullName.trim()} (Bạn)` : "Bạn",
+    studentId: profile.studentId?.trim() || undefined,
+    avatarColor: profile.avatarColor || "#7D39EB",
+    role: "leader",
+    contributionScore: 100,
+    isCurrentUser: true,
+  });
+
+  // 6. Danh sách Thành viên
+  const [members, setMembers] = useState<GroupMember[]>([]);
   const [newMemberName, setNewMemberName] = useState("");
   const [newMemberId, setNewMemberId] = useState("");
-  const [newMemberPhone, setNewMemberPhone] = useState("");
 
   useEffect(() => {
     if (groupToEdit) {
@@ -139,7 +144,6 @@ export function GroupProjectModal({
       setMembers(groupToEdit.members || []);
       setNewMemberName("");
       setNewMemberId("");
-      setNewMemberPhone("");
 
       // Nạp thông tin trọng số điểm
       setGradeComponentId(groupToEdit.gradeComponentId || "");
@@ -169,18 +173,9 @@ export function GroupProjectModal({
 
       setDriveUrl("");
       setChatUrl("");
-      setMembers([
-        {
-          id: `mem-${Date.now()}`,
-          name: "Quang Duy (Bạn)",
-          studentId: "2251010045",
-          phone: "",
-          role: "leader",
-        },
-      ]);
+      setMembers([buildSelfMember()]);
       setNewMemberName("");
       setNewMemberId("");
-      setNewMemberPhone("");
 
       setGradeComponentId("");
       setGradeComponentName("");
@@ -188,6 +183,26 @@ export function GroupProjectModal({
       setGradeScore("");
     }
   }, [groupToEdit, subjects, semesters, open]);
+
+  // Nếu profile tải xong sau khi mở modal tạo nhóm mới, chỉ cập nhật thông tin bản thân mà không reset form
+  useEffect(() => {
+    if (!open || groupToEdit) return;
+    setMembers((prev) =>
+      prev.map((m) =>
+        m.isCurrentUser || m.id === "mem-self"
+          ? {
+              ...m,
+              name: profile.fullName?.trim()
+                ? `${profile.fullName.trim()} (Bạn)`
+                : "Bạn",
+              studentId: profile.studentId?.trim() || undefined,
+              avatarColor: profile.avatarColor || "#7D39EB",
+              isCurrentUser: true,
+            }
+          : m
+      )
+    );
+  }, [open, groupToEdit, profile.fullName, profile.studentId, profile.avatarColor]);
 
   // Chọn cột điểm thành phần từ Quản lý điểm số
   const handleSelectGradeComponent = (compId: string) => {
@@ -244,18 +259,22 @@ export function GroupProjectModal({
         id: `mem-${Date.now()}`,
         name: newMemberName.trim(),
         studentId: newMemberId.trim() || undefined,
-        phone: newMemberPhone.trim() || undefined,
         role: "member",
       },
     ]);
     setNewMemberName("");
     setNewMemberId("");
-    setNewMemberPhone("");
   };
 
   // Xoá thành viên
   const handleRemoveMember = (id: string) => {
     setMembers((prev) => prev.filter((m) => m.id !== id));
+  };
+
+  const handleChangeMemberRole = (id: string, role: GroupMemberRole) => {
+    setMembers((prev) =>
+      prev.map((m) => (m.id === id ? { ...m, role } : m))
+    );
   };
 
   // Submit form
@@ -578,13 +597,7 @@ export function GroupProjectModal({
                 placeholder="MSSV"
                 value={newMemberId}
                 onChange={(e) => setNewMemberId(e.target.value)}
-                className="h-8 text-xs rounded-md bg-card w-full sm:w-28"
-              />
-              <Input
-                placeholder="Số điện thoại"
-                value={newMemberPhone}
-                onChange={(e) => setNewMemberPhone(e.target.value)}
-                className="h-8 text-xs rounded-md bg-card w-full sm:w-32"
+                className="h-8 text-xs rounded-md bg-card w-full sm:w-36"
               />
               <Button
                 type="button"
@@ -606,19 +619,26 @@ export function GroupProjectModal({
                   key={m.id}
                   className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-muted/60 border border-border/80 text-xs"
                 >
-                  {m.role === "leader" && <Crown className="h-3 w-3 text-amber-500 fill-amber-500" />}
+                  {m.role === "leader" && <Crown className="h-3 w-3 text-amber-500 fill-amber-500 shrink-0" />}
                   <span className="font-semibold text-foreground">{m.name}</span>
                   {m.studentId && (
                     <span className="text-[10px] text-muted-foreground font-mono">
                       ({m.studentId})
                     </span>
                   )}
-                  {m.phone && (
-                    <span className="text-[10px] text-muted-foreground flex items-center gap-0.5 font-mono">
-                      <Phone className="h-2.5 w-2.5 text-[#7D39EB]" />
-                      {m.phone}
-                    </span>
-                  )}
+                  <select
+                    value={m.role}
+                    onChange={(e) =>
+                      handleChangeMemberRole(m.id, e.target.value as GroupMemberRole)
+                    }
+                    title="Thay đổi vai trò"
+                    aria-label={`Thay đổi vai trò của ${m.name}`}
+                    className="h-5 text-[10px] font-bold px-1 rounded bg-background/80 border border-border/70 text-muted-foreground hover:text-foreground cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#7D39EB]"
+                  >
+                    <option value="leader" className="bg-card text-foreground">Trưởng nhóm</option>
+                    <option value="secretary" className="bg-card text-foreground">Thư ký</option>
+                    <option value="member" className="bg-card text-foreground">Thành viên</option>
+                  </select>
                   {members.length > 1 && (
                     <button
                       type="button"

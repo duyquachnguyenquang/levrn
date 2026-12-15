@@ -92,6 +92,9 @@ export function useCourseGrades() {
           setIsSupabaseActive(true);
           let currentRows = gradeRows || [];
 
+          let subjectLookup = new Map<string, any>();
+          let subjectCodeLookup = new Map<string, any>();
+
           // 2. Lấy danh sách các môn học người dùng đã thêm từ bảng 'subjects'
           const { data: subjectRows, error: subErr } = await supabase
             .from("subjects")
@@ -99,6 +102,9 @@ export function useCourseGrades() {
             .order("created_at", { ascending: true });
 
           if (!subErr && subjectRows) {
+            subjectLookup = new Map<string, any>(subjectRows.map((s: any) => [s.id, s]));
+            subjectCodeLookup = new Map<string, any>(subjectRows.map((s: any) => [s.code, s]));
+
             // SAFETY GUARD: Nếu subjects trả về rỗng nhưng grades đang có dữ liệu,
             // KHÔNG thực hiện sync xóa để tránh xóa toàn bộ grades do lỗi mạng/RLS.
             if (subjectRows.length === 0 && currentRows.length > 0) {
@@ -108,7 +114,7 @@ export function useCourseGrades() {
               return;
             }
 
-            const subjectMap = new Map<string, any>(subjectRows.map((s: any) => [s.id, s]));
+            const subjectMap = subjectLookup;
             const deletedSubjectIds = getDeletedSubjectIds();
             const validRows: any[] = [];
             const idsToDelete: string[] = [];
@@ -223,7 +229,16 @@ export function useCourseGrades() {
             }
           }
 
-          const mapped = currentRows.map(mapRowToCourseGrade);
+          const mapped = currentRows.map((row: any) => {
+            const g = mapRowToCourseGrade(row);
+            const matchedSub =
+              (g.subjectId ? subjectLookup.get(g.subjectId) : undefined) ||
+              subjectCodeLookup.get(g.subjectCode);
+            return {
+              ...g,
+              category: matchedSub?.category || g.category,
+            };
+          });
           setGrades(mapped);
           backupToLocalStorage(mapped);
           setIsLoading(false);
@@ -256,6 +271,7 @@ export function useCourseGrades() {
                 subjectId: s.id,
                 subjectCode: s.code,
                 subjectName: s.name,
+                category: s.category,
                 credits: (s.credits !== undefined && s.credits !== null && !isNaN(Number(s.credits)))
                   ? Number(s.credits)
                   : 3,
@@ -280,6 +296,7 @@ export function useCourseGrades() {
             subjectId: s.id,
             subjectCode: s.code,
             subjectName: s.name,
+            category: s.category,
             credits: (s.credits !== undefined && s.credits !== null && !isNaN(Number(s.credits)))
               ? Number(s.credits)
               : 3,
@@ -566,6 +583,7 @@ export function useCourseGrades() {
       subjectId: subject.id,
       subjectCode: subject.code,
       subjectName: subject.name,
+      category: subject.category,
       credits: (subject.credits !== undefined && subject.credits !== null && !isNaN(Number(subject.credits)))
         ? Number(subject.credits)
         : 3,

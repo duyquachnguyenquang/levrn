@@ -5,14 +5,121 @@ import {
   GroupProject,
   GroupProjectFormData,
   GroupMember,
+  GroupMemberRole,
   GroupTask,
   GroupTaskStatus,
 } from "@/lib/types";
 import { supabase } from "@/lib/supabase";
+import { useUserProfile, UserProfile } from "@/hooks/useUserProfile";
 
 const LOCAL_STORAGE_KEY = "levrn_group_projects_data";
 
+/**
+ * Nhận diện thành viên đại diện cho chính người dùng hiện tại
+ * (bao gồm cả dữ liệu cũ từng bị hardcode "(Bạn)" hoặc MSSV mẫu "2251010045")
+ */
+export function isSelfGroupMember(member: GroupMember): boolean {
+  if (member.isCurrentUser) return true;
+  if (member.id === "mem-self") return true;
+  if (member.name && member.name.includes("(Bạn)")) return true;
+  if (member.studentId === "2251010045") return true;
+  return false;
+}
+
+function buildSyncedSelfMember(member: GroupMember, profile: UserProfile): GroupMember {
+  const fullName = profile.fullName?.trim();
+  const studentId = profile.studentId?.trim() || undefined;
+  const avatarColor = profile.avatarColor || member.avatarColor || "#7D39EB";
+
+  return {
+    id: member.id,
+    name: fullName ? `${fullName} (Bạn)` : member.name,
+    studentId,
+    role: member.role,
+    contributionScore: member.contributionScore,
+    avatarColor,
+    isCurrentUser: true,
+  };
+}
+
+function stripMemberContactFields(member: GroupMember & { phone?: string; email?: string }): GroupMember {
+  return {
+    id: member.id,
+    name: member.name,
+    studentId: member.studentId,
+    role: member.role,
+    contributionScore: member.contributionScore,
+    avatarColor: member.avatarColor,
+    ...(member.isCurrentUser ? { isCurrentUser: true } : {}),
+  };
+}
+
+function syncGroupsWithProfile(
+  groups: GroupProject[],
+  profile: UserProfile
+): { synced: GroupProject[]; changed: boolean } {
+  const hasProfileInfo = Boolean(
+    profile.fullName?.trim() || profile.studentId?.trim()
+  );
+
+  let changed = false;
+
+  const synced = groups.map((group) => {
+    const selfNameById = new Map<string, string>();
+    let groupChanged = false;
+
+    const nextMembers = (group.members || []).map((rawMember) => {
+      const member = rawMember as GroupMember & { phone?: string; email?: string };
+      if (member.phone !== undefined || member.email !== undefined) {
+        groupChanged = true;
+      }
+
+      const cleaned = stripMemberContactFields(member);
+      if (!hasProfileInfo || !isSelfGroupMember(cleaned)) return cleaned;
+
+      const updated = buildSyncedSelfMember(cleaned, profile);
+      selfNameById.set(updated.id, updated.name);
+
+      if (
+        updated.name !== cleaned.name ||
+        (updated.studentId || "") !== (cleaned.studentId || "") ||
+        (updated.avatarColor || "") !== (cleaned.avatarColor || "") ||
+        updated.isCurrentUser !== cleaned.isCurrentUser
+      ) {
+        groupChanged = true;
+      }
+
+      return updated;
+    });
+
+    const nextTasks = (group.tasks || []).map((task) => {
+      if (task.assigneeMemberId && selfNameById.has(task.assigneeMemberId)) {
+        const expectedName = selfNameById.get(task.assigneeMemberId)!;
+        if (task.assigneeName !== expectedName) {
+          groupChanged = true;
+          return { ...task, assigneeName: expectedName };
+        }
+      }
+      return task;
+    });
+
+    if (groupChanged) {
+      changed = true;
+      return {
+        ...group,
+        members: nextMembers,
+        tasks: nextTasks,
+      };
+    }
+
+    return group;
+  });
+
+  return { synced, changed };
+}
+
 export function useGroups() {
+  const { profile, isLoading: isProfileLoading } = useUserProfile();
   const [groups, setGroups] = useState<GroupProject[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSupabaseActive, setIsSupabaseActive] = useState(false);
@@ -227,18 +334,59 @@ export function useGroups() {
     [groups, isSupabaseActive, saveGroups]
   );
 
-  // Thêm thành viên vào nhóm
-  const addMember = useCallback(
-    async (groupId: string, memberData: Omit<GroupMember, "id">) => {
-      const newMember: GroupMember = {
+  // Thêm một hoặc nhiều thành viên vào nhóm trong 1 lần cập nhật
+  const addMembers = useCallback(
+    async (groupId: string, membersData: Omit<GroupMember, "id">[]) => {
+      if (membersData.length === 0) return;
+      const baseTs = Date.now();
+      const newMembers: GroupMember[] = membersData.map((memberData, index) => ({
         ...memberData,
-        id: `mem-${Date.now()}`,
-      };
+        id: `mem-${baseTs}-${index}`,
+      }));
       const updated = groups.map((g) =>
         g.id === groupId
           ? {
               ...g,
-              members: [...g.members, newMember],
+              members: [...g.members, ...newMembers],
+              updatedAt: new Date().toISOString(),
+            }
+          : g
+      );
+      await saveGroups(updated);
+    },
+    [groups, saveGroups]
+  );
+
+  // Thêm thành viên vào nhóm
+  const addMember = useCallback(
+    async (groupId: string, memberData: Omit<GroupMember, "id">) => {
+      await addMembers(groupId, [memberData]);
+    },
+    [addMembers]
+  );
+
+  // Cập nhật vai trò thành viên trong nhóm
+  const updateMemberRole = useCallback(
+    async (groupId: string, memberId: string, role: GroupMemberRole) => {
+      const updated = groups.map((g) =>
+        g.id === groupId
+          ? {
+              ...g,
+              members: g.members.map((m) =>
+                m.id === memberId
+                  ? {
+                      ...m,
+                      role,
+                      avatarColor: isSelfGroupMember(m)
+                        ? m.avatarColor
+                        : role === "leader"
+                        ? "#7D39EB"
+                        : role === "secretary"
+                        ? "#EC4899"
+                        : "#3B82F6",
+                    }
+                  : m
+              ),
               updatedAt: new Date().toISOString(),
             }
           : g
@@ -325,9 +473,21 @@ export function useGroups() {
     [groups, saveGroups]
   );
 
+  // Đồng bộ thông tin thành viên "bản thân" trong các nhóm với Hồ sơ cá nhân
+  const { synced: syncedGroups, changed: hasProfileSyncDiff } = useMemo(
+    () => syncGroupsWithProfile(groups, profile),
+    [groups, profile]
+  );
+
+  useEffect(() => {
+    if (!isLoading && !isProfileLoading && hasProfileSyncDiff) {
+      saveGroups(syncedGroups);
+    }
+  }, [isLoading, isProfileLoading, hasProfileSyncDiff, syncedGroups, saveGroups]);
+
   // Thống kê tổng hợp các nhóm
   const stats = useMemo(() => {
-    const totalGroups = groups.length;
+    const totalGroups = syncedGroups.length;
     let totalMembers = 0;
     let totalTasks = 0;
     let completedTasks = 0;
@@ -336,7 +496,7 @@ export function useGroups() {
     const now = Date.now();
     const sevenDaysFromNow = now + 7 * 24 * 60 * 60 * 1000;
 
-    groups.forEach((g) => {
+    syncedGroups.forEach((g) => {
       totalMembers += g.members.length;
       totalTasks += g.tasks.length;
       completedTasks += g.tasks.filter((t) => t.status === "done").length;
@@ -360,10 +520,10 @@ export function useGroups() {
       overallProgress,
       upcomingDeadlines,
     };
-  }, [groups]);
+  }, [syncedGroups]);
 
   return {
-    groups,
+    groups: syncedGroups,
     stats,
     isLoading,
     isSupabaseActive,
@@ -372,6 +532,8 @@ export function useGroups() {
     updateGroup,
     deleteGroup,
     addMember,
+    addMembers,
+    updateMemberRole,
     removeMember,
     addTask,
     updateTaskStatus,

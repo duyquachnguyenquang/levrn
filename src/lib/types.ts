@@ -15,6 +15,13 @@ export const SUBJECT_CATEGORIES: SubjectCategory[] = [
   "Khác",
 ];
 
+// Các phân loại môn điều kiện — không tính điểm vào GPA (dù có bao nhiêu tín chỉ)
+export const NON_GPA_SUBJECT_CATEGORIES: SubjectCategory[] = [
+  "Ngoại ngữ và Tin học",
+  "Thể dục thể hình",
+  "Khác",
+];
+
 export const DEFAULT_CATEGORY_COLORS: Record<SubjectCategory, string> = {
   "Môn đại cương": "#3B82F6",       // Blue
   "Môn chuyên ngành": "#7D39EB",     // LEVRN Brand Violet
@@ -333,6 +340,7 @@ export interface CourseGrade {
   subjectId?: string;          // Khóa ngoại liên kết tới Subject (nếu có)
   subjectCode: string;         // Mã môn: MAT101, CS102, ENG...
   subjectName: string;         // Tên môn học
+  category?: SubjectCategory;  // Phân loại môn học (đồng bộ từ subjects, dùng để loại trừ môn điều kiện khỏi GPA)
   credits: number;             // Số tín chỉ (VD: 2, 3, 4)
   semester: string;            // Học kỳ: "HK1 2022-2023", "HK1 2024-2025"
   academicYear?: string;       // Năm học: "2024-2025"
@@ -540,10 +548,9 @@ export interface GroupMember {
   name: string;
   studentId?: string;         // Mã số sinh viên
   role: GroupMemberRole;
-  email?: string;
-  phone?: string;
   contributionScore?: number; // Đánh giá đóng góp (0 - 100%)
   avatarColor?: string;
+  isCurrentUser?: boolean;    // Đánh dấu thành viên là chính người dùng hiện tại
 }
 
 export type GroupTaskStatus = "todo" | "in_progress" | "review" | "done";

@@ -4,7 +4,20 @@ import {
   LetterGrade,
   SemesterGPASummary,
   CumulativeGPASummary,
+  NON_GPA_SUBJECT_CATEGORIES,
+  SubjectCategory,
 } from "./types";
+
+/**
+ * Kiểm tra môn học có phải môn điều kiện (không tính điểm vào GPA) hay không.
+ * Áp dụng cho: "Ngoại ngữ và Tin học", "Thể dục thể hình", "Khác".
+ */
+export function isNonGPACourse(
+  course?: { category?: SubjectCategory | string } | null
+): boolean {
+  if (!course?.category) return false;
+  return (NON_GPA_SUBJECT_CATEGORIES as string[]).includes(course.category);
+}
 
 /**
  * Quy đổi điểm hệ 10 sang hệ 4 (Chuẩn Bộ GD&ĐT Việt Nam)
@@ -346,13 +359,16 @@ export function calculateSemesterGPA(
     }
 
     if (score10 !== null && score10 !== undefined && !isNaN(score10)) {
-      const score4 = score10ToScore4(score10);
-      weightedSum10 += score10 * credits;
-      weightedSum4 += score4 * credits;
-      gradedCredits += credits;
-
       if (score10 >= 4.0) {
         earnedCredits += credits;
+      }
+
+      // Môn điều kiện (Ngoại ngữ & Tin học, Thể dục thể hình, Khác) không tính vào GPA
+      if (!isNonGPACourse(course)) {
+        const score4 = score10ToScore4(score10);
+        weightedSum10 += score10 * credits;
+        weightedSum4 += score4 * credits;
+        gradedCredits += credits;
       }
     }
   }
@@ -412,8 +428,10 @@ export function calculateCumulativeGPA(courses: CourseGrade[]): CumulativeGPASum
     return b.semester.localeCompare(a.semester, undefined, { numeric: true });
   });
 
-  // Tính GPA tích lũy toàn khóa
+  // Tính GPA tích lũy toàn khóa (loại trừ các môn điều kiện khỏi GPA)
   for (const course of courses) {
+    if (isNonGPACourse(course)) continue;
+
     const credits = course.credits || 0;
     let score10: number | null = null;
     if (course.gradingMethod === "final_only") {

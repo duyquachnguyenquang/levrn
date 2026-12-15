@@ -23,6 +23,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MarqueeText } from "@/components/ui/marquee-text";
 import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
   Users,
   Plus,
   Search,
@@ -35,6 +40,8 @@ import {
   Calendar,
   Pencil,
   Trash2,
+  X,
+  Flag,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -49,6 +56,8 @@ export default function GroupsPage() {
     updateGroup,
     deleteGroup,
     addMember,
+    addMembers,
+    updateMemberRole,
     removeMember,
     addTask,
     updateTaskStatus,
@@ -60,6 +69,19 @@ export default function GroupsPage() {
   // Search & Filter state
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [semesterFilter, setSemesterFilter] = useState<string>("");
+  const [filterOpen, setFilterOpen] = useState(false);
+
+  // Danh sách học kỳ duy nhất từ các nhóm
+  const allSemesters = useMemo(() => {
+    return Array.from(
+      new Set(groups.map((g) => g.semester).filter(Boolean))
+    ) as string[];
+  }, [groups]);
+
+  const activeFilterCount =
+    (statusFilter !== "all" ? 1 : 0) + (semesterFilter !== "" ? 1 : 0);
+  const isFilterActive = activeFilterCount > 0;
 
   // Modal states
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -80,10 +102,11 @@ export default function GroupsPage() {
         g.subjectName.toLowerCase().includes(q);
 
       const matchStatus = statusFilter === "all" || g.status === statusFilter;
+      const matchSemester = !semesterFilter || g.semester === semesterFilter;
 
-      return matchQuery && matchStatus;
+      return matchQuery && matchStatus && matchSemester;
     });
-  }, [groups, searchQuery, statusFilter]);
+  }, [groups, searchQuery, statusFilter, semesterFilter]);
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
@@ -253,31 +276,116 @@ export default function GroupsPage() {
         </Card>
       </div>
 
-      {/* Toolbar tìm kiếm và lọc (Ghim cố định): luôn cùng một hàng, không rớt dòng, căn trái */}
-      <div className="shrink-0 flex flex-row items-center justify-start gap-2.5 overflow-x-auto no-scrollbar flex-nowrap">
-        <div className="relative flex-1 min-w-[200px] max-w-md">
+      {/* 3. Thanh tìm kiếm và Nút Bộ lọc Popover (Ghim cố định, đồng bộ với trang Điểm số / Môn học) */}
+      <div className="shrink-0 flex flex-row items-center justify-between gap-2.5 bg-card p-2 sm:p-2.5 rounded-lg border border-border/70 shadow-xs">
+        {/* Input Tìm kiếm */}
+        <div className="relative flex-1 min-w-0">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <Input
             placeholder="Tìm theo tên nhóm, đề tài đồ án, mã môn..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="min-h-[40px] h-10 sm:h-9 pl-9 pr-4 text-xs rounded-lg bg-card border-border/80"
+            className="pl-8 pr-8 min-h-[40px] h-10 sm:h-9 text-xs bg-background/60 rounded-md border-border/60 focus-visible:ring-[#7D39EB] transition-all"
           />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              title="Xoá tìm kiếm"
+              aria-label="Xoá tìm kiếm"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="min-h-[40px] h-10 sm:h-9 text-xs px-3 rounded-lg bg-card border border-border/80 text-foreground focus:outline-none focus:ring-1 focus:ring-[#7D39EB] shrink-0"
+        {/* Nút Bộ lọc Popover */}
+        <Popover open={filterOpen} onOpenChange={setFilterOpen}>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              className={cn(
+                "min-h-[40px] h-10 sm:h-9 px-3 rounded-md text-xs font-bold gap-2 border-border/80 transition-all active:scale-95 shrink-0",
+                isFilterActive
+                  ? "border-[#7D39EB] text-[#7D39EB] bg-[#7D39EB]/10"
+                  : "text-muted-foreground hover:text-foreground hover:border-[#7D39EB]/40"
+              )}
+              title="Bộ lọc nhóm"
+              aria-label="Bộ lọc nhóm"
+            >
+              <Filter className="h-4 w-4" />
+              <span className="hidden sm:inline">Bộ lọc</span>
+              {activeFilterCount > 0 && (
+                <span className="h-4 w-4 rounded-full bg-[#7D39EB] text-white text-[10px] flex items-center justify-center font-black">
+                  {activeFilterCount}
+                </span>
+              )}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent
+            align="end"
+            className="w-72 p-4 rounded-lg border border-border/80 shadow-2xl bg-card text-foreground space-y-3 z-50"
           >
-            <option value="all">Tất cả trạng thái</option>
-            <option value="planning">Lên kế hoạch</option>
-            <option value="in_progress">Đang thực hiện</option>
-            <option value="submitted">Đã nộp bài</option>
-            <option value="completed">Hoàn thành</option>
-          </select>
-        </div>
+            <div className="flex items-center justify-between pb-2 border-b border-border/60">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-foreground">
+                <Filter className="h-3.5 w-3.5 text-[#7D39EB]" />
+                <span>Bộ lọc nhóm</span>
+              </div>
+              {isFilterActive && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSemesterFilter("");
+                    setStatusFilter("all");
+                  }}
+                  className="text-[11px] text-muted-foreground hover:text-destructive transition-colors font-semibold cursor-pointer"
+                >
+                  Đặt lại
+                </button>
+              )}
+            </div>
+
+            {/* Drop-box 1: Trạng thái */}
+            <div className="space-y-1">
+              <label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
+                <Flag className="w-3.5 h-3.5 text-[#7D39EB]" />
+                <span>Trạng thái</span>
+              </label>
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="w-full h-9 text-xs font-semibold rounded-md border border-border/80 bg-background px-2.5 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB] transition-all"
+              >
+                <option value="all">Tất cả trạng thái</option>
+                <option value="planning">Lên kế hoạch</option>
+                <option value="in_progress">Đang thực hiện</option>
+                <option value="submitted">Đã nộp bài</option>
+                <option value="completed">Hoàn thành</option>
+              </select>
+            </div>
+
+            {/* Drop-box 2: Học kỳ */}
+            <div className="space-y-1">
+              <label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-[#7D39EB]" />
+                <span>Học kỳ</span>
+              </label>
+              <select
+                value={semesterFilter}
+                onChange={(e) => setSemesterFilter(e.target.value)}
+                className="w-full h-9 text-xs font-semibold rounded-md border border-border/80 bg-background px-2.5 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB] transition-all"
+              >
+                <option value="">Tất cả học kỳ ({allSemesters.length} kỳ)</option>
+                {allSemesters.map((sem) => (
+                  <option key={sem} value={sem}>
+                    {sem}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </PopoverContent>
+        </Popover>
       </div>
 
       {/* Danh sách các nhóm đồ án (Chỉ dạng Danh sách - List với Header ghim cố định, chỉ cuộn phần thân) */}
@@ -454,6 +562,8 @@ export default function GroupsPage() {
         group={currentDetailGroup}
         onEdit={handleOpenEdit}
         onAddMember={addMember}
+        onAddMembers={addMembers}
+        onUpdateMemberRole={updateMemberRole}
         onRemoveMember={removeMember}
         onAddTask={addTask}
         onUpdateTaskStatus={updateTaskStatus}

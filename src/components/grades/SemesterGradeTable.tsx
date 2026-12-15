@@ -33,6 +33,7 @@ import {
   getLetterGradeStyle,
   calculateComponentsScore,
   simulateRequiredExamScores,
+  isNonGPACourse,
 } from "@/lib/gradeUtils";
 import { cn } from "@/lib/utils";
 
@@ -198,6 +199,14 @@ export function SemesterGradeTable({
                               <GraduationCap className="h-3 w-3" />
                               <span>{course.credits} TC</span>
                             </span>
+                            {isNonGPACourse(course) && (
+                              <span
+                                className="px-1.5 py-0.2 rounded-xs bg-muted border border-border/80 text-[9.5px] font-bold text-muted-foreground shrink-0"
+                                title={`Môn điều kiện (${course.category}) — Không tính điểm vào GPA`}
+                              >
+                                Không tính GPA
+                              </span>
+                            )}
                           </div>
                           <h4 className="font-bold text-xs sm:text-sm text-foreground line-clamp-1 group-hover:text-[#7D39EB] transition-colors">
                             {course.subjectName}
@@ -269,9 +278,19 @@ export function SemesterGradeTable({
 
                           {/* 2. Tên môn */}
                           <td className="py-3.5 px-4">
-                            <span className="font-bold text-foreground block text-sm">
-                              {course.subjectName}
-                            </span>
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="font-bold text-foreground text-sm truncate">
+                                {course.subjectName}
+                              </span>
+                              {isNonGPACourse(course) && (
+                                <span
+                                  className="px-1.5 py-0.5 rounded-xs bg-muted border border-border/80 text-[10px] font-bold text-muted-foreground shrink-0"
+                                  title={`Môn điều kiện (${course.category}) — Không tính điểm vào GPA`}
+                                >
+                                  Không tính GPA
+                                </span>
+                              )}
+                            </div>
                             {course.notes && (
                               <span className="text-[11px] text-muted-foreground line-clamp-1 mt-0.5">
                                 {course.notes}
