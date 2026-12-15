@@ -45,7 +45,13 @@ import { useNotifications } from "@/hooks/useNotifications";
 import { useCourseGrades } from "@/hooks/useCourseGrades";
 import { calculateComponentsScore } from "@/lib/gradeUtils";
 import { getSubjectCheckinStatus } from "@/lib/checkinUtils";
-import { isSubjectCompleted, isPastSemester, CURRENT_SEMESTER } from "@/lib/semesterUtils";
+import {
+  isSubjectCompleted,
+  isPastSemester,
+  CURRENT_SEMESTER,
+  parseSemesterParts,
+  compareSemesters,
+} from "@/lib/semesterUtils";
 import { MarqueeText } from "@/components/ui/marquee-text";
 
 interface SubjectListProps {
@@ -59,24 +65,8 @@ interface SubjectListProps {
 
 // Hàm phân tích năm học và kỳ học từ dữ liệu môn học
 function parseSemester(subject: Subject): { year: string; term: string } {
-  if (subject.academicYear && subject.term) {
-    return { year: subject.academicYear, term: subject.term };
-  }
-  const raw = (subject.semester || "").trim();
-  if (!raw) return { year: "—", term: "—" };
-
-  if (raw.toLowerCase().startsWith("hk hè") || raw.toLowerCase().startsWith("hè")) {
-    const term = "HK hè";
-    const year = raw.replace(/^(hk\s*hè|hè)/i, "").trim() || "—";
-    return { year, term };
-  }
-  const parts = raw.split(" ");
-  if (parts.length >= 2) {
-    const term = parts[0];
-    const year = parts.slice(1).join(" ");
-    return { year, term };
-  }
-  return { year: raw, term: "—" };
+  const { year, term } = parseSemesterParts(subject);
+  return { year, term };
 }
 
 export function SubjectList({
@@ -131,7 +121,7 @@ export function SubjectList({
           .map((s) => (s.semester ? s.semester.trim() : ""))
           .filter((sem) => sem && sem !== "Chưa xếp kỳ")
       )
-    ).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+    ).sort((a, b) => compareSemesters(a, b, true));
 
     if (hasUnassigned) {
       return [...standard, "Chưa xếp kỳ"];
@@ -273,11 +263,10 @@ export function SubjectList({
       });
     }
 
-    // Mặc định: Sắp xếp theo thứ tự những môn đang học lên trước để tiện theo dõi
+    // Mặc định: Sắp xếp từ học kỳ mới nhất đến học kỳ cũ nhất (HK1 -> HK2 -> HK hè trong từng năm học)
     return [...list].sort((a, b) => {
-      const catA = getSubjectProgressCategory(a);
-      const catB = getSubjectProgressCategory(b);
-      if (catA !== catB) return catA - catB;
+      const semDiff = compareSemesters(a, b, true);
+      if (semDiff !== 0) return semDiff;
       return a.name.localeCompare(b.name, "vi");
     });
   }, [
@@ -734,8 +723,9 @@ export function SubjectList({
                 <tr className="border-b border-border/80 bg-card text-[11px] font-bold text-muted-foreground uppercase tracking-wider shadow-xs">
                   <th className="w-[84px] py-3 px-3 whitespace-nowrap bg-muted/95 backdrop-blur-md border-b border-border/80 first:rounded-tl-lg">Mã môn</th>
                   <th className="py-3 px-3 bg-muted/95 backdrop-blur-md border-b border-border/80">Tên môn</th>
-                  <th className="w-[140px] py-3 px-2.5 whitespace-nowrap bg-muted/95 backdrop-blur-md border-b border-border/80">Học kỳ</th>
-                  <th className="hidden lg:table-cell w-[185px] py-3 px-2.5 whitespace-nowrap bg-muted/95 backdrop-blur-md border-b border-border/80">Phân loại</th>
+                  <th className="w-[70px] py-3 px-2 whitespace-nowrap text-center bg-muted/95 backdrop-blur-md border-b border-border/80">HK</th>
+                  <th className="w-[104px] py-3 px-2 whitespace-nowrap text-center bg-muted/95 backdrop-blur-md border-b border-border/80">Năm học</th>
+                  <th className="hidden lg:table-cell w-[180px] py-3 px-2.5 whitespace-nowrap bg-muted/95 backdrop-blur-md border-b border-border/80">Phân loại</th>
                   <th className="w-[64px] py-3 px-2 whitespace-nowrap text-center bg-muted/95 backdrop-blur-md border-b border-border/80">TC</th>
                   <th className="w-[96px] py-3 px-2 whitespace-nowrap text-center bg-muted/95 backdrop-blur-md border-b border-border/80">Liên kết</th>
                   <th className="w-[108px] py-3 px-2 whitespace-nowrap text-center bg-muted/95 backdrop-blur-md border-b border-border/80">Tiến độ</th>
@@ -780,16 +770,18 @@ export function SubjectList({
                         </button>
                       </td>
 
-                      {/* Học kỳ (Kỳ + Năm học gọn 1 cột) */}
-                      <td className="py-3 px-2.5 whitespace-nowrap">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="px-1.5 py-0.5 rounded-xs bg-muted font-bold text-[10px] text-foreground shrink-0">
-                            {term}
-                          </span>
-                          <span className="text-[11px] text-muted-foreground font-mono font-semibold truncate">
-                            {year}
-                          </span>
-                        </div>
+                      {/* HK (tách riêng cột) */}
+                      <td className="py-3 px-2 whitespace-nowrap text-center">
+                        <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-xs bg-muted font-bold text-[10px] text-foreground">
+                          {term}
+                        </span>
+                      </td>
+
+                      {/* Năm học (tách riêng cột) */}
+                      <td className="py-3 px-2 whitespace-nowrap text-center">
+                        <span className="text-[11px] text-muted-foreground font-mono font-semibold">
+                          {year}
+                        </span>
                       </td>
 
                       {/* Phân loại */}

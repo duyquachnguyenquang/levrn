@@ -241,15 +241,11 @@ export function buildGoogleTaskPayloadForPersonal(
     subjectName,
     taskType:
       task.classification === "review"
-        ? "Ôn thi & Đánh giá"
+        ? "Kiểm tra"
         : task.classification === "exercise"
-        ? "Bài tập & Thực hành"
+        ? "Bài tập"
         : task.classification === "quiz"
-        ? "Luyện trắc nghiệm"
-        : task.classification === "flashcard"
-        ? "Flashcard ôn tập"
-        : task.classification === "reading"
-        ? "Đọc tài liệu & Tóm tắt"
+        ? "Trắc nghiệm"
         : "Tự học lý thuyết",
     statusText,
     deadlineText,

@@ -136,11 +136,9 @@ export type SubjectFormData = Omit<Subject, "id" | "createdAt">;
 
 export type StudyPlanClassification =
   | "theory"    // Tự học lý thuyết
-  | "quiz"      // Luyện trắc nghiệm
-  | "flashcard" // Flashcard ôn tập
-  | "exercise"  // Bài tập & Thực hành
-  | "reading"   // Đọc tài liệu & Tóm tắt
-  | "review";   // Ôn thi & Đánh giá
+  | "quiz"      // Trắc nghiệm
+  | "exercise"  // Bài tập
+  | "review";   // Kiểm tra
 
 export interface ClassificationMeta {
   key: StudyPlanClassification;
@@ -166,7 +164,7 @@ export const STUDY_CLASSIFICATIONS: Record<StudyPlanClassification, Classificati
   },
   quiz: {
     key: "quiz",
-    label: "Luyện trắc nghiệm",
+    label: "Trắc nghiệm",
     shortLabel: "Trắc nghiệm",
     color: "#F59E0B", // Amber
     bgColor: "rgba(245, 158, 11, 0.15)",
@@ -174,47 +172,34 @@ export const STUDY_CLASSIFICATIONS: Record<StudyPlanClassification, Classificati
     iconName: "HelpCircle",
     description: "Luyện giải các bộ câu hỏi trắc nghiệm, rèn phản xạ và ghi nhớ.",
   },
-  flashcard: {
-    key: "flashcard",
-    label: "Flashcard ôn tập",
-    shortLabel: "Flashcard",
-    color: "#C6FF33", // Lime brand
-    bgColor: "rgba(198, 255, 51, 0.18)",
-    borderColor: "rgba(198, 255, 51, 0.4)",
-    iconName: "Sparkles",
-    description: "Ôn tập ngắt quãng (Spaced Repetition) từ vựng, định nghĩa & thuật ngữ.",
-  },
   exercise: {
     key: "exercise",
-    label: "Bài tập & Thực hành",
-    shortLabel: "Thực hành",
+    label: "Bài tập",
+    shortLabel: "Bài tập",
     color: "#7D39EB", // Violet brand
     bgColor: "rgba(125, 57, 235, 0.15)",
     borderColor: "rgba(125, 57, 235, 0.35)",
     iconName: "Code2",
     description: "Giải bài tập đồ án, coding lab, bài tập tuần và các case study.",
   },
-  reading: {
-    key: "reading",
-    label: "Đọc tài liệu & Tóm tắt",
-    shortLabel: "Đọc tài liệu",
-    color: "#06B6D4", // Cyan
-    bgColor: "rgba(6, 182, 212, 0.15)",
-    borderColor: "rgba(6, 182, 212, 0.35)",
-    iconName: "FileText",
-    description: "Đọc giáo trình, slide bài giảng, bài báo khoa học và ghi chú Cornell.",
-  },
   review: {
     key: "review",
-    label: "Ôn thi & Đánh giá",
-    shortLabel: "Ôn thi",
+    label: "Kiểm tra",
+    shortLabel: "Kiểm tra",
     color: "#EC4899", // Pink
     bgColor: "rgba(236, 72, 153, 0.15)",
     borderColor: "rgba(236, 72, 153, 0.35)",
     iconName: "CheckCircle2",
-    description: "Tổng ôn kiến thức giữa kỳ / cuối kỳ và giải đề thi mẫu.",
+    description: "Kiểm tra giữa kỳ / cuối kỳ, đánh giá và giải đề thi mẫu.",
   },
 };
+
+export function normalizeStudyClassification(value?: string): StudyPlanClassification {
+  if (value === "theory" || value === "quiz" || value === "exercise" || value === "review") {
+    return value;
+  }
+  return "theory";
+}
 
 export type StudyPriority = "low" | "medium" | "high" | "urgent";
 

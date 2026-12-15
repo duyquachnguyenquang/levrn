@@ -55,54 +55,81 @@ export async function GET(request: NextRequest) {
     const { accessToken, refreshToken, expiresIn, email } =
       await exchangeCodeForTokens(code, redirectUri);
 
-    // 2. Đảm bảo lịch con "LEVRN - Lịch học" tồn tại trên Google Calendar
-    const calendarId = await ensureLevrnCalendar(accessToken);
+    // 2. Đảm bảo lịch con "LEVRN - Lịch học" tồn tại trên Google Calendar (không để lỗi phụ chặn việc lưu token)
+    let calendarId: string | null = null;
+    try {
+      calendarId = await ensureLevrnCalendar(accessToken);
+    } catch (calErr) {
+      console.warn("Không thể tạo/lấy lịch LEVRN khi callback:", calErr);
+    }
+
     const tokenExpiry = new Date(Date.now() + expiresIn * 1000).toISOString();
 
     // 3. Lưu thông tin xác thực vào Supabase theo đúng user_id
     const { data: existingList } = await supabase
       .from("google_calendar_integrations")
-      .select("id")
+      .select("id, refresh_token, calendar_id")
       .eq("user_id", user.id)
+      .order("updated_at", { ascending: false })
       .limit(1);
 
     if (existingList && existingList.length > 0) {
-      await supabase
+      const existing = existingList[0];
+      const { error: updateErr } = await supabase
         .from("google_calendar_integrations")
         .update({
           email: email || null,
           access_token: accessToken,
-          refresh_token: refreshToken,
+          refresh_token: refreshToken || existing.refresh_token,
           token_expiry: tokenExpiry,
-          calendar_id: calendarId,
+          calendar_id: calendarId || existing.calendar_id,
           is_sync_enabled: true,
           updated_at: new Date().toISOString(),
         })
-        .eq("id", existingList[0].id)
+        .eq("id", existing.id)
         .eq("user_id", user.id);
+
+      if (updateErr) {
+        throw new Error(`Không thể cập nhật token Google: ${updateErr.message}`);
+      }
     } else {
-      await supabase.from("google_calendar_integrations").insert([
-        {
-          user_id: user.id,
-          email: email || null,
-          access_token: accessToken,
-          refresh_token: refreshToken,
-          token_expiry: tokenExpiry,
-          calendar_id: calendarId,
-          is_sync_enabled: true,
-        },
-      ]);
+      const { error: insertErr } = await supabase
+        .from("google_calendar_integrations")
+        .insert([
+          {
+            user_id: user.id,
+            email: email || null,
+            access_token: accessToken,
+            refresh_token: refreshToken,
+            token_expiry: tokenExpiry,
+            calendar_id: calendarId,
+            is_sync_enabled: true,
+          },
+        ]);
+
+      if (insertErr) {
+        throw new Error(`Không thể lưu token Google: ${insertErr.message}`);
+      }
     }
 
-    // 4. Đồng bộ ban đầu: Đẩy toàn bộ môn học của chính user này lên Google Calendar
-    const { data: subjectsData } = await supabase
-      .from("subjects")
-      .select("*")
-      .order("created_at", { ascending: false });
+    const isFirstConnection = !existingList || existingList.length === 0;
 
-    if (subjectsData && subjectsData.length > 0) {
-      const subjects = subjectsData.map(mapRowToSubject);
-      await syncAllSubjectsToGoogle(accessToken, calendarId, subjects, supabase);
+    // 4. Chỉ tự động đồng bộ toàn bộ lịch học ở lần kết nối Google đầu tiên
+    // (tránh xoá/tạo lại hàng loạt khi người dùng chỉ cấp thêm quyền Drive/Tasks)
+    if (isFirstConnection && calendarId) {
+      try {
+        const { data: subjectsData } = await supabase
+          .from("subjects")
+          .select("*")
+          .order("created_at", { ascending: false });
+
+        if (subjectsData && subjectsData.length > 0) {
+          const subjects = subjectsData.map(mapRowToSubject);
+          await syncAllSubjectsToGoogle(accessToken, calendarId, subjects, supabase);
+        }
+      } catch (syncErr) {
+        console.warn("Đồng bộ lịch học sau OAuth thất bại (token đã được lưu):", syncErr);
+      }
     }
 
     return redirectAndClearCookie(`${returnUrl}?gcal=connected`);

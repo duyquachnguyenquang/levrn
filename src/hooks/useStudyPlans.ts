@@ -111,9 +111,9 @@ export function createInitialDemoTasks(): StudyTask[] {
     {
       id: "task-demo-2",
       subjectId: "sub-demo-3", // PRG
-      title: "Flashcard ôn tập 30 thuật ngữ Cấu trúc dữ liệu",
+      title: "Ôn tập 30 thuật ngữ Cấu trúc dữ liệu",
       description: "Ôn tập Spaced Repetition các thuật ngữ: Binary Heap, Balance Tree, AVL, Hash Collision.",
-      classification: "flashcard",
+      classification: "theory",
       priority: "medium",
       status: "in_progress",
       date: todayStr,
@@ -165,7 +165,7 @@ export function createInitialDemoTasks(): StudyTask[] {
       subjectId: "sub-demo-2", // ENG
       title: "Đọc tài liệu IEEE về Cloud Computing & Ghi chú từ vựng",
       description: "Đọc 5 trang bài báo về Containerization, trích xuất 20 từ vựng kỹ thuật mới vào sổ tay.",
-      classification: "reading",
+      classification: "theory",
       priority: "medium",
       status: "todo",
       date: tomorrowStr,
@@ -180,9 +180,9 @@ export function createInitialDemoTasks(): StudyTask[] {
     {
       id: "task-demo-6",
       subjectId: "sub-demo-2", // ENG
-      title: "Luyện phát âm Flashcard 30 từ vựng CNTT",
+      title: "Luyện phát âm 30 từ vựng CNTT",
       description: "Nghe audio phát âm IPA và ghi âm giọng đọc so sánh.",
-      classification: "flashcard",
+      classification: "theory",
       priority: "low",
       status: "todo",
       date: tomorrowStr,

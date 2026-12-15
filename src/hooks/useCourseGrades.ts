@@ -16,6 +16,7 @@ import {
   calculateCumulativeGPA,
   calculateSemesterGPA,
 } from "@/lib/gradeUtils";
+import { compareSemesters } from "@/lib/semesterUtils";
 
 const LOCAL_STORAGE_KEY = "levrn_course_grades_data";
 const DELETED_SUBJECT_IDS_KEY = "levrn_deleted_grade_subject_ids";
@@ -617,11 +618,7 @@ export function useCourseGrades() {
       const sem = (g.semester && g.semester.trim()) ? g.semester.trim() : "Chưa xếp kỳ";
       semSet.add(sem);
     });
-    return Array.from(semSet).sort((a, b) => {
-      if (a === "Chưa xếp kỳ") return 1;
-      if (b === "Chưa xếp kỳ") return -1;
-      return b.localeCompare(a, undefined, { numeric: true });
-    });
+    return Array.from(semSet).sort((a, b) => compareSemesters(a, b, true));
   }, [grades]);
 
   return {

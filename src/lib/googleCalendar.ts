@@ -27,6 +27,7 @@ const SCOPES = [
   "https://www.googleapis.com/auth/calendar",
   "https://www.googleapis.com/auth/userinfo.email",
   "https://www.googleapis.com/auth/tasks",
+  "https://www.googleapis.com/auth/drive.readonly",
 ].join(" ");
 
 const RRULE_DAY_MAP: Record<number, string> = {
@@ -317,16 +318,57 @@ export function buildGoogleCalendarSessionEvent(
 /**
  * Chạy các tác vụ bất đồng bộ theo từng batch nhỏ để tránh Google Calendar API rate limit
  */
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Gọi Google Calendar API có tự động retry khi gặp Rate Limit (403/429/503)
+ */
+async function fetchGoogleWithRetry(
+  url: string,
+  init: RequestInit,
+  maxRetries = 4
+): Promise<Response> {
+  let attempt = 0;
+  while (true) {
+    const res = await fetch(url, init);
+    if (res.status === 429 || res.status === 503 || res.status === 403) {
+      let shouldRetry = res.status === 429 || res.status === 503;
+      if (res.status === 403) {
+        const cloned = res.clone();
+        const errBody = await cloned.json().catch(() => ({}));
+        const reason = errBody?.error?.errors?.[0]?.reason || "";
+        shouldRetry =
+          reason === "rateLimitExceeded" ||
+          reason === "userRateLimitExceeded" ||
+          reason === "quotaExceeded";
+      }
+      if (shouldRetry && attempt < maxRetries) {
+        const delayMs = 350 * Math.pow(2, attempt) + Math.floor(Math.random() * 150);
+        await sleep(delayMs);
+        attempt++;
+        continue;
+      }
+    }
+    return res;
+  }
+}
+
 async function runInBatches<T, R>(
   items: T[],
   batchSize: number,
-  fn: (item: T) => Promise<R>
+  fn: (item: T) => Promise<R>,
+  delayBetweenBatchesMs = 150
 ): Promise<R[]> {
   const results: R[] = [];
   for (let i = 0; i < items.length; i += batchSize) {
     const batch = items.slice(i, i + batchSize);
     const batchResults = await Promise.all(batch.map(fn));
     results.push(...batchResults);
+    if (delayBetweenBatchesMs > 0 && i + batchSize < items.length) {
+      await sleep(delayBetweenBatchesMs);
+    }
   }
   return results;
 }
@@ -395,7 +437,7 @@ async function listLevrnEventsOnCalendar(
 }
 
 /**
- * Xoá một sự kiện đơn lẻ trên Google Calendar
+ * Xoá một sự kiện đơn lẻ trên Google Calendar (có tự động retry khi gặp rate limit)
  */
 async function deleteSingleEvent(
   accessToken: string,
@@ -403,7 +445,7 @@ async function deleteSingleEvent(
   eventId: string
 ): Promise<boolean> {
   try {
-    const res = await fetch(
+    const res = await fetchGoogleWithRetry(
       `${GCAL_BASE_URL}/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(eventId)}`,
       {
         method: "DELETE",
@@ -436,43 +478,56 @@ export async function syncSubjectToGoogleCalendar(
       googleEventId: subject.googleEventId,
     });
     if (oldIds.length > 0) {
-      await runInBatches(oldIds, 5, (id) => deleteSingleEvent(accessToken, calendarId, id));
+      await runInBatches(oldIds, 3, (id) => deleteSingleEvent(accessToken, calendarId, id), 180);
     }
   }
 
-  // 2. Sinh danh sách buổi học thực tế giống hệt trang Lịch học LEVRN
-  const sessions = generateSubjectSessions(subject);
+  // 2. Sinh danh sách buổi học thực tế giống hệt trang Lịch học LEVRN và khử trùng lặp ngày + giờ
+  const rawSessions = generateSubjectSessions(subject);
+  const seenKeys = new Set<string>();
+  const sessions = rawSessions.filter((s) => {
+    const key = `${s.dateStr}_${s.startTime || ""}_${s.endTime || ""}`;
+    if (seenKeys.has(key)) return false;
+    seenKeys.add(key);
+    return true;
+  });
+
   if (sessions.length === 0) {
     return { eventId: "", syncedCount: 0 };
   }
 
-  // 3. Tạo sự kiện cho từng buổi học thực tế theo batch
-  const created = await runInBatches(sessions, 5, async (session) => {
-    const eventPayload = buildGoogleCalendarSessionEvent(subject, session);
-    const insertRes = await fetch(
-      `${GCAL_BASE_URL}/calendars/${encodeURIComponent(calendarId)}/events`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(eventPayload),
-      }
-    );
-
-    if (!insertRes.ok) {
-      const err = await insertRes.json().catch(() => ({}));
-      console.error(
-        `Lỗi tạo sự kiện ${subject.code} (${session.dateStr}):`,
-        err.error?.message || insertRes.status
+  // 3. Tạo sự kiện cho từng buổi học thực tế theo batch an toàn (tránh rate limit Google)
+  const created = await runInBatches(
+    sessions,
+    3,
+    async (session) => {
+      const eventPayload = buildGoogleCalendarSessionEvent(subject, session);
+      const insertRes = await fetchGoogleWithRetry(
+        `${GCAL_BASE_URL}/calendars/${encodeURIComponent(calendarId)}/events`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(eventPayload),
+        }
       );
-      return null;
-    }
 
-    const newEvent = await insertRes.json();
-    return { id: newEvent.id as string, htmlLink: newEvent.htmlLink as string | undefined };
-  });
+      if (!insertRes.ok) {
+        const err = await insertRes.json().catch(() => ({}));
+        console.error(
+          `Lỗi tạo sự kiện ${subject.code} (${session.dateStr}):`,
+          err.error?.message || insertRes.status
+        );
+        return null;
+      }
+
+      const newEvent = await insertRes.json();
+      return { id: newEvent.id as string, htmlLink: newEvent.htmlLink as string | undefined };
+    },
+    180
+  );
 
   const validCreated = created.filter(
     (c): c is { id: string; htmlLink: string | undefined } => c !== null
@@ -505,7 +560,7 @@ export async function deleteSubjectFromGoogleCalendar(
       : [];
 
     if (idsToDelete.length === 0) return true;
-    await runInBatches(idsToDelete, 5, (id) => deleteSingleEvent(accessToken, calendarId, id));
+    await runInBatches(idsToDelete, 3, (id) => deleteSingleEvent(accessToken, calendarId, id), 180);
     return true;
   } catch (e) {
     console.error("Lỗi khi xoá sự kiện khỏi Google Calendar:", e);
@@ -535,7 +590,7 @@ export async function syncAllSubjectsToGoogle(
   const allOldIds = Array.from(new Set([...existingLevrnIds, ...subjectEventIds]));
 
   if (allOldIds.length > 0) {
-    await runInBatches(allOldIds, 6, (id) => deleteSingleEvent(accessToken, calendarId, id));
+    await runInBatches(allOldIds, 3, (id) => deleteSingleEvent(accessToken, calendarId, id), 180);
   }
 
   // 2. Đẩy lại chính xác từng buổi học của các môn đang bật đồng bộ

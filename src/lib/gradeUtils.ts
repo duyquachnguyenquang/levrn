@@ -7,6 +7,7 @@ import {
   NON_GPA_SUBJECT_CATEGORIES,
   SubjectCategory,
 } from "./types";
+import { compareSemesters } from "./semesterUtils";
 
 /**
  * Kiểm tra môn học có phải môn điều kiện (không tính điểm vào GPA) hay không.
@@ -421,12 +422,8 @@ export function calculateCumulativeGPA(courses: CourseGrade[]): CumulativeGPASum
     earnedCredits += semSummary.earnedCredits;
   }
 
-  // Sắp xếp các học kỳ theo thứ tự thời gian: kỳ mới nhất xếp trước, "Chưa xếp kỳ" ở cuối
-  semesters.sort((a, b) => {
-    if (a.semester === "Chưa xếp kỳ") return 1;
-    if (b.semester === "Chưa xếp kỳ") return -1;
-    return b.semester.localeCompare(a.semester, undefined, { numeric: true });
-  });
+  // Sắp xếp các học kỳ theo thứ tự thời gian: mới nhất -> cũ nhất (HK1 -> HK2 -> HK hè trong từng năm học), "Chưa xếp kỳ" ở cuối
+  semesters.sort((a, b) => compareSemesters(a, b, true));
 
   // Tính GPA tích lũy toàn khóa (loại trừ các môn điều kiện khỏi GPA)
   for (const course of courses) {

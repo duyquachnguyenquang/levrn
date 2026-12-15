@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
   Dialog,
   DialogContent,
@@ -19,15 +19,16 @@ import {
   StudyPlanClassification,
   TaskMaterialItem,
   STUDY_CLASSIFICATIONS,
+  normalizeStudyClassification,
 } from "@/lib/types";
 import { DateTimePicker } from "./DateTimePicker";
 import { CURRENT_SEMESTER } from "@/lib/semesterUtils";
+import { getSupabaseAuthHeaders, prepareGoogleOAuthCookie } from "@/lib/authHeaders";
 import {
   FileText,
   Layers,
   GraduationCap,
   BookOpen,
-  CheckCircle2,
   Clock,
   FolderArchive,
   UploadCloud,
@@ -35,8 +36,19 @@ import {
   Plus,
   Trash2,
   ExternalLink,
+  HardDrive,
+  RefreshCw,
+  Loader2,
+  CornerLeftUp,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+
+interface DriveFileOption {
+  id: string;
+  name: string;
+  mimeType: string;
+  webViewLink: string;
+  isFolder: boolean;
+}
 
 interface TaskFormDialogProps {
   open: boolean;
@@ -59,16 +71,24 @@ export function TaskFormDialog({
   defaultStatus = "todo",
   subjects,
 }: TaskFormDialogProps) {
-  // Hàng 1: Tiêu đề & Phân loại
-  const [title, setTitle] = useState("");
+  // Hàng 1: Phân loại & Tiêu đề
   const [classification, setClassification] = useState<StudyPlanClassification>("theory");
+  const [title, setTitle] = useState("");
 
-  // Hàng 2: Học kỳ, Môn học, Trạng thái
+  // Hàng 2: Học kỳ & Môn học (giữ nguyên status ẩn bên trong, không hiển thị trên form)
   const [semester, setSemester] = useState("");
   const [subjectId, setSubjectId] = useState("");
   const [status, setStatus] = useState<StudyTaskStatus>("todo");
 
-  // Hàng 3: Thời lượng, Hạn chót, Nộp bài
+  // Chọn file bài giảng từ Google Drive của đúng môn học (chỉ cho Tự học lý thuyết)
+  const [driveFiles, setDriveFiles] = useState<DriveFileOption[]>([]);
+  const [driveLoading, setDriveLoading] = useState(false);
+  const [driveError, setDriveError] = useState<string | null>(null);
+  const [driveNeedsAuth, setDriveNeedsAuth] = useState(false);
+  const [selectedDriveValue, setSelectedDriveValue] = useState("");
+  const [driveFolderStack, setDriveFolderStack] = useState<{ id: string; name: string }[]>([]);
+
+  // Hàng 3: Thời lượng, Hạn chót, Link nộp bài
   const [durationMinutes, setDurationMinutes] = useState(60);
   const [deadline, setDeadline] = useState<string | undefined>(undefined);
   const [submissionUrl, setSubmissionUrl] = useState("");
@@ -80,6 +100,14 @@ export function TaskFormDialog({
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const isTheory = classification === "theory";
+
+  // Môn học đang được chọn
+  const selectedSubject = useMemo(
+    () => subjects.find((s) => s.id === subjectId) || null,
+    [subjects, subjectId]
+  );
 
   // Danh sách các học kỳ duy nhất lấy từ danh sách Môn học của tôi
   const availableSemesters = useMemo(() => {
@@ -93,7 +121,7 @@ export function TaskFormDialog({
 
     if (initialData) {
       setTitle(initialData.title);
-      setClassification(initialData.classification || "theory");
+      setClassification(normalizeStudyClassification(initialData.classification));
       setStatus(initialData.status || "todo");
       setDurationMinutes(initialData.durationMinutes || 60);
       setSubmissionUrl(initialData.submissionUrl || "");
@@ -138,8 +166,113 @@ export function TaskFormDialog({
 
     setNewMaterialUrl("");
     setNewMaterialTitle("");
+    setSelectedDriveValue("");
+    setDriveFolderStack([]);
     setErrorMsg(null);
   }, [open, initialData, defaultSubjectId, defaultStatus, subjects, availableSemesters]);
+
+  // Reset thư mục con khi đổi môn học
+  useEffect(() => {
+    setDriveFolderStack([]);
+    setSelectedDriveValue("");
+  }, [subjectId]);
+
+  // Tải danh sách file Google Drive của môn học khi đang chọn phân loại "Tự học lý thuyết"
+  const fetchSubjectDriveFiles = useCallback(async () => {
+    if (!open || !isTheory) return;
+
+    const currentFolder = driveFolderStack[driveFolderStack.length - 1];
+    const subjectDriveUrl = selectedSubject?.driveUrl?.trim();
+
+    if (!currentFolder && !subjectDriveUrl) {
+      setDriveFiles([]);
+      setDriveError(null);
+      setDriveNeedsAuth(false);
+      return;
+    }
+
+    setDriveLoading(true);
+    setDriveError(null);
+    setDriveNeedsAuth(false);
+
+    try {
+      const params = new URLSearchParams();
+      if (currentFolder) {
+        params.set("folderId", currentFolder.id);
+      } else if (subjectDriveUrl) {
+        params.set("folderUrl", subjectDriveUrl);
+      }
+
+      const authHeaders = await getSupabaseAuthHeaders();
+      const res = await fetch(`/api/drive/files?${params.toString()}`, {
+        headers: authHeaders,
+        cache: "no-store",
+      });
+      const data = await res.json();
+
+      if (data.needsGoogleAuth) {
+        setDriveFiles([]);
+        setDriveNeedsAuth(true);
+        setDriveError(data.error || "Cần cấp quyền đọc Google Drive.");
+      } else if (!res.ok || data.error) {
+        setDriveFiles([]);
+        setDriveError(data.error || "Không thể tải danh sách tệp từ Google Drive.");
+      } else {
+        setDriveFiles(Array.isArray(data.files) ? data.files : []);
+      }
+    } catch {
+      setDriveFiles([]);
+      setDriveError("Không thể kết nối tới Google Drive.");
+    } finally {
+      setDriveLoading(false);
+    }
+  }, [open, isTheory, selectedSubject?.driveUrl, driveFolderStack]);
+
+  useEffect(() => {
+    fetchSubjectDriveFiles();
+  }, [fetchSubjectDriveFiles]);
+
+  // Cấp quyền đọc Google Drive thông qua Google OAuth (đặt cookie xác thực trước khi chuyển trang)
+  const handleAuthorizeGoogleDrive = async () => {
+    await prepareGoogleOAuthCookie();
+    const currentPath =
+      typeof window !== "undefined" ? window.location.pathname : "/plans";
+    window.location.href = `/api/auth/google?returnUrl=${encodeURIComponent(currentPath)}`;
+  };
+
+  // Khi người dùng chọn một file hoặc thư mục con từ danh sách Drive
+  const handleSelectDriveItem = (itemId: string) => {
+    if (!itemId) return;
+    const item = driveFiles.find((f) => f.id === itemId);
+    if (!item) return;
+
+    if (item.isFolder) {
+      setDriveFolderStack((prev) => [...prev, { id: item.id, name: item.name }]);
+      setSelectedDriveValue("");
+      return;
+    }
+
+    // Thêm file bài giảng vào danh sách Tài liệu (tránh trùng URL)
+    setMaterials((prev) => {
+      if (prev.some((m) => m.url === item.webViewLink)) return prev;
+      return [
+        ...prev,
+        {
+          id: `drive-${item.id}`,
+          title: item.name,
+          url: item.webViewLink,
+        },
+      ];
+    });
+
+    // Nếu tiêu đề nhiệm vụ đang trống, tự điền theo tên file (bỏ đuôi mở rộng)
+    if (!title.trim()) {
+      const cleanName = item.name.replace(/\.[^/.]+$/, "");
+      setTitle(cleanName);
+    }
+
+    setSelectedDriveValue("");
+  };
 
   // Lọc danh sách môn học thuộc Học kỳ đã chọn
   const semesterSubjects = useMemo(() => {
@@ -213,11 +346,11 @@ export function TaskFormDialog({
       semester: semester || undefined,
       classification,
       status,
-      durationMinutes: Number(durationMinutes) || 60,
+      durationMinutes: isTheory ? 0 : (Number(durationMinutes) || 60),
       subtasks: initialData?.subtasks || undefined,
       checklist: initialData?.checklist || undefined,
       materials: materials.length > 0 ? materials : undefined,
-      submissionUrl: submissionUrl.trim() || undefined,
+      submissionUrl: isTheory ? undefined : (submissionUrl.trim() || undefined),
       deadline: deadline || undefined,
       date: taskDate,
     };
@@ -250,26 +383,10 @@ export function TaskFormDialog({
 
         <form onSubmit={handleSubmit} className="space-y-4 pt-1">
           {/* =========================================================================
-              HÀNG 1: Tiêu đề + Phân loại (đối xứng độ cao h-10)
+              HÀNG 1: Phân loại (đưa lên trước) + Tiêu đề nhiệm vụ
           ========================================================================= */}
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
-            {/* Tiêu đề */}
-            <div className="sm:col-span-8 flex flex-col justify-end">
-              <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground h-5 mb-1.5">
-                <FileText className="h-3.5 w-3.5 text-[#7D39EB]" />
-                <span>Tiêu đề nhiệm vụ</span>
-                <span className="text-destructive">*</span>
-              </Label>
-              <Input
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="VD: Luyện 30 câu trắc nghiệm Cây nhị phân tìm kiếm..."
-                className="h-10 text-xs sm:text-sm rounded-lg bg-background/80 border-input focus-visible:ring-[#7D39EB]"
-                autoFocus
-              />
-            </div>
-
-            {/* Phân loại (Drop-box) */}
+            {/* Phân loại (Drop-box đứng đầu) */}
             <div className="sm:col-span-4 flex flex-col justify-end">
               <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground h-5 mb-1.5">
                 <Layers className="h-3.5 w-3.5 text-[#7D39EB]" />
@@ -288,12 +405,28 @@ export function TaskFormDialog({
                 ))}
               </select>
             </div>
+
+            {/* Tiêu đề */}
+            <div className="sm:col-span-8 flex flex-col justify-end">
+              <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground h-5 mb-1.5">
+                <FileText className="h-3.5 w-3.5 text-[#7D39EB]" />
+                <span>Tiêu đề nhiệm vụ</span>
+                <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="VD: Xem trước Chương 1..."
+                className="h-10 text-xs sm:text-sm rounded-lg bg-background/80 border-input focus-visible:ring-[#7D39EB]"
+                autoFocus
+              />
+            </div>
           </div>
 
           {/* =========================================================================
-              HÀNG 2: Học kỳ + Môn học + Trạng thái (3 cột đều nhau, đồng bộ h-10)
+              HÀNG 2: Học kỳ + Môn học (bỏ Trạng thái Đã xong/Chưa xong khỏi modal)
           ========================================================================= */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             {/* Học kỳ */}
             <div className="flex flex-col justify-end">
               <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground h-5 mb-1.5">
@@ -333,44 +466,126 @@ export function TaskFormDialog({
                 ))}
               </select>
             </div>
-
-            {/* Trạng thái */}
-            <div className="flex flex-col justify-end">
-              <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground h-5 mb-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5 text-[#7D39EB]" />
-                <span>Trạng thái</span>
-              </Label>
-              <select
-                value={status}
-                onChange={(e) => setStatus(e.target.value as StudyTaskStatus)}
-                className="w-full h-10 rounded-lg border border-input bg-background/80 px-3 text-xs sm:text-sm font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-[#7D39EB] cursor-pointer"
-              >
-                <option value="todo">Chưa xong</option>
-                <option value="completed">Đã xong</option>
-              </select>
-            </div>
           </div>
 
           {/* =========================================================================
-              HÀNG 3: Thời lượng (tự nhập số phút) + Hạn chót + Nộp bài (3 cột đồng bộ h-10)
+              CHỌN FILE TỪ GOOGLE DRIVE CỦA MÔN HỌC (Chỉ hiển thị ở phân loại Tự học lý thuyết)
           ========================================================================= */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-            {/* Thời lượng (Người dùng tự nhập, bỏ gợi ý) */}
+          {isTheory && (
             <div className="flex flex-col justify-end">
-              <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground h-5 mb-1.5">
-                <Clock className="h-3.5 w-3.5 text-[#7D39EB]" />
-                <span>Thời lượng (phút)</span>
-              </Label>
-              <Input
-                type="number"
-                min={5}
-                step={5}
-                value={durationMinutes}
-                onChange={(e) => setDurationMinutes(Number(e.target.value))}
-                placeholder="60"
-                className="h-10 text-xs sm:text-sm rounded-lg bg-background/80 font-mono font-bold border-input"
-              />
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground h-5">
+                  <HardDrive className="h-3.5 w-3.5 text-[#7D39EB]" />
+                  <span>
+                    File bài giảng từ Google Drive
+                    {driveFolderStack.length > 0
+                      ? ` / ${driveFolderStack[driveFolderStack.length - 1].name}`
+                      : ""}
+                  </span>
+                </Label>
+                {selectedSubject?.driveUrl && (
+                  <div className="flex items-center gap-1">
+                    {driveFolderStack.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setDriveFolderStack((prev) => prev.slice(0, -1))}
+                        className="h-6 w-6 rounded-md border border-border/70 bg-background/80 hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors"
+                        title="Quay lại thư mục cha"
+                        aria-label="Quay lại thư mục cha"
+                      >
+                        <CornerLeftUp className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => fetchSubjectDriveFiles()}
+                      disabled={driveLoading}
+                      className="h-6 w-6 rounded-md border border-border/70 bg-background/80 hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors disabled:opacity-50"
+                      title="Tải lại danh sách file Drive"
+                      aria-label="Tải lại danh sách file Drive"
+                    >
+                      <RefreshCw className={`h-3 w-3 ${driveLoading ? "animate-spin" : ""}`} />
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {!selectedSubject?.driveUrl ? (
+                <div className="h-10 px-3 rounded-lg border border-dashed border-border/80 bg-background/40 text-xs text-muted-foreground flex items-center justify-between gap-2">
+                  <span className="truncate">
+                    Môn học này chưa gắn link thư mục Google Drive.
+                  </span>
+                </div>
+              ) : driveNeedsAuth ? (
+                <div className="h-10 px-3 rounded-lg border border-[#7D39EB]/40 bg-[#7D39EB]/10 text-xs flex items-center justify-between gap-2">
+                  <span className="text-foreground truncate">
+                    {driveError || "Cần cấp quyền đọc Google Drive để chọn file bài giảng."}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleAuthorizeGoogleDrive}
+                    className="px-2.5 py-1 rounded-md bg-[#7D39EB] hover:bg-[#6D28D9] text-white font-bold text-[11px] shrink-0 transition-colors cursor-pointer"
+                  >
+                    Cấp quyền Drive
+                  </button>
+                </div>
+              ) : driveError ? (
+                <div className="h-10 px-3 rounded-lg border border-destructive/40 bg-destructive/10 text-xs text-destructive flex items-center justify-between gap-2">
+                  <span className="truncate">{driveError}</span>
+                </div>
+              ) : (
+                <div className="relative flex items-center">
+                  <select
+                    value={selectedDriveValue}
+                    onChange={(e) => handleSelectDriveItem(e.target.value)}
+                    disabled={driveLoading}
+                    className="w-full h-10 rounded-lg border border-input bg-background/80 px-3 text-xs sm:text-sm font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-[#7D39EB] cursor-pointer disabled:opacity-60"
+                  >
+                    <option value="">
+                      {driveLoading
+                        ? "Đang tải danh sách file từ Google Drive..."
+                        : driveFiles.length === 0
+                        ? "Thư mục Google Drive trống"
+                        : `Chọn file bài giảng (${driveFiles.length} mục)...`}
+                    </option>
+                    {driveFiles.map((file) => (
+                      <option key={file.id} value={file.id}>
+                        {file.isFolder ? `[Thư mục] ${file.name}` : file.name}
+                      </option>
+                    ))}
+                  </select>
+                  {driveLoading && (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#7D39EB] absolute right-8 pointer-events-none" />
+                  )}
+                </div>
+              )}
             </div>
+          )}
+
+          {/* =========================================================================
+              HÀNG 3:
+              - Tự học lý thuyết: chỉ giữ Hạn chót (bỏ Thời lượng & Link nộp bài)
+              - Các loại khác: Thời lượng + Hạn chót + Link nộp bài
+          ========================================================================= */}
+          <div className={isTheory ? "grid grid-cols-1 gap-3.5" : "grid grid-cols-1 sm:grid-cols-3 gap-3.5"}>
+            {/* Thời lượng (ẩn ở phân loại Tự học lý thuyết) */}
+            {!isTheory && (
+              <div className="flex flex-col justify-end">
+                <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground h-5 mb-1.5">
+                  <Clock className="h-3.5 w-3.5 text-[#7D39EB]" />
+                  <span>Thời lượng (phút)</span>
+                </Label>
+                <Input
+                  type="number"
+                  min={5}
+                  step={5}
+                  value={durationMinutes}
+                  onChange={(e) => setDurationMinutes(Number(e.target.value))}
+                  placeholder="60"
+                  className="h-10 text-xs sm:text-sm rounded-lg bg-background/80 font-mono font-bold border-input"
+                />
+              </div>
+            )}
 
             {/* Hạn chót (Drop-down calendar) */}
             <div className="flex flex-col justify-end">
@@ -386,19 +601,21 @@ export function TaskFormDialog({
               />
             </div>
 
-            {/* Nộp bài (Link nộp bài) */}
-            <div className="flex flex-col justify-end">
-              <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground h-5 mb-1.5">
-                <UploadCloud className="h-3.5 w-3.5 text-[#7D39EB]" />
-                <span>Link nộp bài</span>
-              </Label>
-              <Input
-                value={submissionUrl}
-                onChange={(e) => setSubmissionUrl(e.target.value)}
-                placeholder="https://courses.ut.edu.vn/..."
-                className="h-10 text-xs sm:text-sm rounded-lg bg-background/80 font-mono border-input"
-              />
-            </div>
+            {/* Nộp bài (ẩn ở phân loại Tự học lý thuyết) */}
+            {!isTheory && (
+              <div className="flex flex-col justify-end">
+                <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground h-5 mb-1.5">
+                  <UploadCloud className="h-3.5 w-3.5 text-[#7D39EB]" />
+                  <span>Link nộp bài</span>
+                </Label>
+                <Input
+                  value={submissionUrl}
+                  onChange={(e) => setSubmissionUrl(e.target.value)}
+                  placeholder="https://courses.ut.edu.vn/..."
+                  className="h-10 text-xs sm:text-sm rounded-lg bg-background/80 font-mono border-input"
+                />
+              </div>
+            )}
           </div>
 
           {/* =========================================================================
@@ -445,37 +662,30 @@ export function TaskFormDialog({
               </div>
             )}
 
-            {/* Nhập link tài liệu mới: 3 ô trên cùng 1 hàng đồng bộ h-10 */}
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
-              <div className="sm:col-span-7">
-                <Input
-                  value={newMaterialUrl}
-                  onChange={(e) => setNewMaterialUrl(e.target.value)}
-                  placeholder="Dán link tài liệu (Google Drive, LMS, PDF)..."
-                  className="h-10 text-xs sm:text-sm rounded-lg bg-background/80 font-mono border-input"
-                />
-              </div>
-              <div className="sm:col-span-3">
-                <Input
-                  value={newMaterialTitle}
-                  onChange={(e) => setNewMaterialTitle(e.target.value)}
-                  placeholder="Tên gợi nhớ (tuỳ chọn)"
-                  className="h-10 text-xs sm:text-sm rounded-lg bg-background/80 border-input"
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  onClick={handleAddMaterial}
-                  className="w-full h-10 rounded-lg text-xs font-bold border-border/80 hover:bg-[#7D39EB]/15 hover:text-[#7D39EB] cursor-pointer"
-                  title="Thêm tài liệu"
-                  aria-label="Thêm tài liệu"
-                >
-                  <Plus className="h-4 w-4" />
-                </Button>
-              </div>
+            {/* Nhập link tài liệu mới: Trải đều 100% chiều ngang pop-up */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full">
+              <Input
+                value={newMaterialUrl}
+                onChange={(e) => setNewMaterialUrl(e.target.value)}
+                placeholder="Dán link tài liệu (Google Drive, LMS, PDF)..."
+                className="h-10 flex-[2] min-w-0 text-xs sm:text-sm rounded-lg bg-background/80 font-mono border-input"
+              />
+              <Input
+                value={newMaterialTitle}
+                onChange={(e) => setNewMaterialTitle(e.target.value)}
+                placeholder="Tên gợi nhớ (tuỳ chọn)"
+                className="h-10 flex-1 min-w-0 text-xs sm:text-sm rounded-lg bg-background/80 border-input"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleAddMaterial}
+                className="h-10 w-full sm:w-10 p-0 shrink-0 rounded-lg text-xs font-bold border-border/80 hover:bg-[#7D39EB]/15 hover:text-[#7D39EB] cursor-pointer flex items-center justify-center"
+                title="Thêm tài liệu"
+                aria-label="Thêm tài liệu"
+              >
+                <Plus className="h-4 w-4" />
+              </Button>
             </div>
           </div>
 

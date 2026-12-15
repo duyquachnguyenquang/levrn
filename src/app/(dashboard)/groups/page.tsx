@@ -388,113 +388,82 @@ export default function GroupsPage() {
         </Popover>
       </div>
 
-      {/* Danh sách các nhóm đồ án (Chỉ dạng Danh sách - List với Header ghim cố định, chỉ cuộn phần thân) */}
+      {/* Danh sách các nhóm đồ án (Dạng bảng giống trang Môn học, Header ghim cố định, chỉ cuộn thân bảng) */}
       {isLoading ? (
         <div className="flex-1 flex items-center justify-center text-sm text-muted-foreground">
           Đang tải danh sách nhóm đồ án...
         </div>
       ) : filteredGroups.length > 0 ? (
-        <div className="flex-1 min-h-0 flex flex-col w-full gap-2 overflow-hidden">
-          {/* Header của List ghim cố định */}
-          <div className="shrink-0 rounded-lg border border-border/80 bg-card px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground shadow-xs flex md:grid md:grid-cols-12 items-center justify-between gap-3">
-            <div className="md:col-span-5 flex items-center gap-2.5 min-w-0">
-              <span className="w-14 text-center shrink-0">Mã môn</span>
-              <span>Nhóm &amp; Đề tài ({filteredGroups.length})</span>
-            </div>
-            <div className="hidden md:block md:col-span-2">Trạng thái</div>
-            <div className="hidden md:block md:col-span-2">Tiến độ</div>
-            <div className="hidden md:block md:col-span-2">Thành viên &amp; Hạn</div>
-            <div className="md:col-span-1 text-right shrink-0">Thao tác</div>
-          </div>
-
-          <div className="flex-1 min-h-0 overflow-y-auto space-y-2 pr-0.5">
+        <div className="flex-1 min-h-0 flex flex-col w-full overflow-hidden">
+          {/* Giao diện Mobile (< md): Card hàng gọn đẹp, không kéo ngang */}
+          <div className="md:hidden flex-1 min-h-0 overflow-y-auto space-y-2 pb-1">
             {filteredGroups.map((group) => {
               const statusMeta =
                 GROUP_STATUS_META[group.status] || GROUP_STATUS_META.planning;
-              const totalTasks = group.tasks?.length || 0;
-              const doneTasks = group.tasks?.filter((t) => t.status === "done").length || 0;
-              const progress =
-                totalTasks > 0
-                  ? Math.round((doneTasks / totalTasks) * 100)
-                  : group.status === "completed" || group.status === "submitted"
-                  ? 100
-                  : 0;
               const matchedSubject = subjects.find((s) => s.id === group.subjectId);
               const accentColor = matchedSubject?.color || "#7D39EB";
+              const deadlineFormatted = group.deadline
+                ? (() => {
+                    const d = new Date(group.deadline);
+                    if (isNaN(d.getTime())) return group.deadline.slice(0, 10);
+                    return `${String(d.getDate()).padStart(2, "0")}/${String(
+                      d.getMonth() + 1
+                    ).padStart(2, "0")}/${d.getFullYear()}`;
+                  })()
+                : "";
 
               return (
                 <div
                   key={group.id}
                   onClick={() => handleOpenDetail(group)}
-                  className="w-full rounded-lg border border-border/80 bg-card hover:border-[#7D39EB]/50 transition-all px-3.5 py-3 flex md:grid md:grid-cols-12 items-center justify-between gap-3 cursor-pointer shadow-2xs"
+                  className="w-full rounded-lg border border-border/80 bg-card p-3 flex items-center justify-between gap-2.5 shadow-2xs hover:border-[#7D39EB]/40 transition-all cursor-pointer"
                 >
-                  {/* Mã môn (w-14 cố định) + Tên nhóm & Đề tài */}
-                  <div className="md:col-span-5 flex items-center gap-2.5 min-w-0 flex-1">
-                    <span
-                      className="w-14 h-5 inline-flex items-center justify-center font-mono font-black text-[10px] sm:text-[11px] rounded-xs shrink-0 text-center truncate px-1 text-white"
-                      style={{ backgroundColor: accentColor }}
-                      title={group.subjectCode || "GRP"}
-                    >
-                      {group.subjectCode || "GRP"}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <MarqueeText
-                        text={group.name}
-                        className="font-bold text-sm text-foreground"
-                      />
-                      {group.topic && (
-                        <MarqueeText
-                          text={group.topic}
-                          className="text-[11px] text-muted-foreground"
-                        />
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Trạng thái */}
-                  <div className="hidden md:flex md:col-span-2 items-center">
-                    <span
-                      className="px-2 py-0.5 rounded-xs text-[10px] font-bold border"
-                      style={{
-                        backgroundColor: `${statusMeta.color}18`,
-                        color: statusMeta.color,
-                        borderColor: `${statusMeta.color}40`,
-                      }}
-                    >
-                      {statusMeta.label}
-                    </span>
-                  </div>
-
-                  {/* Tiến độ */}
-                  <div className="hidden md:flex md:col-span-2 items-center gap-2">
-                    <div className="flex-1 h-1.5 rounded-sm bg-muted overflow-hidden">
-                      <div
-                        className="h-full bg-[#7D39EB] rounded-sm transition-all"
-                        style={{ width: `${progress}%` }}
-                      />
-                    </div>
-                    <span className="text-[11px] font-mono font-bold text-foreground w-9 text-right shrink-0">
-                      {progress}%
-                    </span>
-                  </div>
-
-                  {/* Thành viên & Hạn nộp */}
-                  <div className="hidden md:flex md:col-span-2 items-center gap-3 text-[11px] text-muted-foreground font-mono">
-                    <span className="flex items-center gap-1 shrink-0">
-                      <Users className="h-3 w-3 text-[#7D39EB]" />
-                      {group.members?.length || 0}
-                    </span>
-                    {group.deadline && (
-                      <span className="flex items-center gap-1 truncate">
-                        <Calendar className="h-3 w-3 text-amber-500 shrink-0" />
-                        <span className="truncate">{group.deadline.slice(0, 10)}</span>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span
+                        className="w-14 h-5 inline-flex items-center justify-center font-mono font-black text-[10px] rounded-md shrink-0 text-center tracking-tight truncate px-1"
+                        style={{
+                          backgroundColor: `${accentColor}20`,
+                          color: accentColor,
+                          border: `1px solid ${accentColor}40`,
+                        }}
+                      >
+                        {group.subjectCode || "GRP"}
                       </span>
+                      <div className="min-w-0 flex-1">
+                        <MarqueeText
+                          text={group.name}
+                          className="font-bold text-sm text-foreground"
+                        />
+                      </div>
+                    </div>
+                    {group.topic && (
+                      <MarqueeText
+                        text={group.topic}
+                        className="text-[11px] text-muted-foreground"
+                      />
                     )}
+                    <div className="flex items-center gap-2.5 text-[11px] text-muted-foreground font-mono pt-0.5">
+                      <span
+                        className="px-1.5 py-0.5 rounded-md text-[10px] font-sans font-bold border"
+                        style={{
+                          backgroundColor: `${statusMeta.color}18`,
+                          color: statusMeta.color,
+                          borderColor: `${statusMeta.color}40`,
+                        }}
+                      >
+                        {statusMeta.label}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Users className="h-3 w-3 text-[#7D39EB]" />
+                        {group.members?.length || 0}
+                      </span>
+                      {deadlineFormatted && <span>{deadlineFormatted}</span>}
+                    </div>
                   </div>
 
-                  {/* Thao tác Icon-only */}
                   <div
-                    className="md:col-span-1 flex items-center justify-end gap-1.5 shrink-0"
+                    className="flex items-center gap-1.5 shrink-0"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <Button
@@ -502,27 +471,197 @@ export default function GroupsPage() {
                       variant="outline"
                       size="icon"
                       onClick={() => handleOpenEdit(group)}
-                      className="h-8 w-8 rounded-md border-border/80 text-muted-foreground hover:text-[#7D39EB] hover:border-[#7D39EB]/50 cursor-pointer"
+                      className="min-h-[40px] min-w-[40px] h-10 w-10 rounded-md border-border/80 text-muted-foreground hover:text-[#7D39EB] hover:border-[#7D39EB]/50 cursor-pointer"
                       title={`Chỉnh sửa nhóm ${group.name}`}
                       aria-label={`Chỉnh sửa nhóm ${group.name}`}
                     >
-                      <Pencil className="h-3.5 w-3.5" />
+                      <Pencil className="h-4 w-4" />
                     </Button>
                     <Button
                       type="button"
                       variant="outline"
                       size="icon"
                       onClick={() => deleteGroup(group.id)}
-                      className="h-8 w-8 rounded-md border-border/80 text-muted-foreground hover:text-destructive hover:border-destructive/40 hover:bg-destructive/10 cursor-pointer"
+                      className="min-h-[40px] min-w-[40px] h-10 w-10 rounded-md border-border/80 text-muted-foreground hover:text-destructive hover:border-destructive/40 hover:bg-destructive/10 cursor-pointer"
                       title={`Xoá nhóm ${group.name}`}
                       aria-label={`Xoá nhóm ${group.name}`}
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
                 </div>
               );
             })}
+          </div>
+
+          {/* Giao diện Desktop (md trở lên): Bảng chuẩn giống trang Môn học */}
+          <div className="hidden md:flex flex-col flex-1 min-h-0 w-full rounded-lg border border-border/80 bg-card shadow-xs overflow-hidden">
+            <div className="flex-1 min-h-0 overflow-y-auto">
+              <table className="w-full table-fixed text-left border-collapse">
+                <thead className="sticky top-0 z-20">
+                  <tr className="border-b border-border/80 bg-card text-[11px] font-bold text-muted-foreground uppercase tracking-wider shadow-xs">
+                    <th className="w-[84px] py-3 px-3 whitespace-nowrap bg-muted/95 backdrop-blur-md border-b border-border/80 first:rounded-tl-lg">
+                      Mã môn
+                    </th>
+                    <th className="py-3 px-3 bg-muted/95 backdrop-blur-md border-b border-border/80">
+                      Nhóm &amp; Đề tài ({filteredGroups.length})
+                    </th>
+                    <th className="w-[136px] py-3 px-2.5 whitespace-nowrap bg-muted/95 backdrop-blur-md border-b border-border/80">
+                      Trạng thái
+                    </th>
+                    <th className="w-[144px] py-3 px-2.5 whitespace-nowrap bg-muted/95 backdrop-blur-md border-b border-border/80">
+                      Tiến độ
+                    </th>
+                    <th className="w-[92px] py-3 px-2 whitespace-nowrap text-center bg-muted/95 backdrop-blur-md border-b border-border/80">
+                      Thành viên
+                    </th>
+                    <th className="w-[112px] py-3 px-2 whitespace-nowrap text-center bg-muted/95 backdrop-blur-md border-b border-border/80">
+                      Hạn nộp
+                    </th>
+                    <th className="w-[96px] py-3 px-3 pr-4 whitespace-nowrap text-right bg-muted/95 backdrop-blur-md border-b border-border/80 last:rounded-tr-lg">
+                      Thao tác
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/50 text-xs">
+                  {filteredGroups.map((group) => {
+                    const statusMeta =
+                      GROUP_STATUS_META[group.status] || GROUP_STATUS_META.planning;
+                    const totalTasks = group.tasks?.length || 0;
+                    const doneTasks = group.tasks?.filter((t) => t.status === "done").length || 0;
+                    const progress =
+                      totalTasks > 0
+                        ? Math.round((doneTasks / totalTasks) * 100)
+                        : group.status === "completed" || group.status === "submitted"
+                        ? 100
+                        : 0;
+                    const matchedSubject = subjects.find((s) => s.id === group.subjectId);
+                    const accentColor = matchedSubject?.color || "#7D39EB";
+                    const deadlineFormatted = group.deadline
+                      ? (() => {
+                          const d = new Date(group.deadline);
+                          if (isNaN(d.getTime())) return group.deadline.slice(0, 10);
+                          return `${String(d.getDate()).padStart(2, "0")}/${String(
+                            d.getMonth() + 1
+                          ).padStart(2, "0")}/${d.getFullYear()}`;
+                        })()
+                      : "";
+
+                    return (
+                      <tr
+                        key={group.id}
+                        onClick={() => handleOpenDetail(group)}
+                        className="group hover:bg-muted/30 transition-colors cursor-pointer"
+                      >
+                        {/* Mã môn (w-14 h-6 giống bảng Môn học) */}
+                        <td className="py-3 px-3 whitespace-nowrap">
+                          <span
+                            className="w-14 h-6 inline-flex items-center justify-center font-mono font-black text-[11px] rounded-md shadow-2xs text-center truncate px-1"
+                            style={{
+                              backgroundColor: `${accentColor}20`,
+                              color: accentColor,
+                              border: `1px solid ${accentColor}40`,
+                            }}
+                            title={group.subjectCode || "GRP"}
+                          >
+                            {group.subjectCode || "GRP"}
+                          </span>
+                        </td>
+
+                        {/* Nhóm & Đề tài */}
+                        <td className="py-3 px-3 min-w-0">
+                          <div className="min-w-0">
+                            <MarqueeText
+                              text={group.name}
+                              className="font-bold text-sm text-foreground group-hover:text-[#7D39EB] transition-colors"
+                            />
+                            {group.topic && (
+                              <MarqueeText
+                                text={group.topic}
+                                className="text-[11px] text-muted-foreground mt-0.5"
+                              />
+                            )}
+                          </div>
+                        </td>
+
+                        {/* Trạng thái */}
+                        <td className="py-3 px-2.5 whitespace-nowrap">
+                          <span
+                            className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold border"
+                            style={{
+                              backgroundColor: `${statusMeta.color}18`,
+                              color: statusMeta.color,
+                              borderColor: `${statusMeta.color}40`,
+                            }}
+                          >
+                            {statusMeta.label}
+                          </span>
+                        </td>
+
+                        {/* Tiến độ */}
+                        <td className="py-3 px-2.5 whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            <div className="flex-1 h-1.5 rounded-sm bg-muted overflow-hidden">
+                              <div
+                                className="h-full bg-[#7D39EB] rounded-sm transition-all"
+                                style={{ width: `${progress}%` }}
+                              />
+                            </div>
+                            <span className="text-[11px] font-mono font-bold text-foreground w-8 text-right shrink-0">
+                              {progress}%
+                            </span>
+                          </div>
+                        </td>
+
+                        {/* Thành viên */}
+                        <td className="py-3 px-2 whitespace-nowrap text-center font-mono font-bold text-foreground">
+                          <span className="inline-flex items-center justify-center gap-1">
+                            <Users className="h-3.5 w-3.5 text-[#7D39EB]" />
+                            {group.members?.length || 0}
+                          </span>
+                        </td>
+
+                        {/* Hạn nộp (dd/mm/yyyy) */}
+                        <td className="py-3 px-2 whitespace-nowrap text-center font-mono font-semibold text-muted-foreground">
+                          {deadlineFormatted || ""}
+                        </td>
+
+                        {/* Thao tác Icon-only: Chỉnh sửa & Xoá */}
+                        <td
+                          className="py-3 px-3 pr-4 whitespace-nowrap text-right"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <div className="flex items-center justify-end gap-1.5">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon"
+                              onClick={() => handleOpenEdit(group)}
+                              className="h-8 w-8 rounded-md border-border/80 text-muted-foreground hover:text-[#7D39EB] hover:border-[#7D39EB]/50 cursor-pointer"
+                              title={`Chỉnh sửa nhóm ${group.name}`}
+                              aria-label={`Chỉnh sửa nhóm ${group.name}`}
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon"
+                              onClick={() => deleteGroup(group.id)}
+                              className="h-8 w-8 rounded-md border-border/80 text-muted-foreground hover:text-destructive hover:border-destructive/40 hover:bg-destructive/10 cursor-pointer"
+                              title={`Xoá nhóm ${group.name}`}
+                              aria-label={`Xoá nhóm ${group.name}`}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       ) : (
