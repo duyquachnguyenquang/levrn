@@ -285,7 +285,7 @@ export function DashboardTasksCard({
   }, [allWeekItems]);
 
   return (
-    <Card className="rounded-lg border border-border/80 bg-card p-3.5 sm:p-5 shadow-xs flex flex-col transition-all duration-300 hover:border-border/90 hover:shadow-md h-full min-h-[380px]">
+    <Card className="rounded-lg border border-border/80 bg-card p-3.5 sm:p-5 shadow-xs flex flex-col transition-colors duration-300 hover:border-border/90 hover:shadow-md h-full min-h-[380px]">
       {/* 1. Header Tinh gọn - Ngang hàng trên cả PC & Mobile, căn phải cụm nút: 1. Bộ lọc (icon Đầu lọc), 2. Sắp xếp, 3. Tìm kiếm (Rule 1.1, Rule 1.13) */}
       <div className="flex flex-row items-center justify-between gap-2 sm:gap-3 pb-3 border-b border-border/60 shrink-0">
         {/* Tiêu đề card */}
@@ -293,7 +293,7 @@ export function DashboardTasksCard({
           <div className="h-8 w-8 rounded-md bg-[#7D39EB]/15 text-[#7D39EB] flex items-center justify-center shrink-0">
             <CheckSquare className="h-4 w-4" />
           </div>
-          <h3 className="font-extrabold text-base text-foreground leading-tight truncate">
+          <h3 className="font-bold text-base text-foreground leading-tight truncate">
             Nhiệm vụ
           </h3>
           <span className="text-[11px] font-mono font-bold text-muted-foreground shrink-0">
@@ -308,7 +308,7 @@ export function DashboardTasksCard({
             variant="outline"
             size="icon"
             onClick={() => setIsGoogleTasksOpen(true)}
-            className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-8 rounded-md border border-border/80 text-muted-foreground hover:text-[#7D39EB] hover:border-[#7D39EB]/60 hover:bg-[#7D39EB]/10 transition-all active:scale-95 shrink-0"
+            className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-8 rounded-md border border-border/80 text-muted-foreground hover:text-[#7D39EB] hover:border-[#7D39EB]/60 hover:bg-[#7D39EB]/10 transition-colors active:scale-95 shrink-0"
             title="Đồng bộ nhiệm vụ lên Google Tasks"
             aria-label="Đồng bộ Google Tasks"
           >
@@ -322,7 +322,7 @@ export function DashboardTasksCard({
                 variant="outline"
                 size="icon"
                 className={cn(
-                  "min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-8 rounded-md border border-border/80 transition-all active:scale-95 shrink-0",
+                  "min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-8 rounded-md border border-border/80 transition-colors active:scale-95 shrink-0",
                   filterType !== "all"
                     ? "border-[#7D39EB] text-[#7D39EB] bg-[#7D39EB]/10"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted"
@@ -337,7 +337,7 @@ export function DashboardTasksCard({
               align="end"
               className="w-56 p-2 rounded-md border border-border/80 bg-card shadow-lg space-y-1"
             >
-              <div className="px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              <div className="px-2 py-1 text-[11px] font-bold text-muted-foreground">
                 Phân loại nhiệm vụ
               </div>
               {[
@@ -357,7 +357,7 @@ export function DashboardTasksCard({
                       setIsFilterOpen(false);
                     }}
                     className={cn(
-                      "w-full px-2.5 py-2 rounded-md text-xs font-semibold flex items-center justify-between cursor-pointer transition-all",
+                      "w-full px-2.5 py-2 rounded-md text-xs font-semibold flex items-center justify-between cursor-pointer transition-colors",
                       isSelected
                         ? "bg-[#7D39EB]/15 text-[#7D39EB] font-bold"
                         : "hover:bg-muted text-foreground/80"
@@ -387,7 +387,7 @@ export function DashboardTasksCard({
               <Button
                 variant="outline"
                 size="icon"
-                className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-8 rounded-md border border-border/80 hover:bg-muted text-muted-foreground hover:text-foreground shrink-0 transition-all active:scale-95"
+                className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-8 rounded-md border border-border/80 hover:bg-muted text-muted-foreground hover:text-foreground shrink-0 transition-colors active:scale-95"
                 title="Sắp xếp nhiệm vụ"
                 aria-label="Sắp xếp nhiệm vụ"
               >
@@ -400,7 +400,7 @@ export function DashboardTasksCard({
             >
               {/* 1. Tích chọn biến sắp xếp */}
               <div className="space-y-1.5">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block">
+                <span className="text-[11px] font-bold text-muted-foreground block">
                   Sắp xếp theo
                 </span>
                 <div className="space-y-1">
@@ -414,7 +414,7 @@ export function DashboardTasksCard({
                       type="button"
                       onClick={() => setSortType(item.key as TaskSortType)}
                       className={cn(
-                        "w-full px-2.5 py-1.5 rounded-md text-xs font-semibold flex items-center justify-between cursor-pointer transition-all",
+                        "w-full px-2.5 py-1.5 rounded-md text-xs font-semibold flex items-center justify-between cursor-pointer transition-colors",
                         sortType === item.key
                           ? "bg-[#7D39EB]/15 text-[#7D39EB]"
                           : "hover:bg-muted text-foreground/80"
@@ -431,7 +431,7 @@ export function DashboardTasksCard({
 
               {/* 2. Dropdown cơ chế */}
               <div className="space-y-1.5 pt-2 border-t border-border/60">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block">
+                <span className="text-[11px] font-bold text-muted-foreground block">
                   Thứ tự sắp xếp
                 </span>
                 <select
@@ -453,7 +453,7 @@ export function DashboardTasksCard({
                 variant="outline"
                 size="icon"
                 className={cn(
-                  "min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-8 rounded-md border border-border/80 transition-all active:scale-95 shrink-0",
+                  "min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-8 rounded-md border border-border/80 transition-colors active:scale-95 shrink-0",
                   searchQuery
                     ? "border-[#7D39EB] text-[#7D39EB] bg-[#7D39EB]/10"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted"
@@ -503,7 +503,7 @@ export function DashboardTasksCard({
               <div
                 key={task.id}
                 className={cn(
-                  "h-11 px-2.5 sm:px-3 rounded-md border flex items-center justify-between gap-2 overflow-hidden transition-all text-left",
+                  "h-11 px-2.5 sm:px-3 rounded-md border flex items-center justify-between gap-2 overflow-hidden transition-colors text-left",
                   task.completed
                     ? "bg-muted/20 border-border/40 opacity-70"
                     : isToday
@@ -554,7 +554,7 @@ export function DashboardTasksCard({
                   {/* Badge Ngày & Thời gian nổi bật */}
                   <div
                     className={cn(
-                      "px-2 py-0.5 rounded-md font-mono text-[10px] sm:text-[10.5px] font-bold flex items-center gap-1 shrink-0 border shadow-2xs transition-all",
+                      "px-2 py-0.5 rounded-md font-mono text-[10px] sm:text-[10.5px] font-bold flex items-center gap-1 shrink-0 border shadow-2xs transition-colors",
                       task.completed
                         ? "bg-muted/40 text-muted-foreground/60 border-border/40"
                         : isOverdue
@@ -575,7 +575,7 @@ export function DashboardTasksCard({
                     <button
                       type="button"
                       onClick={() => onTogglePersonalTask(task.id, !task.completed)}
-                      className="h-8 w-8 rounded-md hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer transition-all active:scale-95 shrink-0"
+                      className="h-8 w-8 rounded-md hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer transition-colors active:scale-95 shrink-0"
                       title={task.completed ? "Đánh dấu chưa hoàn thành" : "Hoàn thành nhiệm vụ"}
                       aria-label={task.completed ? "Đánh dấu chưa hoàn thành" : "Hoàn thành nhiệm vụ"}
                     >
@@ -589,7 +589,7 @@ export function DashboardTasksCard({
                     <button
                       type="button"
                       onClick={() => onToggleGroupTask(task.groupId!, task.id, !task.completed)}
-                      className="h-8 w-8 rounded-md hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer transition-all active:scale-95 shrink-0"
+                      className="h-8 w-8 rounded-md hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer transition-colors active:scale-95 shrink-0"
                       title={task.completed ? "Đánh dấu chưa xong" : "Hoàn thành nhiệm vụ nhóm"}
                       aria-label={task.completed ? "Đánh dấu chưa xong" : "Hoàn thành nhiệm vụ nhóm"}
                     >

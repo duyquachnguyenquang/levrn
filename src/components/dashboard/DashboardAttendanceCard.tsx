@@ -151,7 +151,7 @@ export function DashboardAttendanceCard({
   return (
     <>
       {/* Container Thẻ chỉ bo tròn 5-10% (rounded-lg) theo Rule 1.6 */}
-      <Card id="attendance-card" className="rounded-lg border border-border/80 bg-card p-3.5 sm:p-5 shadow-xs flex flex-col justify-between transition-all duration-300 hover:border-border/90 hover:shadow-md h-full min-h-[380px] scroll-mt-6">
+      <Card id="attendance-card" className="rounded-lg border border-border/80 bg-card p-3.5 sm:p-5 shadow-xs flex flex-col justify-between transition-colors duration-300 hover:border-border/90 hover:shadow-md h-full min-h-[380px] scroll-mt-6">
         {/* 1. Header Tinh gọn - Ngang hàng trên cả PC & Mobile, căn phải cụm nút: Bộ lọc, Sắp xếp, Tìm kiếm */}
         <div className="flex flex-row items-center justify-between gap-2 sm:gap-3 pb-3 border-b border-border/60">
           {/* Tiêu đề card */}
@@ -159,7 +159,7 @@ export function DashboardAttendanceCard({
             <div className="h-8 w-8 rounded-md bg-[#7D39EB]/15 text-[#7D39EB] flex items-center justify-center shrink-0">
               <CheckCircle2 className="h-4 w-4" />
             </div>
-            <h3 className="font-extrabold text-base text-foreground leading-tight truncate">
+            <h3 className="font-bold text-base text-foreground leading-tight truncate">
               Điểm danh
             </h3>
           </div>
@@ -173,7 +173,7 @@ export function DashboardAttendanceCard({
                   variant="outline"
                   size="icon"
                   className={cn(
-                    "min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-8 rounded-md border border-border/80 transition-all active:scale-95 shrink-0",
+                    "min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-8 rounded-md border border-border/80 transition-colors active:scale-95 shrink-0",
                     activeTab === "ended"
                       ? "border-[#7D39EB] text-[#7D39EB] bg-[#7D39EB]/10"
                       : "text-muted-foreground hover:text-foreground hover:bg-muted"
@@ -188,7 +188,7 @@ export function DashboardAttendanceCard({
                 align="end"
                 className="w-56 p-2 rounded-md border border-border/80 bg-card shadow-lg space-y-1"
               >
-                <div className="px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                <div className="px-2 py-1 text-[11px] font-bold text-muted-foreground">
                   Trạng thái môn học
                 </div>
                 <button
@@ -198,7 +198,7 @@ export function DashboardAttendanceCard({
                     setIsFilterOpen(false);
                   }}
                   className={cn(
-                    "w-full px-2.5 py-2 rounded-md text-xs font-semibold flex items-center justify-between cursor-pointer transition-all",
+                    "w-full px-2.5 py-2 rounded-md text-xs font-semibold flex items-center justify-between cursor-pointer transition-colors",
                     activeTab === "active"
                       ? "bg-[#7D39EB]/15 text-[#7D39EB] font-bold"
                       : "hover:bg-muted text-foreground/80"
@@ -225,7 +225,7 @@ export function DashboardAttendanceCard({
                     setIsFilterOpen(false);
                   }}
                   className={cn(
-                    "w-full px-2.5 py-2 rounded-md text-xs font-semibold flex items-center justify-between cursor-pointer transition-all",
+                    "w-full px-2.5 py-2 rounded-md text-xs font-semibold flex items-center justify-between cursor-pointer transition-colors",
                     activeTab === "ended"
                       ? "bg-[#7D39EB]/15 text-[#7D39EB] font-bold"
                       : "hover:bg-muted text-foreground/80"
@@ -253,7 +253,7 @@ export function DashboardAttendanceCard({
                 <Button
                   variant="outline"
                   size="icon"
-                  className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-8 rounded-md border border-border/80 hover:bg-muted text-muted-foreground hover:text-foreground shrink-0 transition-all active:scale-95"
+                  className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-8 rounded-md border border-border/80 hover:bg-muted text-muted-foreground hover:text-foreground shrink-0 transition-colors active:scale-95"
                   title="Sắp xếp danh sách"
                   aria-label="Sắp xếp danh sách"
                 >
@@ -266,7 +266,7 @@ export function DashboardAttendanceCard({
               >
                 {/* 1. Tích chọn theo tên biến sắp xếp */}
                 <div className="space-y-1.5">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block">
+                  <span className="text-[11px] font-bold text-muted-foreground block">
                     Biến sắp xếp
                   </span>
                   <div className="space-y-1">
@@ -280,7 +280,7 @@ export function DashboardAttendanceCard({
                         type="button"
                         onClick={() => setSortVariable(item.key as SortVariable)}
                         className={cn(
-                          "w-full px-2.5 py-1.5 rounded-md text-xs font-semibold flex items-center justify-between cursor-pointer transition-all",
+                          "w-full px-2.5 py-1.5 rounded-md text-xs font-semibold flex items-center justify-between cursor-pointer transition-colors",
                           sortVariable === item.key
                             ? "bg-[#7D39EB]/15 text-[#7D39EB]"
                             : "hover:bg-muted text-foreground/80"
@@ -297,7 +297,7 @@ export function DashboardAttendanceCard({
 
                 {/* 2. Dropdown sổ xuống để chọn cơ chế (A-Z, thấp đến cao, v.v.) */}
                 <div className="space-y-1.5 pt-2 border-t border-border/60">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block">
+                  <span className="text-[11px] font-bold text-muted-foreground block">
                     Cơ chế sắp xếp
                   </span>
                   <select
@@ -333,7 +333,7 @@ export function DashboardAttendanceCard({
                   variant="outline"
                   size="icon"
                   className={cn(
-                    "min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-8 rounded-md border border-border/80 transition-all active:scale-95 shrink-0",
+                    "min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-8 rounded-md border border-border/80 transition-colors active:scale-95 shrink-0",
                     searchQuery ? "border-[#7D39EB] text-[#7D39EB] bg-[#7D39EB]/10" : "text-muted-foreground hover:text-foreground hover:bg-muted"
                   )}
                   title="Tìm kiếm môn học"
@@ -382,7 +382,7 @@ export function DashboardAttendanceCard({
               return (
                 <div
                   key={sub.id}
-                  className="h-11 px-2.5 sm:px-3 rounded-md bg-muted/30 border border-border/60 hover:border-border/90 flex items-center justify-between gap-2 overflow-hidden transition-all text-left"
+                  className="h-11 px-2.5 sm:px-3 rounded-md bg-muted/30 border border-border/60 hover:border-border/90 flex items-center justify-between gap-2 overflow-hidden transition-colors text-left"
                 >
                   {/* BÊN TRÁI: Vạch màu, Mã môn, Tên môn (Click để mở xem chi tiết) */}
                   <div
@@ -395,7 +395,7 @@ export function DashboardAttendanceCard({
                       style={{ backgroundColor: isEnded ? "#94a3b8" : subColor }}
                     />
                     <span
-                      className="w-14 h-5 inline-flex items-center justify-center font-mono font-black text-[10px] rounded-xs shrink-0 text-center tracking-tight truncate px-1 shadow-2xs"
+                      className="w-14 h-5 inline-flex items-center justify-center font-mono font-bold text-[10px] rounded-xs shrink-0 text-center truncate px-1 shadow-2xs"
                       style={{
                         backgroundColor: isEnded ? "#e2e8f0" : `${subColor}20`,
                         color: isEnded ? "#64748b" : subColor,
@@ -434,7 +434,7 @@ export function DashboardAttendanceCard({
                             e.stopPropagation();
                             handleQuickCheckin(sub);
                           }}
-                          className="h-8 w-8 bg-[#C6FF33] hover:bg-[#b2f310] text-black font-black rounded-md shadow-2xs transition-all active:scale-95 flex items-center justify-center shrink-0"
+                          className="h-8 w-8 bg-[#C6FF33] hover:bg-[#b2f310] text-black font-bold rounded-md shadow-2xs transition-colors active:scale-95 flex items-center justify-center shrink-0"
                           title="Bấm điểm danh cho môn học này"
                           aria-label="Điểm danh"
                         >

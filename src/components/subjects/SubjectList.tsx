@@ -303,7 +303,7 @@ export function SubjectList({
         </p>
         <Button
           onClick={onAddNew}
-          className="gap-2 bg-[#C6FF33] hover:bg-[#B5F51B] text-black font-extrabold rounded-md shadow-md text-xs h-10 px-5 transition-all duration-200 hover:-translate-y-0.5 active:scale-95"
+          className="gap-2 bg-[#C6FF33] hover:bg-[#B5F51B] text-black font-bold rounded-md shadow-md text-xs h-10 px-5 transition-colors duration-200 active:scale-95"
         >
           <Plus className="h-4 w-4 stroke-[3]" />
           <span>Thêm môn học đầu tiên</span>
@@ -323,7 +323,7 @@ export function SubjectList({
             placeholder="Tìm kiếm môn học"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-8 pr-7 min-h-[40px] h-10 sm:h-9 text-xs sm:text-sm bg-background/60 rounded-md border-border/60 focus-visible:ring-[#7D39EB] transition-all"
+            className="pl-8 pr-7 min-h-[40px] h-10 sm:h-9 text-xs sm:text-sm bg-background/60 rounded-md border-border/60 focus-visible:ring-[#7D39EB] transition-colors"
           />
           {searchQuery && (
             <button
@@ -342,7 +342,7 @@ export function SubjectList({
             <PopoverTrigger asChild>
               <Button
                 variant="outline"
-                className={`min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 p-0 rounded-md border-border/80 transition-all active:scale-95 shrink-0 relative flex items-center justify-center ${
+                className={`min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 p-0 rounded-md border-border/80 transition-colors active:scale-95 shrink-0 relative flex items-center justify-center ${
                   sortBy !== "default"
                     ? "border-[#7D39EB] text-[#7D39EB] bg-[#7D39EB]/10"
                     : "text-muted-foreground hover:text-foreground hover:border-[#7D39EB]/40"
@@ -360,7 +360,7 @@ export function SubjectList({
               align="end"
               className="w-64 p-2 rounded-lg border border-border/80 shadow-2xl bg-card text-foreground space-y-1 z-50"
             >
-              <div className="px-2.5 py-1.5 text-[11px] font-bold text-muted-foreground uppercase tracking-wider border-b border-border/60 flex items-center justify-between">
+              <div className="px-2.5 py-1.5 text-[11px] font-bold text-muted-foreground border-b border-border/60 flex items-center justify-between">
                 <span>Sắp xếp môn học</span>
                 {sortBy !== "default" && (
                   <button
@@ -383,7 +383,7 @@ export function SubjectList({
                   setSortBy("name_asc");
                   setSortOpen(false);
                 }}
-                className={`w-full flex items-center justify-between px-2.5 py-2 text-xs rounded-md font-semibold transition-all ${
+                className={`w-full flex items-center justify-between px-2.5 py-2 text-xs rounded-md font-semibold transition-colors ${
                   sortBy === "name_asc"
                     ? "bg-[#7D39EB]/15 text-[#7D39EB] font-bold"
                     : "hover:bg-muted text-foreground"
@@ -403,7 +403,7 @@ export function SubjectList({
                   setSortBy("name_desc");
                   setSortOpen(false);
                 }}
-                className={`w-full flex items-center justify-between px-2.5 py-2 text-xs rounded-md font-semibold transition-all ${
+                className={`w-full flex items-center justify-between px-2.5 py-2 text-xs rounded-md font-semibold transition-colors ${
                   sortBy === "name_desc"
                     ? "bg-[#7D39EB]/15 text-[#7D39EB] font-bold"
                     : "hover:bg-muted text-foreground"
@@ -423,7 +423,7 @@ export function SubjectList({
                   setSortBy("progress");
                   setSortOpen(false);
                 }}
-                className={`w-full flex items-center justify-between px-2.5 py-2 text-xs rounded-md font-semibold transition-all ${
+                className={`w-full flex items-center justify-between px-2.5 py-2 text-xs rounded-md font-semibold transition-colors ${
                   sortBy === "progress"
                     ? "bg-[#7D39EB]/15 text-[#7D39EB] font-bold"
                     : "hover:bg-muted text-foreground"
@@ -443,7 +443,7 @@ export function SubjectList({
                   setSortBy("score_desc");
                   setSortOpen(false);
                 }}
-                className={`w-full flex items-center justify-between px-2.5 py-2 text-xs rounded-md font-semibold transition-all ${
+                className={`w-full flex items-center justify-between px-2.5 py-2 text-xs rounded-md font-semibold transition-colors ${
                   sortBy === "score_desc"
                     ? "bg-[#7D39EB]/15 text-[#7D39EB] font-bold"
                     : "hover:bg-muted text-foreground"
@@ -463,7 +463,7 @@ export function SubjectList({
                   setSortBy("score_asc");
                   setSortOpen(false);
                 }}
-                className={`w-full flex items-center justify-between px-2.5 py-2 text-xs rounded-md font-semibold transition-all ${
+                className={`w-full flex items-center justify-between px-2.5 py-2 text-xs rounded-md font-semibold transition-colors ${
                   sortBy === "score_asc"
                     ? "bg-[#7D39EB]/15 text-[#7D39EB] font-bold"
                     : "hover:bg-muted text-foreground"
@@ -483,7 +483,7 @@ export function SubjectList({
             <PopoverTrigger asChild>
               <Button
                 variant="outline"
-                className={`min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 p-0 rounded-md border-border/80 transition-all active:scale-95 shrink-0 relative flex items-center justify-center ${
+                className={`min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 p-0 rounded-md border-border/80 transition-colors active:scale-95 shrink-0 relative flex items-center justify-center ${
                   isFilterActive
                     ? "border-[#7D39EB] text-[#7D39EB] bg-[#7D39EB]/10"
                     : "text-muted-foreground hover:text-foreground hover:border-[#7D39EB]/40"
@@ -493,7 +493,7 @@ export function SubjectList({
               >
                 <Filter className="h-4 w-4" />
                 {activeFilterCount > 0 && (
-                  <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-[#7D39EB] text-white text-[9px] flex items-center justify-center font-black ring-2 ring-background">
+                  <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-[#7D39EB] text-white text-[9px] flex items-center justify-center font-bold ring-2 ring-background">
                     {activeFilterCount}
                   </span>
                 )}
@@ -532,7 +532,7 @@ export function SubjectList({
                 <select
                   value={selectedSemester}
                   onChange={(e) => setSelectedSemester(e.target.value)}
-                  className="w-full h-9 text-xs font-semibold rounded-md border border-border/80 bg-background px-2.5 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB] transition-all"
+                  className="w-full h-9 text-xs font-semibold rounded-md border border-border/80 bg-background px-2.5 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB] transition-colors"
                 >
                   <option value="ALL">Tất cả học kỳ</option>
                   {semesterOptions.map((sem) => {
@@ -557,7 +557,7 @@ export function SubjectList({
                 <select
                   value={selectedCategory}
                   onChange={(e) => setSelectedCategory(e.target.value)}
-                  className="w-full h-9 text-xs font-semibold rounded-md border border-border/80 bg-background px-2.5 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB] transition-all"
+                  className="w-full h-9 text-xs font-semibold rounded-md border border-border/80 bg-background px-2.5 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB] transition-colors"
                 >
                   <option value="ALL">Tất cả phân loại</option>
                   {SUBJECT_CATEGORIES.map((cat) => (
@@ -577,7 +577,7 @@ export function SubjectList({
                 <select
                   value={selectedCredits}
                   onChange={(e) => setSelectedCredits(e.target.value)}
-                  className="w-full h-9 text-xs font-semibold rounded-md border border-border/80 bg-background px-2.5 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB] transition-all"
+                  className="w-full h-9 text-xs font-semibold rounded-md border border-border/80 bg-background px-2.5 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB] transition-colors"
                 >
                   <option value="ALL">Tất cả tín chỉ</option>
                   {creditOptions.map((c) => (
@@ -614,7 +614,7 @@ export function SubjectList({
         <div className="flex-1 min-h-0 flex flex-col w-full overflow-hidden">
           {/* Giao diện Mobile (dưới md): Header ghim cố định, chỉ cuộn phần danh sách bên dưới */}
           <div className="md:hidden flex-1 min-h-0 flex flex-col gap-2 w-full overflow-hidden">
-            <div className="shrink-0 rounded-md border border-border/80 bg-card px-3 py-2 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-muted-foreground shadow-xs">
+            <div className="shrink-0 rounded-md border border-border/80 bg-card px-3 py-2 flex items-center justify-between text-[11px] font-bold text-muted-foreground shadow-xs">
               <span>Môn học ({filteredSubjects.length})</span>
               <span>Liên kết</span>
             </div>
@@ -646,12 +646,12 @@ export function SubjectList({
                   <div
                     key={subject.id}
                     onClick={() => onEdit(subject)}
-                    className="w-full rounded-lg border border-border/80 bg-card p-3 flex items-center justify-between gap-3 shadow-2xs hover:border-[#7D39EB]/40 transition-all cursor-pointer"
+                    className="w-full rounded-lg border border-border/80 bg-card p-3 flex items-center justify-between gap-3 shadow-2xs hover:border-[#7D39EB]/40 transition-colors cursor-pointer"
                   >
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex items-center gap-1.5 min-w-0">
                         <span
-                          className="w-14 h-5 inline-flex items-center justify-center font-mono font-black text-[10px] rounded-md shrink-0 text-center tracking-tight truncate px-1 shadow-2xs"
+                          className="w-14 h-5 inline-flex items-center justify-center font-mono font-bold text-[10px] rounded-md shrink-0 text-center truncate px-1 shadow-2xs"
                           style={{
                             backgroundColor: `${cardColor}20`,
                             color: cardColor,
@@ -689,7 +689,7 @@ export function SubjectList({
                           href={subject.courseUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="min-h-[36px] min-w-[36px] h-9 w-9 rounded-md flex items-center justify-center text-[#7D39EB] bg-[#7D39EB]/10 hover:bg-[#7D39EB]/20 border border-[#7D39EB]/30 transition-all shadow-2xs"
+                          className="min-h-[36px] min-w-[36px] h-9 w-9 rounded-md flex items-center justify-center text-[#7D39EB] bg-[#7D39EB]/10 hover:bg-[#7D39EB]/20 border border-[#7D39EB]/30 transition-colors shadow-2xs"
                           title="Mở Course môn học"
                           aria-label="Mở Course môn học"
                         >
@@ -701,7 +701,7 @@ export function SubjectList({
                           href={subject.driveUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="min-h-[36px] min-w-[36px] h-9 w-9 rounded-md flex items-center justify-center text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 transition-all shadow-2xs"
+                          className="min-h-[36px] min-w-[36px] h-9 w-9 rounded-md flex items-center justify-center text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 transition-colors shadow-2xs"
                           title="Mở Google Drive môn học"
                           aria-label="Mở Google Drive môn học"
                         >
@@ -720,7 +720,7 @@ export function SubjectList({
               <div className="flex-1 min-h-0 overflow-y-auto">
               <table className="w-full table-fixed text-left border-collapse">
               <thead className="sticky top-0 z-20">
-                <tr className="border-b border-border/80 bg-card text-[11px] font-bold text-muted-foreground uppercase tracking-wider shadow-xs">
+                <tr className="border-b border-border/80 bg-card text-[11px] font-bold text-muted-foreground shadow-xs">
                   <th className="w-[84px] py-3 px-3 whitespace-nowrap bg-muted/95 backdrop-blur-md border-b border-border/80 first:rounded-tl-lg">Mã môn</th>
                   <th className="py-3 px-3 bg-muted/95 backdrop-blur-md border-b border-border/80">Tên môn</th>
                   <th className="w-[70px] py-3 px-2 whitespace-nowrap text-center bg-muted/95 backdrop-blur-md border-b border-border/80">HK</th>
@@ -746,7 +746,7 @@ export function SubjectList({
                         <button
                           type="button"
                           onClick={() => onEdit(subject)}
-                          className="w-14 h-6 inline-flex items-center justify-center font-mono font-black text-[11px] rounded-md shadow-2xs hover:scale-105 active:scale-95 transition-all cursor-pointer text-center truncate px-1"
+                          className="w-14 h-6 inline-flex items-center justify-center font-mono font-bold text-[11px] rounded-md shadow-2xs active:scale-95 transition-colors cursor-pointer text-center truncate px-1"
                           style={{
                             backgroundColor: `${cardColor}20`,
                             color: cardColor,
@@ -823,7 +823,7 @@ export function SubjectList({
                               href={subject.courseUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="h-8 w-8 rounded-md inline-flex items-center justify-center bg-[#7D39EB]/10 text-[#7D39EB] hover:bg-[#7D39EB]/20 border border-[#7D39EB]/30 transition-all active:scale-95"
+                              className="h-8 w-8 rounded-md inline-flex items-center justify-center bg-[#7D39EB]/10 text-[#7D39EB] hover:bg-[#7D39EB]/20 border border-[#7D39EB]/30 transition-colors active:scale-95"
                               title={`Mở Course: ${subject.courseUrl}`}
                               aria-label="Mở Course môn học"
                             >
@@ -839,7 +839,7 @@ export function SubjectList({
                               href={subject.driveUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="h-8 w-8 rounded-md inline-flex items-center justify-center bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 border border-amber-500/30 transition-all active:scale-95"
+                              className="h-8 w-8 rounded-md inline-flex items-center justify-center bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 border border-amber-500/30 transition-colors active:scale-95"
                               title={`Mở Google Drive: ${subject.driveUrl}`}
                               aria-label="Mở Google Drive môn học"
                             >
@@ -862,7 +862,7 @@ export function SubjectList({
                               <Button
                                 size="sm"
                                 onClick={() => handleCheckin(subject)}
-                                className="h-7 px-2 bg-[#C6FF33] hover:bg-[#b5f514] text-black font-extrabold text-[10px] rounded-md shadow-xs transition-all active:scale-95 inline-flex items-center gap-1 cursor-pointer"
+                                className="h-7 px-2 bg-[#C6FF33] hover:bg-[#b5f514] text-black font-bold text-[10px] rounded-md shadow-xs transition-colors active:scale-95 inline-flex items-center gap-1 cursor-pointer"
                                 title="Điểm danh buổi học hôm nay"
                               >
                                 <CheckCircle2 className="h-3 w-3 stroke-[2.5]" />
@@ -893,7 +893,7 @@ export function SubjectList({
                             variant="outline"
                             size="icon"
                             onClick={() => setSubjectToDelete(subject)}
-                            className="h-8 w-8 rounded-md border-border/80 text-muted-foreground hover:text-destructive hover:border-destructive/40 hover:bg-destructive/10 transition-all active:scale-95 cursor-pointer"
+                            className="h-8 w-8 rounded-md border-border/80 text-muted-foreground hover:text-destructive hover:border-destructive/40 hover:bg-destructive/10 transition-colors active:scale-95 cursor-pointer"
                             title={`Xoá môn học [${subject.code}] ${subject.name}`}
                             aria-label={`Xoá môn học [${subject.code}] ${subject.name}`}
                           >

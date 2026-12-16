@@ -548,7 +548,7 @@ export function ScheduleCalendar({
 
   return (
     <>
-      <Card className="rounded-xl border border-border/80 bg-card shadow-xs overflow-hidden transition-all duration-300 hover:shadow-md">
+      <Card className="rounded-xl border border-border/80 bg-card shadow-xs overflow-hidden transition-colors duration-300 hover:shadow-md">
         <CardContent className="p-4 sm:p-6 space-y-5">
           {/* Header Widget Lịch học: Ngang hàng trên cả PC & Mobile, căn phải cụm nút tính năng */}
           <div className="flex flex-row items-center justify-between gap-3 pb-3 border-b border-border/60">
@@ -557,7 +557,7 @@ export function ScheduleCalendar({
               <div className="h-8 w-8 rounded-md bg-[#7D39EB]/15 flex items-center justify-center text-[#7D39EB] shrink-0">
                 <CalendarIcon className="h-4 w-4" />
               </div>
-              <h3 className="font-extrabold text-base sm:text-lg text-foreground tracking-tight truncate">
+              <h3 className="font-bold text-base sm:text-lg text-foreground tracking-tight truncate">
                 Lịch học
               </h3>
             </div>
@@ -572,7 +572,7 @@ export function ScheduleCalendar({
                     <Button
                       type="button"
                       onClick={handleCheckinSelectedDate}
-                      className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-auto sm:px-2.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-700 dark:text-amber-300 font-bold transition-all active:scale-95 cursor-pointer flex items-center justify-center shrink-0 shadow-xs"
+                      className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-auto sm:px-2.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-700 dark:text-amber-300 font-bold transition-colors active:scale-95 cursor-pointer flex items-center justify-center shrink-0 shadow-xs"
                       title={`Điểm danh bù ngày ${formatDateVi(selectedDateStr)}`}
                       aria-label="Điểm danh bù"
                     >
@@ -608,7 +608,7 @@ export function ScheduleCalendar({
                     <Button
                       type="button"
                       onClick={handleCheckinSelectedDate}
-                      className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-auto sm:px-2.5 rounded-lg bg-[#7D39EB] hover:bg-[#6826d4] text-white font-bold transition-all active:scale-95 cursor-pointer flex items-center justify-center shrink-0 shadow-xs"
+                      className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-auto sm:px-2.5 rounded-lg bg-[#7D39EB] hover:bg-[#6826d4] text-white font-bold transition-colors active:scale-95 cursor-pointer flex items-center justify-center shrink-0 shadow-xs"
                       title={`Điểm danh ngày ${formatDateVi(selectedDateStr)}`}
                       aria-label="Điểm danh"
                     >
@@ -621,7 +621,7 @@ export function ScheduleCalendar({
                       type="button"
                       onClick={handleCancelCheckinSelectedDate}
                       variant="outline"
-                      className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-auto sm:px-2.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/30 text-emerald-700 dark:text-emerald-300 font-bold transition-all active:scale-95 cursor-pointer flex items-center justify-center shrink-0"
+                      className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-auto sm:px-2.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/30 text-emerald-700 dark:text-emerald-300 font-bold transition-colors active:scale-95 cursor-pointer flex items-center justify-center shrink-0"
                       title={`Đã điểm danh ngày ${formatDateVi(selectedDateStr)} (Nhấp để hủy nếu nhầm)`}
                       aria-label="Đã điểm danh"
                     >
@@ -639,7 +639,7 @@ export function ScheduleCalendar({
                 size="icon"
                 onClick={() => setIsBulkMakeupOpen(true)}
                 className={cn(
-                  "relative min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-8 rounded-lg transition-all active:scale-95 cursor-pointer flex items-center justify-center shrink-0",
+                  "relative min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-8 rounded-lg transition-colors active:scale-95 cursor-pointer flex items-center justify-center shrink-0",
                   missedPastSessions.length > 0
                     ? "bg-amber-500/15 hover:bg-amber-500/25 border-amber-500/40 text-amber-600 dark:text-amber-400"
                     : "border-border/80 hover:border-[#7D39EB] hover:text-[#7D39EB] text-muted-foreground bg-background"
@@ -653,7 +653,7 @@ export function ScheduleCalendar({
               >
                 <ListChecks className="h-4 w-4" />
                 {missedPastSessions.length > 0 && (
-                  <span className="absolute top-0.5 right-0.5 min-w-[14px] h-[14px] px-0.5 rounded-xs bg-rose-500 text-white text-[9px] font-mono font-black leading-none flex items-center justify-center pointer-events-none">
+                  <span className="absolute top-0.5 right-0.5 min-w-[14px] h-[14px] px-0.5 rounded-xs bg-rose-500 text-white text-[9px] font-mono font-bold leading-none flex items-center justify-center pointer-events-none">
                     {missedPastSessions.length > 99 ? "99" : missedPastSessions.length}
                   </span>
                 )}
@@ -673,7 +673,7 @@ export function ScheduleCalendar({
                   <Button
                     variant="outline"
                     size="icon"
-                    className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-8 rounded-lg border-border/80 hover:border-[#7D39EB] hover:text-[#7D39EB] transition-all bg-background shrink-0 flex items-center justify-center cursor-pointer active:scale-95"
+                    className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-8 rounded-lg border-border/80 hover:border-[#7D39EB] hover:text-[#7D39EB] transition-colors bg-background shrink-0 flex items-center justify-center cursor-pointer active:scale-95"
                     title={`Chọn tháng & Chế độ xem (${monthNames[viewMonth]} ${viewYear})`}
                     aria-label="Chọn tháng và chế độ xem"
                   >
@@ -690,7 +690,7 @@ export function ScheduleCalendar({
                       type="button"
                       onClick={() => setViewMode("month")}
                       className={cn(
-                        "flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer",
+                        "flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs font-bold transition-colors cursor-pointer",
                         viewMode === "month"
                           ? "bg-[#7D39EB] text-white shadow-xs"
                           : "text-muted-foreground hover:text-foreground"
@@ -704,7 +704,7 @@ export function ScheduleCalendar({
                       type="button"
                       onClick={() => setViewMode("week")}
                       className={cn(
-                        "flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer",
+                        "flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs font-bold transition-colors cursor-pointer",
                         viewMode === "week"
                           ? "bg-[#7D39EB] text-white shadow-xs"
                           : "text-muted-foreground hover:text-foreground"
@@ -728,7 +728,7 @@ export function ScheduleCalendar({
                       >
                         <ChevronLeft className="h-4 w-4" />
                       </button>
-                      <span className="font-extrabold text-xs text-foreground tracking-wide font-mono px-1 select-none">
+                      <span className="font-bold text-xs text-foreground tracking-wide font-mono px-1 select-none">
                         Năm {pickerYear}
                       </span>
                       <button
@@ -745,7 +745,7 @@ export function ScheduleCalendar({
                     <button
                       type="button"
                       onClick={handleGoToday}
-                      className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#7D39EB]/15 text-[#7D39EB] hover:bg-[#7D39EB]/25 text-xs font-bold transition-all cursor-pointer border border-[#7D39EB]/30 active:scale-95 shrink-0"
+                      className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#7D39EB]/15 text-[#7D39EB] hover:bg-[#7D39EB]/25 text-xs font-bold transition-colors cursor-pointer border border-[#7D39EB]/30 active:scale-95 shrink-0"
                       title="Về ngày hôm nay"
                       aria-label="Hôm nay"
                     >
@@ -766,7 +766,7 @@ export function ScheduleCalendar({
                           type="button"
                           onClick={() => handleSelectMonth(mIdx)}
                           className={cn(
-                            "py-2 rounded-md transition-all cursor-pointer font-bold",
+                            "py-2 rounded-md transition-colors cursor-pointer font-bold",
                             isSelected
                               ? "bg-[#7D39EB] text-white shadow-xs"
                               : isCurrent
@@ -788,7 +788,7 @@ export function ScheduleCalendar({
                 variant="outline"
                 size="icon"
                 onClick={() => setIsGCalModalOpen(true)}
-                className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-8 rounded-lg border-border/80 hover:border-[#7D39EB] hover:text-[#7D39EB] text-muted-foreground transition-all active:scale-95 cursor-pointer flex items-center justify-center shrink-0 bg-background"
+                className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-8 rounded-lg border-border/80 hover:border-[#7D39EB] hover:text-[#7D39EB] text-muted-foreground transition-colors active:scale-95 cursor-pointer flex items-center justify-center shrink-0 bg-background"
                 title="Đồng bộ Google Calendar"
                 aria-label="Đồng bộ Google Calendar"
               >
@@ -800,7 +800,7 @@ export function ScheduleCalendar({
                 type="button"
                 size="icon"
                 onClick={() => setIsTaskAssignOpen(true)}
-                className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-8 rounded-lg bg-[#7D39EB] hover:bg-[#6826d4] text-white shadow-xs hover:shadow transition-all active:scale-95 cursor-pointer flex items-center justify-center shrink-0"
+                className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-8 rounded-lg bg-[#7D39EB] hover:bg-[#6826d4] text-white shadow-xs hover:shadow transition-colors active:scale-95 cursor-pointer flex items-center justify-center shrink-0"
                 title="Thêm nhiệm vụ & Gán hạn chót từ Kế hoạch"
                 aria-label="Thêm nhiệm vụ"
               >
@@ -842,11 +842,11 @@ export function ScheduleCalendar({
                       type="button"
                       onClick={() => onSelectDate(cell.dateKey)}
                       className={cn(
-                        "relative h-13 sm:h-14 w-full rounded-lg flex flex-col items-center justify-between p-1.5 transition-all duration-200 cursor-pointer text-xs font-semibold select-none group border",
+                        "relative h-13 sm:h-14 w-full rounded-lg flex flex-col items-center justify-between p-1.5 transition-colors duration-200 cursor-pointer text-xs font-semibold select-none group border",
                         cell.isSelected
-                          ? "bg-[#7D39EB] text-white border-[#7D39EB] font-extrabold shadow-md shadow-[#7D39EB]/30 scale-[1.02] z-10"
+                          ? "bg-[#7D39EB] text-white border-[#7D39EB] font-bold shadow-md shadow-[#7D39EB]/30 scale-[1.02] z-10"
                           : cell.isToday
-                          ? "border-[#C6FF33] text-foreground font-black bg-[#C6FF33]/10"
+                          ? "border-[#C6FF33] text-foreground font-bold bg-[#C6FF33]/10"
                           : isCellPastUnchecked
                           ? "bg-rose-500/10 border-rose-500/40 text-foreground hover:border-rose-500 hover:bg-rose-500/15"
                           : cell.isCurrentMonth
@@ -860,7 +860,7 @@ export function ScheduleCalendar({
                           {cell.day}
                           {isCellPastUnchecked && (
                             <span
-                              className="h-1.5 w-1.5 rounded-full bg-rose-500 ring-2 ring-rose-500/30 animate-pulse"
+                              className="h-1.5 w-1.5 rounded-full bg-rose-500 ring-2 ring-rose-500/30"
                               title="Ngày học cũ chưa điểm danh bù"
                             />
                           )}
@@ -868,7 +868,7 @@ export function ScheduleCalendar({
                         {hasTasks && (
                           <span
                             className={cn(
-                              "text-[9px] font-black px-1 py-0.2 rounded flex items-center gap-0.5 transition-transform group-hover:scale-110",
+                              "text-[9px] font-bold px-1 py-0.2 rounded flex items-center gap-0.5 transition-transform",
                               cell.isSelected
                                 ? "bg-white/25 text-white"
                                 : "bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/35"
@@ -893,7 +893,7 @@ export function ScheduleCalendar({
                                 <span
                                   key={sIdx}
                                   className={cn(
-                                    "h-1.5 w-1.5 rounded-full transition-transform group-hover:scale-125",
+                                    "h-1.5 w-1.5 rounded-full transition-transform",
                                     cell.isSelected ? "bg-white" : ""
                                   )}
                                   style={{
@@ -965,7 +965,7 @@ export function ScheduleCalendar({
                   </div>
                   {isSelectedPast && hasUncheckedSelected && (
                     <span className="text-[10px] text-amber-600 dark:text-amber-400 font-bold flex items-center gap-1">
-                      <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
                       Cần điểm danh bù
                     </span>
                   )}
@@ -981,12 +981,12 @@ export function ScheduleCalendar({
                       return (
                         <div
                           key={idx}
-                          className="p-2.5 rounded-lg border border-border/70 bg-card hover:border-[#7D39EB]/50 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                          className="p-2.5 rounded-lg border border-border/70 bg-card hover:border-[#7D39EB]/50 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                         >
                           <div className="flex items-center gap-2 min-w-0">
                             {/* Mã môn cố định w-14 theo quy chuẩn 1.17 */}
                             <span
-                              className="w-14 h-5 inline-flex items-center justify-center text-center shrink-0 font-mono font-black text-[10px] sm:text-[11px] rounded-xs text-white truncate"
+                              className="w-14 h-5 inline-flex items-center justify-center text-center shrink-0 font-mono font-bold text-[10px] sm:text-[11px] rounded-xs text-white truncate"
                               style={{ backgroundColor: ses.subject.color || "#7D39EB" }}
                               title={ses.subject.code}
                             >
@@ -1027,7 +1027,7 @@ export function ScheduleCalendar({
                             <div className="text-right">
                               <span className="text-[11px] font-bold text-foreground block">
                                 Đã học:{" "}
-                                <span className="text-[#7D39EB] font-black">
+                                <span className="text-[#7D39EB] font-bold">
                                   {attendedCount}
                                 </span>
                                 /{totalWeeks} ngày
@@ -1089,7 +1089,7 @@ export function ScheduleCalendar({
                     })}
                   </div>
                 ) : (
-                  <div className="py-2.5 px-3 rounded-lg border border-dashed border-border/60 text-center text-xs text-muted-foreground/80 italic">
+                  <div className="py-2.5 px-3 rounded-lg border border-dashed border-border/60 text-center text-xs text-muted-foreground/80">
                     Không có ca học nào trong ngày này.
                   </div>
                 )}
@@ -1107,7 +1107,7 @@ export function ScheduleCalendar({
                       key={wDay.dateKey}
                       onClick={() => onSelectDate(wDay.dateKey)}
                       className={cn(
-                        "p-3 rounded-lg border flex flex-col justify-between transition-all duration-200 cursor-pointer min-h-[260px] bg-card overflow-hidden",
+                        "p-3 rounded-lg border flex flex-col justify-between transition-colors duration-200 cursor-pointer min-h-[260px] bg-card overflow-hidden",
                         wDay.isSelected
                           ? "bg-[#7D39EB]/10 border-[#7D39EB] shadow-xs ring-1 ring-[#7D39EB]"
                           : wDay.isToday
@@ -1118,7 +1118,7 @@ export function ScheduleCalendar({
                       {/* Header Ngày trong tuần */}
                       <div className="flex items-center justify-between pb-2 border-b border-border/50 shrink-0">
                         <div>
-                          <span className="font-extrabold text-xs text-foreground block">
+                          <span className="font-bold text-xs text-foreground block">
                             {wDay.weekdayFull}
                           </span>
                           <span className="text-[10px] text-muted-foreground font-mono">
@@ -1126,7 +1126,7 @@ export function ScheduleCalendar({
                           </span>
                         </div>
                         {wDay.isToday && (
-                          <Badge className="bg-[#C6FF33] text-black text-[9px] font-black px-1.5 py-0 border-0">
+                          <Badge className="bg-[#C6FF33] text-black text-[9px] font-bold px-1.5 py-0 border-0">
                             Hôm nay
                           </Badge>
                         )}
@@ -1144,7 +1144,7 @@ export function ScheduleCalendar({
                               return (
                                 <div
                                   key={sIdx}
-                                  className="p-2 rounded-md bg-muted/60 border border-border/60 hover:border-[#7D39EB]/50 transition-all text-left relative overflow-hidden"
+                                  className="p-2 rounded-md bg-muted/60 border border-border/60 hover:border-[#7D39EB]/50 transition-colors text-left relative overflow-hidden"
                                 >
                                   <div
                                     className="absolute left-0 top-0 bottom-0 w-1"
@@ -1206,11 +1206,11 @@ export function ScheduleCalendar({
                                             Đã học {attendedCount}/{totalWeeks} ngày
                                           </span>
                                           {isChecked ? (
-                                            <span className="text-emerald-600 dark:text-emerald-400 font-extrabold flex items-center gap-0.5">
+                                            <span className="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-0.5">
                                               <Check className="h-2.5 w-2.5" /> Đã điểm danh
                                             </span>
                                           ) : isPast ? (
-                                            <span className="text-rose-600 dark:text-rose-400 font-extrabold flex items-center gap-0.5">
+                                            <span className="text-rose-600 dark:text-rose-400 font-bold flex items-center gap-0.5">
                                               <AlertCircle className="h-2.5 w-2.5" /> Chưa bù
                                             </span>
                                           ) : null}
@@ -1223,13 +1223,13 @@ export function ScheduleCalendar({
                             })
                           ) : wDay.tasks.length === 0 ? (
                             <div className="py-8 flex items-center justify-center text-center">
-                              <span className="text-[11px] text-muted-foreground/60 italic">
+                              <span className="text-[11px] text-muted-foreground/60">
                                 Nghỉ học
                               </span>
                             </div>
                           ) : (
                             <div className="py-1.5 px-2 rounded-md bg-muted/30 border border-dashed border-border/50 text-center">
-                              <span className="text-[10px] text-muted-foreground/60 italic">
+                              <span className="text-[10px] text-muted-foreground/60">
                                 Không có ca học
                               </span>
                             </div>
@@ -1261,7 +1261,7 @@ export function ScheduleCalendar({
                                     <div className="flex items-center justify-between gap-1">
                                       {sub && (
                                         <span
-                                          className="w-12 h-4 inline-flex items-center justify-center rounded text-[9px] font-mono font-extrabold text-white shrink-0 text-center tracking-tight truncate px-0.5"
+                                          className="w-12 h-4 inline-flex items-center justify-center rounded text-[9px] font-mono font-bold text-white shrink-0 text-center tracking-tight truncate px-0.5"
                                           style={{ backgroundColor: sub.color || "#7D39EB" }}
                                           title={sub.code}
                                         >

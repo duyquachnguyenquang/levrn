@@ -130,36 +130,31 @@ export function QuizPlayer({
   // Màn hình Kết quả khi hoàn thành bài thi
   if (isFinished) {
     return (
-      <div className="space-y-6 animate-in zoom-in-95 duration-300 max-w-lg mx-auto py-6">
-        <Card className="p-8 text-center space-y-6 border border-border/80 bg-card shadow-2xl relative overflow-hidden rounded-lg">
-          <div
-            className="absolute -top-20 left-1/2 -translate-x-1/2 w-64 h-64 rounded-full blur-3xl opacity-20 pointer-events-none"
-            style={{ backgroundColor: scorePercent >= 70 ? "#C6FF33" : "#7D39EB" }}
-          />
-
-          <div className="h-16 w-16 mx-auto rounded-lg bg-[#C6FF33]/15 flex items-center justify-center text-[#9ED811] dark:text-[#C6FF33]">
-            <Award className="h-8 w-8" />
+      <div className="space-y-6 max-w-lg mx-auto py-6">
+        <Card className="p-8 text-center space-y-6 border border-border/80 bg-card rounded-lg">
+          <div className="h-14 w-14 mx-auto rounded-lg bg-[#C6FF33]/15 flex items-center justify-center text-[#9ED811] dark:text-[#C6FF33]">
+            <Award className="h-7 w-7" />
           </div>
 
           <div className="space-y-2">
-            <h2 className="text-2xl font-black text-foreground tracking-tight">
-              Hoàn Thành Bài Luyện Tập!
+            <h2 className="text-xl font-bold text-foreground tracking-tight">
+              Hoàn thành bài luyện tập
             </h2>
             <p className="text-xs text-muted-foreground">
               {scorePercent >= 80
-                ? "Xuất sắc! Bạn đã nắm rất vững kiến thức phần này. 🔥"
+                ? "Bạn đã nắm vững kiến thức phần này"
                 : scorePercent >= 50
-                ? "Khá tốt! Bạn có thể xem lại một vài câu chưa chính xác. ✨"
-                : "Cần ôn tập thêm! Hãy ôn lại qua Flashcard trước khi làm lại nhé. 📖"}
+                ? "Kết quả khá tốt, hãy xem lại các câu chưa chính xác"
+                : "Cần ôn tập thêm trước khi làm lại"}
             </p>
           </div>
 
           {/* Vòng điểm số */}
-          <div className="p-5 rounded-lg bg-muted/40 border border-border/50 max-w-xs mx-auto space-y-1">
-            <span className="text-4xl font-black text-foreground font-mono">
+          <div className="p-5 rounded-lg bg-muted/40 border border-border/60 max-w-xs mx-auto space-y-1">
+            <span className="text-3xl font-bold text-foreground font-mono">
               {correctAnswersCount} / {totalQuestions}
             </span>
-            <p className="text-xs font-bold text-[#7D39EB] dark:text-[#C6FF33]">
+            <p className="text-xs font-medium text-[#7D39EB] dark:text-[#C6FF33]">
               Độ chính xác: {scorePercent}%
             </p>
           </div>
@@ -259,7 +254,7 @@ export function QuizPlayer({
         </div>
         <div className="w-full bg-muted/60 h-2 rounded-full overflow-hidden border border-border/50">
           <div
-            className="bg-[#7D39EB] h-full transition-all duration-300 rounded-full"
+            className="bg-[#7D39EB] h-full transition-colors duration-300 rounded-full"
             style={{ width: `${((currentIndex + 1) / totalQuestions) * 100}%` }}
           />
         </div>
@@ -277,7 +272,7 @@ export function QuizPlayer({
         <div className="flex items-center justify-between gap-2 text-[11px] pt-1">
           <div className="flex items-center gap-2 flex-wrap">
             <span
-              className="font-black px-2 py-0.5 rounded text-[11px]"
+              className="font-bold px-2 py-0.5 rounded text-[11px]"
               style={{
                 backgroundColor: `${currentSubColor}20`,
                 color: currentSubColor,
@@ -304,7 +299,7 @@ export function QuizPlayer({
         </div>
 
         {/* Nội dung câu hỏi */}
-        <h3 className="text-base sm:text-lg font-black text-foreground leading-relaxed">
+        <h3 className="text-base sm:text-lg font-bold text-foreground leading-relaxed">
           {currentQuestion.question}
         </h3>
 
@@ -323,11 +318,11 @@ export function QuizPlayer({
               if (isCorrect) {
                 // Đáp án đúng luôn tô màu xanh lá / neon
                 btnClasses = "border-[#10B981] dark:border-[#C6FF33] bg-[#C6FF33]/15 text-foreground shadow-xs font-bold";
-                badgeClasses = "bg-[#C6FF33] border-[#C6FF33] text-black font-black";
+                badgeClasses = "bg-[#C6FF33] border-[#C6FF33] text-black font-bold";
               } else if (isSelected && !isCorrect) {
                 // Người dùng chọn sai -> tô màu đỏ
                 btnClasses = "border-destructive bg-destructive/15 text-destructive font-bold";
-                badgeClasses = "bg-destructive border-destructive text-white font-black";
+                badgeClasses = "bg-destructive border-destructive text-white font-bold";
               } else {
                 // Các đáp án khác mờ đi
                 btnClasses = "border-border/40 opacity-40 text-muted-foreground";
@@ -341,7 +336,7 @@ export function QuizPlayer({
                 onClick={() => handleSelectOption(idx)}
                 disabled={isAnswered}
                 className={cn(
-                  "w-full p-3.5 rounded-lg border text-left flex items-center justify-between gap-3 transition-all cursor-pointer disabled:cursor-default",
+                  "w-full p-3.5 rounded-lg border text-left flex items-center justify-between gap-3 transition-colors cursor-pointer disabled:cursor-default",
                   btnClasses
                 )}
               >
@@ -378,7 +373,7 @@ export function QuizPlayer({
         {isAnswered && (
           <div className="p-4 rounded-lg bg-muted/40 border border-border/60 space-y-2 animate-in fade-in-50 duration-200">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-black uppercase tracking-wider flex items-center gap-1.5 text-foreground">
+              <span className="text-xs font-bold flex items-center gap-1.5 text-foreground">
                 <Sparkles className="h-3.5 w-3.5 text-[#C6FF33]" />
                 <span>Giải thích đáp án</span>
               </span>
@@ -401,7 +396,7 @@ export function QuizPlayer({
             <Button
               type="button"
               onClick={handleNextQuestion}
-              className="h-10 px-5 rounded-lg text-xs font-black bg-[#C6FF33] hover:bg-[#B5F51B] text-black shadow-md gap-1.5"
+              className="h-10 px-5 rounded-lg text-xs font-bold bg-[#C6FF33] hover:bg-[#B5F51B] text-black shadow-md gap-1.5"
             >
               <span>{currentIndex === totalQuestions - 1 ? "Xem kết quả bài thi" : "Câu tiếp theo"}</span>
               <ArrowRight className="h-4 w-4" />

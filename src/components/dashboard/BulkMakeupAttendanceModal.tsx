@@ -498,7 +498,7 @@ export function BulkMakeupAttendanceModal({
       <DialogContent className="sm:max-w-[560px] max-w-[calc(100vw-24px)] p-4 sm:p-5 rounded-lg border border-border bg-card shadow-2xl [&>button.absolute]:hidden overflow-hidden">
         {/* Header cùng hàng đồng kích thước với nút Thoát */}
         <DialogHeader className="flex flex-row items-center justify-between space-y-0 pb-3 border-b border-border/60">
-          <DialogTitle className="flex items-center gap-2 text-base sm:text-lg font-black tracking-tight text-foreground">
+          <DialogTitle className="flex items-center gap-2 text-base sm:text-lg font-bold tracking-tight text-foreground">
             <ListChecks className="h-4 w-4 text-[#7D39EB] shrink-0" />
             <span>Điểm danh bù hàng loạt</span>
           </DialogTitle>
@@ -521,7 +521,7 @@ export function BulkMakeupAttendanceModal({
             type="button"
             onClick={() => setActiveTab("schedule")}
             className={cn(
-              "flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer",
+              "flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs font-bold transition-colors cursor-pointer",
               activeTab === "schedule"
                 ? "bg-[#7D39EB] text-white shadow-xs"
                 : "text-muted-foreground hover:text-foreground"
@@ -534,7 +534,7 @@ export function BulkMakeupAttendanceModal({
             type="button"
             onClick={() => setActiveTab("phases")}
             className={cn(
-              "flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer",
+              "flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs font-bold transition-colors cursor-pointer",
               activeTab === "phases"
                 ? "bg-[#7D39EB] text-white shadow-xs"
                 : "text-muted-foreground hover:text-foreground"
@@ -564,7 +564,7 @@ export function BulkMakeupAttendanceModal({
                   <div className="col-span-12 sm:col-span-6 space-y-1.5">
                     <Label
                       htmlFor="bulk-makeup-subject"
-                      className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground"
+                      className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground"
                     >
                       <BookOpen className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                       <span>Môn học</span>
@@ -587,7 +587,7 @@ export function BulkMakeupAttendanceModal({
                   <div className="col-span-6 sm:col-span-3 space-y-1.5">
                     <Label
                       htmlFor="bulk-makeup-from-week"
-                      className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground"
+                      className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground"
                     >
                       <Hash className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                       <span>Từ tuần</span>
@@ -607,7 +607,7 @@ export function BulkMakeupAttendanceModal({
                   <div className="col-span-6 sm:col-span-3 space-y-1.5">
                     <Label
                       htmlFor="bulk-makeup-to-week"
-                      className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground"
+                      className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground"
                     >
                       <Hash className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                       <span>Đến tuần</span>
@@ -628,7 +628,7 @@ export function BulkMakeupAttendanceModal({
                 {/* Danh sách buổi chưa điểm danh */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <Label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                    <Label className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
                       <ListChecks className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                       <span>
                         Buổi chưa điểm danh ({selectedInFilteredCount}/{filteredSessions.length})
@@ -669,7 +669,7 @@ export function BulkMakeupAttendanceModal({
                               }
                             }}
                             className={cn(
-                              "p-2.5 rounded-md border transition-all flex items-center justify-between gap-2.5 cursor-pointer select-none",
+                              "p-2.5 rounded-md border transition-colors flex items-center justify-between gap-2.5 cursor-pointer select-none",
                               isChecked
                                 ? "border-[#7D39EB] bg-[#7D39EB]/8"
                                 : "border-border/70 bg-background hover:border-border"
@@ -688,7 +688,7 @@ export function BulkMakeupAttendanceModal({
                               </span>
 
                               <span
-                                className="w-14 h-5 inline-flex items-center justify-center text-center shrink-0 font-mono font-black text-[10px] sm:text-[11px] rounded-xs text-white truncate"
+                                className="w-14 h-5 inline-flex items-center justify-center text-center shrink-0 font-mono font-bold text-[10px] sm:text-[11px] rounded-xs text-white truncate"
                                 style={{ backgroundColor: item.subject.color || "#7D39EB" }}
                                 title={item.subject.code}
                               >
@@ -737,7 +737,7 @@ export function BulkMakeupAttendanceModal({
               <div className="sm:col-span-7 space-y-1.5">
                 <Label
                   htmlFor="phase-subject"
-                  className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground"
+                  className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground"
                 >
                   <BookOpen className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                   <span>Môn học</span>
@@ -760,7 +760,7 @@ export function BulkMakeupAttendanceModal({
               <div className="sm:col-span-5 space-y-1.5">
                 <Label
                   htmlFor="phase-start-date"
-                  className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground"
+                  className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground"
                 >
                   <Calendar className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                   <span>Ngày bắt đầu (T1)</span>
@@ -779,7 +779,7 @@ export function BulkMakeupAttendanceModal({
             {/* Danh sách các giai đoạn theo tuần */}
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <Label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                <Label className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
                   <Layers className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                   <span>Giai đoạn học ({phases.length})</span>
                 </Label>
@@ -806,7 +806,7 @@ export function BulkMakeupAttendanceModal({
                     )}
                   >
                     <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-mono font-black text-[#7D39EB] shrink-0">
+                      <span className="text-[11px] font-mono font-bold text-[#7D39EB] shrink-0">
                         GĐ {idx + 1}
                       </span>
                       <div className="flex items-center gap-1.5 flex-1">
@@ -871,7 +871,7 @@ export function BulkMakeupAttendanceModal({
                             type="button"
                             onClick={() => handleTogglePhaseDay(phase.id, wd.value)}
                             className={cn(
-                              "h-8 rounded-md text-[11px] font-mono font-bold border transition-all cursor-pointer",
+                              "h-8 rounded-md text-[11px] font-mono font-bold border transition-colors cursor-pointer",
                               active
                                 ? "bg-[#7D39EB] text-white border-[#7D39EB]"
                                 : "bg-background text-muted-foreground border-border/80 hover:border-[#7D39EB]/60 hover:text-foreground"
@@ -892,7 +892,7 @@ export function BulkMakeupAttendanceModal({
             <div className="space-y-1.5 pt-2 border-t border-border/50">
               <Label
                 htmlFor="phase-extra-date"
-                className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground"
+                className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground"
               >
                 <CalendarPlus className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                 <span>Thêm ngày học lẻ</span>
@@ -924,7 +924,7 @@ export function BulkMakeupAttendanceModal({
             {/* Danh sách ngày được sinh ra để kiểm tra & chọn/bỏ chọn */}
             <div className="space-y-2 pt-2 border-t border-border/50">
               <div className="flex items-center justify-between gap-2">
-                <Label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                <Label className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
                   <ListChecks className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                   <span>
                     Ngày sẽ điểm danh ({selectedPhaseItems.length}/{generatedPhaseDates.length})
@@ -965,7 +965,7 @@ export function BulkMakeupAttendanceModal({
                         disabled={item.isChecked}
                         onClick={() => handleTogglePhaseDate(item.dateStr)}
                         className={cn(
-                          "px-2 py-1.5 rounded-md border text-left transition-all flex items-center justify-between gap-1.5",
+                          "px-2 py-1.5 rounded-md border text-left transition-colors flex items-center justify-between gap-1.5",
                           item.isChecked
                             ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 cursor-default opacity-80"
                             : isSelected
@@ -1010,7 +1010,7 @@ export function BulkMakeupAttendanceModal({
             {progressPreview && (
               <span>
                 [{progressPreview.code}] {progressPreview.current} →{" "}
-                <span className="text-[#7D39EB] font-black">{progressPreview.after}</span>/
+                <span className="text-[#7D39EB] font-bold">{progressPreview.after}</span>/
                 {progressPreview.total} buổi
               </span>
             )}

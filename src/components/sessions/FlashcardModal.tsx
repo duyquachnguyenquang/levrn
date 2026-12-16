@@ -67,7 +67,7 @@ export function FlashcardModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg p-5 sm:p-6 rounded-lg border border-border/80 bg-card shadow-2xl">
         <DialogHeader className="pb-3 border-b border-border/60">
-          <DialogTitle className="text-base sm:text-lg font-black text-foreground flex items-center gap-2">
+          <DialogTitle className="text-base sm:text-lg font-bold text-foreground flex items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-full bg-[#C6FF33]" />
             <span>Thêm Flashcard Ôn Tập Mới</span>
           </DialogTitle>

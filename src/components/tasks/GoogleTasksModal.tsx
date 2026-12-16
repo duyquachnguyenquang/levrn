@@ -145,7 +145,7 @@ export function GoogleTasksModal({
             <div className="h-8 w-8 rounded-md bg-[#7D39EB]/15 text-[#7D39EB] flex items-center justify-center shrink-0">
               <CheckSquare className="h-4 w-4" />
             </div>
-            <DialogTitle className="text-base font-extrabold text-foreground">
+            <DialogTitle className="text-base font-bold text-foreground">
               Google Tasks
             </DialogTitle>
           </div>
@@ -153,7 +153,7 @@ export function GoogleTasksModal({
           <button
             type="button"
             onClick={onClose}
-            className="h-8 w-8 rounded-md border border-border/80 bg-background hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center transition-all cursor-pointer active:scale-95 shrink-0"
+            className="h-8 w-8 rounded-md border border-border/80 bg-background hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors cursor-pointer active:scale-95 shrink-0"
             title="Đóng hộp thoại"
             aria-label="Đóng"
           >
@@ -184,7 +184,7 @@ export function GoogleTasksModal({
 
           {/* 1. Trạng thái kết nối Google */}
           <div className="space-y-1.5">
-            <Label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+            <Label className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
               <ShieldCheck className="w-3.5 h-3.5" /> Trạng thái tài khoản Google
             </Label>
             <div className="p-3 rounded-md bg-muted/40 border border-border/70 flex items-center justify-between gap-3">
@@ -240,7 +240,7 @@ export function GoogleTasksModal({
                     href="https://tasks.google.com/tasks/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="h-8 w-8 rounded-md border border-border/80 bg-background hover:bg-muted text-foreground flex items-center justify-center font-bold text-xs shrink-0 transition-all cursor-pointer active:scale-95"
+                    className="h-8 w-8 rounded-md border border-border/80 bg-background hover:bg-muted text-foreground flex items-center justify-center font-bold text-xs shrink-0 transition-colors cursor-pointer active:scale-95"
                     title="Mở ứng dụng Google Tasks trên web"
                   >
                     <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" />
@@ -293,7 +293,7 @@ export function GoogleTasksModal({
                 href={apiDisabledUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-[#7D39EB] hover:bg-[#6826d4] text-white text-xs font-bold transition-all cursor-pointer active:scale-95 shadow-xs"
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-[#7D39EB] hover:bg-[#6826d4] text-white text-xs font-bold transition-colors cursor-pointer active:scale-95 shadow-xs"
               >
                 <span>Mở Google Cloud Console để Bật Tasks API</span>
                 <ExternalLink className="h-3.5 w-3.5" />
@@ -309,7 +309,7 @@ export function GoogleTasksModal({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
                     <User className="h-3.5 w-3.5 text-[#7D39EB]" />
-                    <span className="font-extrabold text-foreground text-xs">
+                    <span className="font-bold text-foreground text-xs">
                       My Tasks
                     </span>
                   </div>
@@ -353,7 +353,7 @@ export function GoogleTasksModal({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
                     <Users className="h-3.5 w-3.5 text-amber-500" />
-                    <span className="font-extrabold text-foreground text-xs">
+                    <span className="font-bold text-foreground text-xs">
                       Groupworks
                     </span>
                   </div>
@@ -408,7 +408,7 @@ export function GoogleTasksModal({
             type="button"
             onClick={handleSyncAll}
             disabled={!connected || isSyncing}
-            className="h-9 px-4 rounded-md bg-[#7D39EB] hover:bg-[#6826d4] text-white text-xs font-extrabold shadow-sm flex items-center gap-1.5 cursor-pointer active:scale-95"
+            className="h-9 px-4 rounded-md bg-[#7D39EB] hover:bg-[#6826d4] text-white text-xs font-bold shadow-sm flex items-center gap-1.5 cursor-pointer active:scale-95"
           >
             <RefreshCw className={cn("h-3.5 w-3.5", isSyncing && "animate-spin")} />
             <span>Đồng bộ tất cả ({personalTasks.length + totalGroupTasks} nhiệm vụ)</span>

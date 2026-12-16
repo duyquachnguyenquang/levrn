@@ -106,7 +106,7 @@ export function Topbar() {
           />
         </div>
         <div>
-          <h1 className="text-base sm:text-lg font-extrabold text-foreground tracking-tight">
+          <h1 className="text-base sm:text-lg font-bold text-foreground tracking-tight">
             {currentTitle}
           </h1>
         </div>
@@ -114,12 +114,12 @@ export function Topbar() {
 
       {/* Cụm bên phải: Search + Notification + Theme toggle + Avatar */}
       <div className="flex items-center gap-2 sm:gap-3.5">
-        {/* Thanh tìm kiếm nhanh dạng tech pill */}
-        <div className="relative hidden md:flex items-center w-56 lg:w-64 focus-within:w-72 transition-all duration-300">
-          <Search className="absolute left-3 h-3.5 w-3.5 text-muted-foreground transition-colors group-focus-within:text-[#7D39EB]" />
+        {/* Thanh tìm kiếm nhanh */}
+        <div className="relative hidden md:flex items-center w-60 lg:w-64">
+          <Search className="absolute left-3 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Tìm kiếm"
-            className="h-9 pl-9 pr-4 text-xs rounded-lg bg-card/80 border-border/70 focus-visible:ring-[#7D39EB] focus-visible:border-[#7D39EB] transition-all"
+            className="h-9 pl-9 pr-4 text-xs rounded-lg bg-card/80 border-border/70 focus-visible:ring-[#7D39EB] focus-visible:border-[#7D39EB] transition-colors"
           />
         </div>
 
@@ -129,27 +129,27 @@ export function Topbar() {
             <Button
               variant="ghost"
               size="icon"
-              className="relative rounded-lg min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 text-muted-foreground hover:text-foreground bg-card/60 border border-border/40 hover:bg-card hover:border-[#7D39EB]/40 transition-all duration-200 active:scale-90"
+              className="relative rounded-lg min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 text-muted-foreground hover:text-foreground bg-card/60 border border-border/60 hover:bg-card hover:border-border transition-colors duration-150 active:scale-95"
               aria-label="Xem thông báo"
             >
-              <Bell className="h-4.5 w-4.5 transition-transform hover:rotate-12 duration-200" />
+              <Bell className="h-4 w-4" />
               {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 h-4 min-w-4 px-1 rounded-full bg-[#C6FF33] text-black font-extrabold text-[9px] flex items-center justify-center ring-2 ring-background animate-pulse">
+                <span className="absolute -top-1 -right-1 h-4 min-w-4 px-1 rounded-full bg-[#C6FF33] text-black font-semibold font-mono text-[10px] flex items-center justify-center ring-2 ring-background">
                   {unreadCount}
                 </span>
               )}
             </Button>
           </PopoverTrigger>
-          <PopoverContent align="end" className="w-80 p-3 rounded-lg border-border/80 shadow-2xl animate-in fade-in-50 zoom-in-95 duration-150">
+          <PopoverContent align="end" className="w-80 p-3 rounded-lg border-border/80 shadow-xl">
             <div className="flex items-center justify-between pb-2 border-b border-border/60">
-              <span className="text-xs font-bold text-foreground">
+              <span className="text-xs font-semibold text-foreground">
                 Thông báo {unreadCount > 0 ? `(${unreadCount} mới)` : ""}
               </span>
               {unreadCount > 0 && (
                 <button
                   type="button"
                   onClick={() => markAllAsRead()}
-                  className="text-[10px] text-[#7D39EB] font-semibold hover:underline cursor-pointer"
+                  className="text-[11px] text-[#7D39EB] font-medium hover:underline cursor-pointer"
                 >
                   Đánh dấu đã đọc
                 </button>
@@ -162,7 +162,7 @@ export function Topbar() {
                   key={notif.id}
                   onClick={() => markAsRead(notif.id)}
                   className={cn(
-                    "flex items-start gap-2.5 p-2 rounded-md transition-all cursor-pointer",
+                    "flex items-start gap-2.5 p-2 rounded-md transition-colors cursor-pointer",
                     !notif.read
                       ? "bg-[#7D39EB]/10 border border-[#7D39EB]/20 hover:bg-[#7D39EB]/15"
                       : "hover:bg-muted/50 border border-transparent"
@@ -211,7 +211,7 @@ export function Topbar() {
             variant="ghost"
             size="icon"
             onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-            className="rounded-lg min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 text-muted-foreground hover:text-foreground bg-card/60 border border-border/40 dark:border-white/[0.08] hover:bg-card hover:border-[#C6FF33]/40 transition-all duration-200 active:scale-90"
+            className="rounded-lg min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 text-muted-foreground hover:text-foreground bg-card/60 border border-border/40 dark:border-white/[0.08] hover:bg-card hover:border-[#C6FF33]/40 transition-colors duration-200 active:scale-90"
             aria-label="Chuyển đổi chế độ sáng/tối"
           >
             {resolvedTheme === "dark" ? (
@@ -227,7 +227,7 @@ export function Topbar() {
           <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"
-              className="relative min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 rounded-lg p-0 ring-2 ring-[#7D39EB]/30 hover:ring-[#7D39EB] transition-all active:scale-95"
+              className="relative min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 rounded-lg p-0 ring-2 ring-[#7D39EB]/30 hover:ring-[#7D39EB] transition-colors active:scale-95"
               aria-label="Menu tài khoản cá nhân"
             >
               <Avatar className="h-10 w-10 sm:h-9 sm:w-9 rounded-lg">

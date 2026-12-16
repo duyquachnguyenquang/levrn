@@ -154,7 +154,7 @@ export function TaskList({
             variant={statusFilter === "all" ? "default" : "ghost"}
             onClick={() => setStatusFilter("all")}
             className={cn(
-              "min-h-[40px] h-10 px-3.5 sm:min-h-0 sm:h-8 sm:px-2.5 text-xs rounded-md font-bold transition-all shrink-0",
+              "min-h-[40px] h-10 px-3.5 sm:min-h-0 sm:h-8 sm:px-2.5 text-xs rounded-md font-bold transition-colors shrink-0",
               statusFilter === "all"
                 ? "bg-foreground text-background"
                 : "text-muted-foreground hover:text-foreground"
@@ -168,7 +168,7 @@ export function TaskList({
             variant={statusFilter === "active" ? "default" : "ghost"}
             onClick={() => setStatusFilter("active")}
             className={cn(
-              "min-h-[40px] h-10 px-3.5 sm:min-h-0 sm:h-8 sm:px-2.5 text-xs rounded-md font-bold transition-all shrink-0",
+              "min-h-[40px] h-10 px-3.5 sm:min-h-0 sm:h-8 sm:px-2.5 text-xs rounded-md font-bold transition-colors shrink-0",
               statusFilter === "active"
                 ? "bg-[#7D39EB] text-white"
                 : "text-muted-foreground hover:text-foreground"
@@ -182,7 +182,7 @@ export function TaskList({
             variant={statusFilter === "completed" ? "default" : "ghost"}
             onClick={() => setStatusFilter("completed")}
             className={cn(
-              "min-h-[40px] h-10 px-3.5 sm:min-h-0 sm:h-8 sm:px-2.5 text-xs rounded-md font-bold transition-all shrink-0",
+              "min-h-[40px] h-10 px-3.5 sm:min-h-0 sm:h-8 sm:px-2.5 text-xs rounded-md font-bold transition-colors shrink-0",
               statusFilter === "completed"
                 ? "bg-[#C6FF33] text-black"
                 : "text-muted-foreground hover:text-foreground"
@@ -219,7 +219,7 @@ export function TaskList({
                     className="h-2.5 w-2.5 rounded-full"
                     style={{ backgroundColor: group.color }}
                   />
-                  <h3 className="font-extrabold text-sm text-foreground">
+                  <h3 className="font-bold text-sm text-foreground">
                     {group.label}
                   </h3>
                   <Badge variant="outline" className="text-[10px] font-bold px-1.5 py-0 h-4 border-border/70">
@@ -242,7 +242,7 @@ export function TaskList({
                     <div
                       key={task.id}
                       className={cn(
-                        "group relative rounded-lg border p-3.5 sm:p-4 transition-all duration-200",
+                        "group relative rounded-lg border p-3.5 sm:p-4 transition-colors duration-200",
                         isDone
                           ? "bg-muted/20 border-border/50 opacity-70"
                           : "bg-card border-border/80 hover:border-border/90 hover:shadow-md"
@@ -260,7 +260,7 @@ export function TaskList({
                           <button
                             onClick={() => onToggleComplete(task.id)}
                             className={cn(
-                              "mt-0.5 h-5 w-5 rounded-md flex items-center justify-center border transition-all cursor-pointer shrink-0",
+                              "mt-0.5 h-5 w-5 rounded-md flex items-center justify-center border transition-colors cursor-pointer shrink-0",
                               isDone
                                 ? "bg-[#C6FF33] border-[#C6FF33] text-black"
                                 : "border-border/80 bg-background hover:border-[#C6FF33]"
@@ -281,7 +281,7 @@ export function TaskList({
                             <div className="flex items-center gap-1.5 flex-wrap text-xs">
                               {/* Môn */}
                               <span
-                                className="px-1.5 py-0.2 rounded text-[10px] font-black"
+                                className="px-1.5 py-0.2 rounded text-[10px] font-bold"
                                 style={{
                                   backgroundColor: `${subColor}20`,
                                   color: subColor,
@@ -339,7 +339,7 @@ export function TaskList({
                             {/* Tiêu đề */}
                             <h4
                               className={cn(
-                                "text-sm font-extrabold text-foreground",
+                                "text-sm font-bold text-foreground",
                                 isDone && "line-through text-muted-foreground"
                               )}
                             >
@@ -471,7 +471,7 @@ export function TaskList({
           <Button
             size="sm"
             onClick={onAddNew}
-            className="bg-[#C6FF33] hover:bg-[#B5F51B] text-black font-extrabold rounded-md text-xs gap-1.5 mt-2"
+            className="bg-[#C6FF33] hover:bg-[#B5F51B] text-black font-bold rounded-md text-xs gap-1.5 mt-2"
           >
             <Plus className="h-3.5 w-3.5 stroke-[3]" />
             <span>Thêm nhiệm vụ mới</span>

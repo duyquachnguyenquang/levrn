@@ -393,7 +393,7 @@ export function TaskFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded-lg border border-border/80 bg-card shadow-2xl">
         <DialogHeader className="pb-3 border-b border-border/60">
-          <DialogTitle className="text-base sm:text-lg font-black text-foreground flex items-center gap-2">
+          <DialogTitle className="text-base sm:text-lg font-bold text-foreground flex items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-full bg-[#C6FF33]" />
             <span>{initialData ? "Chỉnh sửa nhiệm vụ học tập" : "Thêm nhiệm vụ học tập mới"}</span>
           </DialogTitle>
@@ -727,7 +727,7 @@ export function TaskFormDialog({
             <Button
               type="submit"
               disabled={isSubmitting}
-              className="bg-[#C6FF33] hover:bg-[#B5F51B] text-black font-black text-xs h-10 px-5 rounded-lg shadow-md transition-transform active:scale-95 cursor-pointer"
+              className="bg-[#C6FF33] hover:bg-[#B5F51B] text-black font-bold text-xs h-10 px-5 rounded-lg shadow-md transition-transform active:scale-95 cursor-pointer"
             >
               {isSubmitting ? "Đang lưu..." : initialData ? "Lưu thay đổi" : "Tạo nhiệm vụ"}
             </Button>

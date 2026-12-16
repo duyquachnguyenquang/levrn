@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useMemo } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { useSubjects } from "@/hooks/useSubjects";
 import { useStudyPlans } from "@/hooks/useStudyPlans";
@@ -12,23 +12,9 @@ import {
   toDateKey,
 } from "@/components/dashboard/ScheduleCalendar";
 import { DashboardTasksCard } from "@/components/dashboard/DashboardTasksCard";
-import { useUserProfile } from "@/hooks/useUserProfile";
 import { Subject } from "@/lib/types";
 import { calculateAttendedCount } from "@/lib/checkinUtils";
-
-// Tính câu chào dựa theo thời điểm trong ngày
-function getTimeBasedGreeting(): string {
-  const hour = new Date().getHours();
-  if (hour >= 5 && hour < 11) {
-    return "Chào buổi sáng";
-  } else if (hour >= 11 && hour < 13.5) {
-    return "Chào buổi trưa";
-  } else if (hour >= 13.5 && hour < 18) {
-    return "Chào buổi chiều";
-  } else {
-    return "Chào buổi tối";
-  }
-}
+import { CURRENT_SEMESTER } from "@/lib/semesterUtils";
 
 export default function DashboardPage() {
   const { subjects } = useSubjects();
@@ -40,8 +26,6 @@ export default function DashboardPage() {
     refreshTasks: refreshPlanTasks,
   } = useStudyPlans();
   const { groups, updateTaskStatus: updateGroupTaskStatus } = useGroups();
-  const { profile } = useUserProfile();
-  const [greeting, setGreeting] = useState<string>("Chào buổi sáng");
 
   // Quản lý Điểm danh & Thông báo
   const {
@@ -61,14 +45,10 @@ export default function DashboardPage() {
     return toDateKey(today);
   });
 
-  useEffect(() => {
-    setGreeting(getTimeBasedGreeting());
-  }, []);
-
   // Xử lý điểm danh / điểm danh bù thẳng từ Lịch học
   const handleCheckinDate = async (dateStr: string, subjectsToMark: Subject[]) => {
     if (dateStr > todayKey) {
-      setCheckinToast("Chưa đến ngày học, không thể điểm danh trước!");
+      setCheckinToast("Chưa đến ngày học, không thể điểm danh trước");
       setTimeout(() => setCheckinToast(null), 3000);
       return { success: false, message: "Chưa đến ngày học" };
     }
@@ -113,8 +93,8 @@ export default function DashboardPage() {
 
       setCheckinToast(
         isPast
-          ? `Đã điểm danh bù ngày ${dateVi} cho môn [${codes}] (Đã học ${attendedCount}/${totalWeeks} ngày)!`
-          : `Đã điểm danh môn [${codes}] ngày ${dateVi} (Đã học ${attendedCount}/${totalWeeks} ngày)!`
+          ? `Đã điểm danh bù ngày ${dateVi} cho môn [${codes}] (Đã học ${attendedCount}/${totalWeeks} ngày)`
+          : `Đã điểm danh môn [${codes}] ngày ${dateVi} (Đã học ${attendedCount}/${totalWeeks} ngày)`
       );
       setTimeout(() => setCheckinToast(null), 4000);
     }
@@ -130,7 +110,7 @@ export default function DashboardPage() {
     if (res.success) {
       const parts = dateStr.split("-");
       const dateVi = parts.length === 3 ? `${parts[2]}/${parts[1]}` : dateStr;
-      setCheckinToast(`Đã hủy điểm danh ngày ${dateVi}!`);
+      setCheckinToast(`Đã hủy điểm danh ngày ${dateVi}`);
       setTimeout(() => setCheckinToast(null), 3000);
     }
     return res;
@@ -154,7 +134,7 @@ export default function DashboardPage() {
         link: "/dashboard",
       });
 
-      setCheckinToast(`Đã điểm danh bù thành công ${res.count} buổi học!`);
+      setCheckinToast(`Đã điểm danh bù ${res.count} buổi học`);
       setTimeout(() => setCheckinToast(null), 4000);
     }
     return res;
@@ -179,12 +159,16 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* 1. Lời chào theo thời gian */}
-      <div className="flex items-center justify-between">
-        <h2 className="text-2xl sm:text-3xl font-black text-foreground tracking-tight flex items-center gap-2">
-          <span>{greeting}, {profile.fullName || "Quang Duy"}</span>
-          <span className="text-2xl">👋</span>
-        </h2>
+      {/* 1. Tiêu đề ngữ cảnh học kỳ (không greeting headline, không emoji) */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-baseline gap-3">
+          <h2 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
+            Tổng quan học tập
+          </h2>
+          <span className="text-xs font-mono font-medium text-muted-foreground">
+            {CURRENT_SEMESTER}
+          </span>
+        </div>
       </div>
 
       {/* 2. BỐ CỤC DASHBOARD: LỊCH HỌC BÊN TRÁI, NHIỆM VỤ BÊN PHẢI */}

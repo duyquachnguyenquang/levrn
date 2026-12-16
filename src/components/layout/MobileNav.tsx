@@ -64,7 +64,7 @@ export function MobileNav() {
                   href={item.href}
                   onClick={() => setOpen(false)}
                   className={cn(
-                    "flex items-center gap-3.5 px-3.5 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 active:scale-98",
+                    "flex items-center gap-3.5 px-3.5 py-2.5 rounded-lg text-sm font-semibold transition-colors duration-200 active:scale-98",
                     isActive
                       ? "bg-[#C6FF33] text-black shadow-md shadow-[#C6FF33]/20 font-bold scale-[1.01]"
                       : "text-zinc-400 hover:text-white hover:bg-white/5"
@@ -72,7 +72,7 @@ export function MobileNav() {
                 >
                   <Icon
                     className={cn(
-                      "h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-110",
+                      "h-4 w-4 shrink-0 transition-transform duration-200",
                       isActive ? "text-black" : "text-zinc-400"
                     )}
                   />
@@ -88,7 +88,7 @@ export function MobileNav() {
                   setOpen(false);
                   setProfileOpen(true);
                 }}
-                className="w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-lg text-sm font-semibold text-zinc-300 hover:text-white hover:bg-white/5 transition-all text-left"
+                className="w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-lg text-sm font-semibold text-zinc-300 hover:text-white hover:bg-white/5 transition-colors text-left"
               >
                 <div
                   className="h-5 w-5 rounded-md flex items-center justify-center text-[10px] font-bold text-white shrink-0"
@@ -106,18 +106,18 @@ export function MobileNav() {
 
           {/* Banner mini chân Drawer */}
           <div className="p-4 border-t border-[#1F222C]">
-            <div className="rounded-lg bg-gradient-to-br from-[#C6FF33] to-[#A8E817] p-3 text-black shadow-md transition-transform hover:-translate-y-0.5">
+            <div className="rounded-lg bg-[#C6FF33] p-3 text-black">
               <div className="flex items-center justify-between mb-1.5">
                 <div className="flex items-center gap-1.5">
                   <BrandLogo variant="icon-transparent" className="h-4 w-4" alt="LEVRN Icon" />
-                  <span className="font-bold text-xs">LEVRN Mobile</span>
+                  <span className="font-semibold text-xs">LEVRN Mobile</span>
                 </div>
                 <div className="h-5 w-5 rounded-md bg-black flex items-center justify-center text-[#C6FF33]">
                   <ArrowUpRight className="h-3 w-3" />
                 </div>
               </div>
               <p className="text-[11px] text-black/80 font-medium">
-                Tối ưu trải nghiệm học tập
+                Theo dõi phiên học trên di động
               </p>
             </div>
           </div>

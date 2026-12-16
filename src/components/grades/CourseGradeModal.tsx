@@ -226,7 +226,7 @@ export function CourseGradeModal({
       <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto p-0 border border-border/80 bg-background text-foreground shadow-2xl rounded-lg">
         {/* Header tinh gọn, không chữ thừa, đồng bộ với các pop-up box khác */}
         <DialogHeader className="p-5 pb-3 border-b border-border/50">
-          <DialogTitle className="text-lg sm:text-xl font-black text-foreground flex items-center gap-2.5">
+          <DialogTitle className="text-lg sm:text-xl font-bold text-foreground flex items-center gap-2.5">
             <Calculator className="h-5 w-5 text-[#7D39EB]" />
             <span>{initialData ? "Chỉnh sửa điểm môn học" : "Thêm môn học"}</span>
           </DialogTitle>
@@ -247,7 +247,7 @@ export function CourseGradeModal({
                 type="button"
                 onClick={() => setGradingMethod("final_only")}
                 className={cn(
-                  "h-10 px-4 rounded-lg border text-xs font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.98]",
+                  "h-10 px-4 rounded-lg border text-xs font-bold flex items-center justify-center gap-2 transition-colors active:scale-[0.98]",
                   gradingMethod === "final_only"
                     ? "border-[#7D39EB] bg-[#7D39EB]/10 text-foreground ring-1 ring-[#7D39EB]"
                     : "border-border/80 bg-card hover:bg-muted/40 text-muted-foreground hover:text-foreground"
@@ -261,7 +261,7 @@ export function CourseGradeModal({
                 type="button"
                 onClick={() => setGradingMethod("components")}
                 className={cn(
-                  "h-10 px-4 rounded-lg border text-xs font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.98]",
+                  "h-10 px-4 rounded-lg border text-xs font-bold flex items-center justify-center gap-2 transition-colors active:scale-[0.98]",
                   gradingMethod === "components"
                     ? "border-[#C6FF33] bg-[#C6FF33]/15 text-foreground ring-1 ring-[#C6FF33]"
                     : "border-border/80 bg-card hover:bg-muted/40 text-muted-foreground hover:text-foreground"
@@ -439,7 +439,7 @@ export function CourseGradeModal({
                   <div
                     style={{ width: `${Math.min(100, compCalc.totalWeight)}%` }}
                     className={cn(
-                      "h-full transition-all duration-300 rounded-full",
+                      "h-full transition-colors duration-300 rounded-full",
                       compCalc.totalWeight === 100
                         ? "bg-[#C6FF33]"
                         : compCalc.totalWeight > 100
@@ -455,7 +455,7 @@ export function CourseGradeModal({
                 {components.map((comp) => (
                   <div
                     key={comp.id}
-                    className="p-2.5 rounded-xl border border-border/70 bg-card flex flex-col sm:flex-row items-stretch sm:items-center gap-2 transition-all hover:border-border/90"
+                    className="p-2.5 rounded-xl border border-border/70 bg-card flex flex-col sm:flex-row items-stretch sm:items-center gap-2 transition-colors hover:border-border/90"
                   >
                     <div className="flex-1">
                       <Input
@@ -550,7 +550,7 @@ export function CourseGradeModal({
               </Button>
               <Button
                 type="submit"
-                className="text-xs font-bold rounded-lg px-5 h-9 bg-[#C6FF33] hover:bg-[#B5F51B] text-black shadow-md transition-all active:scale-95"
+                className="text-xs font-bold rounded-lg px-5 h-9 bg-[#C6FF33] hover:bg-[#B5F51B] text-black shadow-md transition-colors active:scale-95"
                 disabled={isSubmitting}
               >
                 {isSubmitting ? "Đang lưu..." : initialData ? "Lưu thay đổi" : "Thêm môn học"}

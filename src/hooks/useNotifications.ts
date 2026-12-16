@@ -30,8 +30,8 @@ const INITIAL_DEMO_NOTIFICATIONS: AppNotification[] = [
   },
   {
     id: "notif-5",
-    title: "Chào mừng bạn đến với LEVRN Study Suite",
-    message: "Hệ thống quản lý học tập Eduplex thế hệ mới đã kích hoạt đầy đủ các phân hệ: Môn học, Điểm số GPA, Kế hoạch, Điểm danh & Quản lý nhóm đồ án.",
+    title: "Hệ thống LEVRN đã sẵn sàng",
+    message: "Các phân hệ Môn học, Điểm số GPA, Kế hoạch, Điểm danh và Nhóm đồ án đã được kích hoạt.",
     type: "success",
     category: "system",
     read: true,

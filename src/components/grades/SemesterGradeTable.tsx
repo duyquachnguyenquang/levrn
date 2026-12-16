@@ -103,7 +103,7 @@ export function SemesterGradeTable({
         return (
           <Card
             key={summary.semester}
-            className="rounded-lg border border-border/80 bg-card overflow-x-clip shadow-xs transition-all hover:border-border/90"
+            className="rounded-lg border border-border/80 bg-card overflow-x-clip shadow-xs transition-colors hover:border-border/90"
           >
             {/* Header học kỳ */}
             <div className="p-4 sm:p-5 bg-muted/20 border-b border-border/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -123,7 +123,7 @@ export function SemesterGradeTable({
                   )}
                 </button>
                 <div>
-                  <h3 className="text-base sm:text-lg font-black text-foreground tracking-tight flex items-center gap-2">
+                  <h3 className="text-base sm:text-lg font-bold text-foreground tracking-tight flex items-center gap-2">
                     <span>{summary.semester}</span>
                     <Badge variant="outline" className="text-xs font-semibold px-2 py-0">
                       {courses.length} môn
@@ -142,7 +142,7 @@ export function SemesterGradeTable({
                     GPA Học Kỳ
                   </span>
                   <div className="flex items-baseline gap-1.5 justify-end">
-                    <span className="font-mono font-black text-lg text-[#7D39EB]">
+                    <span className="font-mono font-bold text-lg text-[#7D39EB]">
                       {summary.gpa4 > 0 ? summary.gpa4.toFixed(2) : "--"}
                     </span>
                     <span className="text-xs text-muted-foreground">/ 4.0</span>
@@ -184,13 +184,13 @@ export function SemesterGradeTable({
                       <div
                         key={course.id}
                         onClick={() => onEditCourse(course)}
-                        className="w-full text-left p-3.5 rounded-lg border border-border/70 bg-card hover:border-[#7D39EB]/50 hover:bg-muted/20 transition-all active:scale-[0.99] cursor-pointer flex items-center justify-between gap-3 shadow-2xs group"
+                        className="w-full text-left p-3.5 rounded-lg border border-border/70 bg-card hover:border-[#7D39EB]/50 hover:bg-muted/20 transition-colors active:scale-[0.99] cursor-pointer flex items-center justify-between gap-3 shadow-2xs group"
                       >
                         {/* Cụm bên trái: Mã môn + Số tín chỉ (hàng trên) & Tên môn (hàng dưới) */}
                         <div className="flex-1 min-w-0 space-y-1">
                           <div className="flex items-center gap-2">
                             <span
-                              className="w-14 h-5 inline-flex items-center justify-center font-mono font-bold text-[11px] rounded-md bg-[#7D39EB]/15 text-[#7D39EB] border border-[#7D39EB]/25 shrink-0 text-center tracking-tight truncate px-1 shadow-2xs"
+                              className="w-14 h-5 inline-flex items-center justify-center font-mono font-bold text-[11px] rounded-md bg-[#7D39EB]/15 text-[#7D39EB] border border-[#7D39EB]/25 shrink-0 text-center truncate px-1 shadow-2xs"
                               title={course.subjectCode}
                             >
                               {course.subjectCode}
@@ -219,7 +219,7 @@ export function SemesterGradeTable({
                             <span className="text-[9px] uppercase font-bold text-muted-foreground block">
                               Final
                             </span>
-                            <span className="font-mono font-black text-base text-foreground">
+                            <span className="font-mono font-bold text-base text-foreground">
                               {displayScore10 !== null ? displayScore10.toFixed(2) : "--"}
                             </span>
                           </div>
@@ -413,7 +413,7 @@ export function SemesterGradeTable({
                           {/* 5. Điểm Final (Hệ 10) */}
                           <td className="py-3.5 px-3 text-center">
                             {displayScore10 !== null ? (
-                              <span className="font-mono font-black text-sm text-foreground">
+                              <span className="font-mono font-bold text-sm text-foreground">
                                 {displayScore10.toFixed(2)}
                               </span>
                             ) : (

@@ -96,7 +96,7 @@ export function TaskGrid({
           <div
             key={task.id}
             className={cn(
-              "group relative rounded-xl border bg-card p-3 sm:p-3.5 shadow-xs transition-all duration-200 hover:border-border/90 hover:shadow-md flex flex-col justify-between overflow-hidden",
+              "group relative rounded-xl border bg-card p-3 sm:p-3.5 shadow-xs transition-colors duration-200 hover:border-border/90 hover:shadow-md flex flex-col justify-between overflow-hidden",
               isDone && "bg-card/70 opacity-80"
             )}
           >
@@ -111,7 +111,7 @@ export function TaskGrid({
               <div className="flex items-center justify-between gap-1 text-[10px]">
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <span
-                    className="font-black px-1.5 py-0.5 rounded text-[10px]"
+                    className="font-bold px-1.5 py-0.5 rounded text-[10px]"
                     style={{
                       backgroundColor: `${subColor}20`,
                       color: subColor,
@@ -175,7 +175,7 @@ export function TaskGrid({
               <div>
                 <h4
                   className={cn(
-                    "text-xs sm:text-sm font-extrabold text-foreground line-clamp-2 leading-snug min-h-[2.4rem]",
+                    "text-xs sm:text-sm font-bold text-foreground line-clamp-2 leading-snug min-h-[2.4rem]",
                     isDone && "line-through text-muted-foreground"
                   )}
                 >
@@ -209,7 +209,7 @@ export function TaskGrid({
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={(e) => e.stopPropagation()}
-                      className="w-[90px] h-7 rounded-md text-[11px] font-bold inline-flex items-center justify-center gap-1 shrink-0 bg-[#7D39EB] hover:bg-[#6826d4] text-white shadow-xs border border-[#7D39EB]/50 transition-all active:scale-95 ml-auto"
+                      className="w-[90px] h-7 rounded-md text-[11px] font-bold inline-flex items-center justify-center gap-1 shrink-0 bg-[#7D39EB] hover:bg-[#6826d4] text-white shadow-xs border border-[#7D39EB]/50 transition-colors active:scale-95 ml-auto"
                       title="Mở trang nộp bài"
                     >
                       <UploadCloud className="h-3 w-3 shrink-0" />
@@ -233,7 +233,7 @@ export function TaskGrid({
                       <button
                         type="button"
                         onClick={(e) => e.stopPropagation()}
-                        className="w-[90px] h-7 rounded-md text-[11px] font-bold inline-flex items-center justify-center gap-1 shrink-0 bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 hover:bg-cyan-500/25 transition-all cursor-pointer shadow-xs active:scale-95 ml-auto"
+                        className="w-[90px] h-7 rounded-md text-[11px] font-bold inline-flex items-center justify-center gap-1 shrink-0 bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 hover:bg-cyan-500/25 transition-colors cursor-pointer shadow-xs active:scale-95 ml-auto"
                         title="Bấm để xem danh sách tài liệu"
                       >
                         <FolderArchive className="h-3 w-3 shrink-0" />
@@ -247,7 +247,7 @@ export function TaskGrid({
                       onClick={(e) => e.stopPropagation()}
                       className="w-64 p-2 rounded-xl border border-border/80 bg-card text-foreground shadow-2xl z-50 space-y-1"
                     >
-                      <div className="px-2 py-1 text-[10px] font-black text-muted-foreground uppercase tracking-wider border-b border-border/50 mb-1 flex items-center justify-between">
+                      <div className="px-2 py-1 text-[10px] font-bold text-muted-foreground border-b border-border/50 mb-1 flex items-center justify-between">
                         <span className="flex items-center gap-1.5">
                           <FolderArchive className="h-3 w-3 text-cyan-400" />
                           <span>Tài liệu đính kèm</span>
@@ -263,7 +263,7 @@ export function TaskGrid({
                             href={m.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex items-center justify-between gap-2 p-1.5 rounded-lg text-xs font-semibold hover:bg-[#7D39EB]/15 hover:text-[#C6FF33] transition-all group"
+                            className="flex items-center justify-between gap-2 p-1.5 rounded-lg text-xs font-semibold hover:bg-[#7D39EB]/15 hover:text-[#C6FF33] transition-colors group"
                           >
                             <div className="flex items-center gap-1.5 truncate min-w-0">
                               <ExternalLink className="h-3 w-3 shrink-0 text-cyan-400 group-hover:text-[#C6FF33]" />
@@ -285,7 +285,7 @@ export function TaskGrid({
                 type="button"
                 onClick={() => onToggleComplete(task.id)}
                 className={cn(
-                  "inline-flex items-center gap-1.5 py-0.5 px-1 rounded-md text-xs font-bold transition-all cursor-pointer group min-w-0 truncate",
+                  "inline-flex items-center gap-1.5 py-0.5 px-1 rounded-md text-xs font-bold transition-colors cursor-pointer group min-w-0 truncate",
                   isDone
                     ? "text-[#10B981] dark:text-[#C6FF33]"
                     : "text-muted-foreground hover:text-foreground"
@@ -294,7 +294,7 @@ export function TaskGrid({
               >
                 <div
                   className={cn(
-                    "h-4 w-4 rounded-full border-2 flex items-center justify-center transition-all shrink-0",
+                    "h-4 w-4 rounded-full border-2 flex items-center justify-center transition-colors shrink-0",
                     isDone
                       ? "bg-[#10B981] dark:bg-[#C6FF33] border-[#10B981] dark:border-[#C6FF33] text-black shadow-xs"
                       : "border-muted-foreground/60 group-hover:border-[#7D39EB]"

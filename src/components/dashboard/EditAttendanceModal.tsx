@@ -174,7 +174,7 @@ export function EditAttendanceModal({
                 <Pencil className="h-4 w-4" />
               </div>
               {/* Header tinh gọn, không có subtitle dài bên dưới (Rule 1.1) */}
-              <DialogTitle className="text-base font-extrabold text-foreground truncate">
+              <DialogTitle className="text-base font-bold text-foreground truncate">
                 Chỉnh sửa điểm danh
               </DialogTitle>
             </div>
@@ -183,7 +183,7 @@ export function EditAttendanceModal({
               variant="outline"
               size="icon"
               onClick={onClose}
-              className="h-8 w-8 rounded-md border border-border/80 hover:bg-muted text-muted-foreground hover:text-foreground shrink-0 transition-all"
+              className="h-8 w-8 rounded-md border border-border/80 hover:bg-muted text-muted-foreground hover:text-foreground shrink-0 transition-colors"
               title="Đóng"
               aria-label="Đóng"
             >
@@ -196,13 +196,13 @@ export function EditAttendanceModal({
         <form onSubmit={handleSubmit} className="space-y-4 pt-2">
           {/* Thông tin môn học (View Mode cố định - Rule 1.10) */}
           <div className="space-y-1">
-            <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+            <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
               <BookOpen className="w-3.5 h-3.5 text-muted-foreground" />
               Môn học
             </Label>
             <div className="flex items-center gap-2 py-1">
               <span
-                className="font-mono font-black text-xs px-2 py-0.5 rounded-md shrink-0"
+                className="font-mono font-bold text-xs px-2 py-0.5 rounded-md shrink-0"
                 style={{
                   backgroundColor: `${subject.color || "#7D39EB"}20`,
                   color: subject.color || "#7D39EB",
@@ -218,7 +218,7 @@ export function EditAttendanceModal({
 
           {/* Ngày điểm danh */}
           <div className="space-y-1">
-            <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+            <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
               <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
               Ngày điểm danh
             </Label>
@@ -233,7 +233,7 @@ export function EditAttendanceModal({
 
           {/* Thời gian điểm danh */}
           <div className="space-y-1">
-            <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+            <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5 text-muted-foreground" />
               Giờ điểm danh (Giờ : Phút)
             </Label>
@@ -248,7 +248,7 @@ export function EditAttendanceModal({
 
           {/* Trạng thái chuyên cần */}
           <div className="space-y-1">
-            <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+            <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5 text-muted-foreground" />
               Trạng thái
             </Label>
@@ -266,7 +266,7 @@ export function EditAttendanceModal({
 
           {/* Ghi chú */}
           <div className="space-y-1">
-            <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+            <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
               <FileText className="w-3.5 h-3.5 text-muted-foreground" />
               Ghi chú
             </Label>
@@ -283,7 +283,7 @@ export function EditAttendanceModal({
           {subjectRecords.length > 0 && (
             <div className="pt-2 border-t border-border/60 space-y-2">
               <div className="flex items-center justify-between">
-                <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
                   <History className="w-3.5 h-3.5 text-muted-foreground" />
                   Các buổi đã ghi nhận ({subjectRecords.length})
                 </Label>
@@ -308,7 +308,7 @@ export function EditAttendanceModal({
                       key={rec.id}
                       onClick={() => handleSelectRecord(rec)}
                       className={cn(
-                        "p-2 rounded-md border text-xs flex items-center justify-between cursor-pointer transition-all",
+                        "p-2 rounded-md border text-xs flex items-center justify-between cursor-pointer transition-colors",
                         isSelected
                           ? "border-[#7D39EB] bg-[#7D39EB]/10 font-bold"
                           : "border-border/60 hover:bg-muted/40"

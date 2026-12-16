@@ -89,9 +89,9 @@ export function PlanFilters({
           <button
             onClick={() => onViewModeChange("timeline")}
             className={cn(
-              "flex items-center gap-1.5 min-h-[40px] px-3.5 sm:px-3 sm:py-1.5 sm:min-h-0 rounded-md text-xs font-bold transition-all duration-150 cursor-pointer shrink-0",
+              "flex items-center gap-1.5 min-h-[40px] px-3.5 sm:px-3 sm:py-1.5 sm:min-h-0 rounded-md text-xs font-bold transition-colors duration-150 cursor-pointer shrink-0",
               viewMode === "timeline"
-                ? "bg-[#C6FF33] text-black shadow-xs font-black"
+                ? "bg-[#C6FF33] text-black shadow-xs font-bold"
                 : "text-muted-foreground hover:text-foreground"
             )}
             title="Khung giờ Timeblock"
@@ -104,9 +104,9 @@ export function PlanFilters({
           <button
             onClick={() => onViewModeChange("list")}
             className={cn(
-              "flex items-center gap-1.5 min-h-[40px] px-3.5 sm:px-3 sm:py-1.5 sm:min-h-0 rounded-md text-xs font-bold transition-all duration-150 cursor-pointer shrink-0",
+              "flex items-center gap-1.5 min-h-[40px] px-3.5 sm:px-3 sm:py-1.5 sm:min-h-0 rounded-md text-xs font-bold transition-colors duration-150 cursor-pointer shrink-0",
               viewMode === "list"
-                ? "bg-[#C6FF33] text-black shadow-xs font-black"
+                ? "bg-[#C6FF33] text-black shadow-xs font-bold"
                 : "text-muted-foreground hover:text-foreground"
             )}
             title="Danh sách nhiệm vụ"
@@ -119,9 +119,9 @@ export function PlanFilters({
           <button
             onClick={() => onViewModeChange("strategy")}
             className={cn(
-              "flex items-center gap-1.5 min-h-[40px] px-3.5 sm:px-3 sm:py-1.5 sm:min-h-0 rounded-md text-xs font-bold transition-all duration-150 cursor-pointer shrink-0",
+              "flex items-center gap-1.5 min-h-[40px] px-3.5 sm:px-3 sm:py-1.5 sm:min-h-0 rounded-md text-xs font-bold transition-colors duration-150 cursor-pointer shrink-0",
               viewMode === "strategy"
-                ? "bg-[#C6FF33] text-black shadow-xs font-black"
+                ? "bg-[#C6FF33] text-black shadow-xs font-bold"
                 : "text-muted-foreground hover:text-foreground"
             )}
             title="Chiến lược môn học"
@@ -152,7 +152,7 @@ export function PlanFilters({
             variant={datePreset === "today" ? "default" : "outline"}
             onClick={() => onDatePresetChange("today")}
             className={cn(
-              "min-h-[40px] h-10 px-3.5 sm:min-h-0 sm:h-8 sm:px-2.5 text-xs rounded-md font-bold transition-all shrink-0",
+              "min-h-[40px] h-10 px-3.5 sm:min-h-0 sm:h-8 sm:px-2.5 text-xs rounded-md font-bold transition-colors shrink-0",
               datePreset === "today"
                 ? "bg-[#7D39EB] text-white hover:bg-[#6C2BD9]"
                 : "border-border/70 text-muted-foreground hover:text-foreground"
@@ -166,7 +166,7 @@ export function PlanFilters({
             variant={datePreset === "tomorrow" ? "default" : "outline"}
             onClick={() => onDatePresetChange("tomorrow")}
             className={cn(
-              "min-h-[40px] h-10 px-3.5 sm:min-h-0 sm:h-8 sm:px-2.5 text-xs rounded-md font-bold transition-all shrink-0",
+              "min-h-[40px] h-10 px-3.5 sm:min-h-0 sm:h-8 sm:px-2.5 text-xs rounded-md font-bold transition-colors shrink-0",
               datePreset === "tomorrow"
                 ? "bg-[#7D39EB] text-white hover:bg-[#6C2BD9]"
                 : "border-border/70 text-muted-foreground hover:text-foreground"
@@ -180,7 +180,7 @@ export function PlanFilters({
             variant={datePreset === "week" ? "default" : "outline"}
             onClick={() => onDatePresetChange("week")}
             className={cn(
-              "min-h-[40px] h-10 px-3.5 sm:min-h-0 sm:h-8 sm:px-2.5 text-xs rounded-md font-bold transition-all shrink-0",
+              "min-h-[40px] h-10 px-3.5 sm:min-h-0 sm:h-8 sm:px-2.5 text-xs rounded-md font-bold transition-colors shrink-0",
               datePreset === "week"
                 ? "bg-[#7D39EB] text-white hover:bg-[#6C2BD9]"
                 : "border-border/70 text-muted-foreground hover:text-foreground"
@@ -194,7 +194,7 @@ export function PlanFilters({
             variant={datePreset === "all" ? "default" : "outline"}
             onClick={() => onDatePresetChange("all")}
             className={cn(
-              "min-h-[40px] h-10 px-3.5 sm:min-h-0 sm:h-8 sm:px-2.5 text-xs rounded-md font-bold transition-all shrink-0",
+              "min-h-[40px] h-10 px-3.5 sm:min-h-0 sm:h-8 sm:px-2.5 text-xs rounded-md font-bold transition-colors shrink-0",
               datePreset === "all"
                 ? "bg-[#7D39EB] text-white hover:bg-[#6C2BD9]"
                 : "border-border/70 text-muted-foreground hover:text-foreground"
@@ -247,9 +247,9 @@ export function PlanFilters({
           <button
             onClick={() => onSelectSubjectId(null)}
             className={cn(
-              "px-2.5 py-1 rounded-md font-bold transition-all cursor-pointer whitespace-nowrap text-[11px]",
+              "px-2.5 py-1 rounded-md font-bold transition-colors cursor-pointer whitespace-nowrap text-[11px]",
               selectedSubjectId === null
-                ? "bg-foreground text-background font-black"
+                ? "bg-foreground text-background font-bold"
                 : "bg-muted/70 text-muted-foreground hover:text-foreground hover:bg-muted"
             )}
           >
@@ -263,9 +263,9 @@ export function PlanFilters({
                 key={sub.id}
                 onClick={() => onSelectSubjectId(isSelected ? null : sub.id)}
                 className={cn(
-                  "px-2.5 py-1 rounded-md font-bold transition-all cursor-pointer whitespace-nowrap text-[11px] flex items-center gap-1.5 border",
+                  "px-2.5 py-1 rounded-md font-bold transition-colors cursor-pointer whitespace-nowrap text-[11px] flex items-center gap-1.5 border",
                   isSelected
-                    ? "font-black shadow-xs"
+                    ? "font-bold shadow-xs"
                     : "bg-muted/50 border-border/60 text-muted-foreground hover:text-foreground"
                 )}
                 style={
@@ -297,9 +297,9 @@ export function PlanFilters({
           <button
             onClick={() => onSelectClassification("all")}
             className={cn(
-              "px-2.5 py-0.5 rounded-md font-bold transition-all cursor-pointer whitespace-nowrap text-[11px]",
+              "px-2.5 py-0.5 rounded-md font-bold transition-colors cursor-pointer whitespace-nowrap text-[11px]",
               selectedClassification === "all"
-                ? "bg-foreground text-background font-black"
+                ? "bg-foreground text-background font-bold"
                 : "bg-muted/60 text-muted-foreground hover:text-foreground hover:bg-muted"
             )}
           >
@@ -315,9 +315,9 @@ export function PlanFilters({
                 key={key}
                 onClick={() => onSelectClassification(isSelected ? "all" : key)}
                 className={cn(
-                  "px-2.5 py-0.5 rounded-md font-bold transition-all cursor-pointer whitespace-nowrap text-[11px] border",
+                  "px-2.5 py-0.5 rounded-md font-bold transition-colors cursor-pointer whitespace-nowrap text-[11px] border",
                   isSelected
-                    ? "font-black shadow-xs"
+                    ? "font-bold shadow-xs"
                     : "bg-muted/40 border-border/50 text-muted-foreground hover:text-foreground"
                 )}
                 style={

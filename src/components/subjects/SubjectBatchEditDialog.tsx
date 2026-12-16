@@ -336,7 +336,7 @@ export function SubjectBatchEditDialog({
         {/* HEADER: Tiêu đề và nút đóng cùng một hàng, đồng kích thước h-8 w-8 */}
         <DialogHeader className="pb-3 border-b border-border/50 shrink-0">
           <div className="flex items-center justify-between gap-3">
-            <DialogTitle className="flex items-center gap-2 text-base sm:text-lg font-black text-foreground">
+            <DialogTitle className="flex items-center gap-2 text-base sm:text-lg font-bold text-foreground">
               <div className="h-8 w-8 rounded-md bg-[#7D39EB]/15 flex items-center justify-center text-[#7D39EB] shrink-0">
                 <Layers className="h-4 w-4" />
               </div>
@@ -348,7 +348,7 @@ export function SubjectBatchEditDialog({
               variant="outline"
               size="icon"
               onClick={() => onOpenChange(false)}
-              className="h-8 w-8 rounded-md border border-border/80 bg-background hover:bg-muted text-muted-foreground hover:text-foreground transition-all active:scale-95 shadow-2xs shrink-0"
+              className="h-8 w-8 rounded-md border border-border/80 bg-background hover:bg-muted text-muted-foreground hover:text-foreground transition-colors active:scale-95 shadow-2xs shrink-0"
               title="Đóng hộp thoại"
               aria-label="Đóng hộp thoại"
             >
@@ -481,7 +481,7 @@ export function SubjectBatchEditDialog({
                         key={tc}
                         type="button"
                         onClick={() => setCreditsValue(tc)}
-                        className={`flex-1 h-9 rounded-md text-xs font-bold border transition-all ${
+                        className={`flex-1 h-9 rounded-md text-xs font-bold border transition-colors ${
                           creditsValue === tc
                             ? "bg-[#7D39EB] text-white border-[#7D39EB] shadow-xs"
                             : "bg-background border-border/80 text-foreground hover:bg-muted"
@@ -502,7 +502,7 @@ export function SubjectBatchEditDialog({
                         key={w}
                         type="button"
                         onClick={() => setTotalWeeksValue(w)}
-                        className={`flex-1 h-9 rounded-md text-xs font-bold border transition-all ${
+                        className={`flex-1 h-9 rounded-md text-xs font-bold border transition-colors ${
                           totalWeeksValue === w
                             ? "bg-[#7D39EB] text-white border-[#7D39EB] shadow-xs"
                             : "bg-background border-border/80 text-foreground hover:bg-muted"
@@ -597,7 +597,7 @@ export function SubjectBatchEditDialog({
                 <CheckSquare className="w-3.5 h-3.5 text-[#7D39EB]" />
                 <span>
                   Chọn môn học (
-                  <strong className="text-[#7D39EB] font-black">
+                  <strong className="text-[#7D39EB] font-bold">
                     {selectedSubjectIds.length}
                   </strong>
                   /{filteredSubjects.length})
@@ -610,7 +610,7 @@ export function SubjectBatchEditDialog({
                   variant="outline"
                   size="sm"
                   onClick={handleSelectAll}
-                  className="h-7 px-2.5 text-xs font-bold rounded-md border-border/80 hover:bg-muted transition-all active:scale-95"
+                  className="h-7 px-2.5 text-xs font-bold rounded-md border-border/80 hover:bg-muted transition-colors active:scale-95"
                   title="Chọn hoặc bỏ chọn tất cả các môn đang hiển thị"
                 >
                   Tất cả
@@ -621,7 +621,7 @@ export function SubjectBatchEditDialog({
                   variant="outline"
                   size="sm"
                   onClick={handleSelectMissing}
-                  className="h-7 px-2.5 text-xs font-bold rounded-md border-border/80 hover:border-[#7D39EB]/50 hover:bg-[#7D39EB]/10 hover:text-[#7D39EB] transition-all active:scale-95"
+                  className="h-7 px-2.5 text-xs font-bold rounded-md border-border/80 hover:border-[#7D39EB]/50 hover:bg-[#7D39EB]/10 hover:text-[#7D39EB] transition-colors active:scale-95"
                   title="Tự động chọn những môn chưa có thông tin ở hạng mục này"
                 >
                   Chưa có
@@ -668,7 +668,7 @@ export function SubjectBatchEditDialog({
                     <div
                       key={sub.id}
                       onClick={() => toggleSelectSubject(sub.id)}
-                      className={`p-2 rounded-md border transition-all cursor-pointer flex items-center justify-between gap-2.5 select-none ${
+                      className={`p-2 rounded-md border transition-colors cursor-pointer flex items-center justify-between gap-2.5 select-none ${
                         isChecked
                           ? "bg-[#7D39EB]/10 border-[#7D39EB]/50 text-foreground shadow-2xs"
                           : "bg-card/50 border-border/60 hover:bg-muted/40 text-foreground"
@@ -677,7 +677,7 @@ export function SubjectBatchEditDialog({
                       {/* Cột trái: Checkbox + Mã môn + Tên môn */}
                       <div className="flex items-center gap-2 min-w-0 flex-1">
                         <div
-                          className={`h-4.5 w-4.5 rounded flex items-center justify-center shrink-0 border transition-all ${
+                          className={`h-4.5 w-4.5 rounded flex items-center justify-center shrink-0 border transition-colors ${
                             isChecked
                               ? "bg-[#7D39EB] border-[#7D39EB] text-white"
                               : "border-border bg-background"
@@ -687,7 +687,7 @@ export function SubjectBatchEditDialog({
                         </div>
 
                         <span
-                          className="w-14 h-5 inline-flex items-center justify-center font-mono font-black text-[10px] rounded text-white shrink-0 text-center tracking-tight truncate px-1 shadow-2xs"
+                          className="w-14 h-5 inline-flex items-center justify-center font-mono font-bold text-[10px] rounded text-white shrink-0 text-center truncate px-1 shadow-2xs"
                           style={{ backgroundColor: cardColor }}
                           title={sub.code}
                         >
@@ -744,7 +744,7 @@ export function SubjectBatchEditDialog({
             type="button"
             onClick={handleApplyBatch}
             disabled={isSubmitting || selectedSubjectIds.length === 0}
-            className="h-9 px-4 rounded-md text-xs font-black bg-[#C6FF33] hover:bg-[#B5F51B] text-black shadow-md transition-all active:scale-95 flex items-center gap-1.5 disabled:opacity-50"
+            className="h-9 px-4 rounded-md text-xs font-bold bg-[#C6FF33] hover:bg-[#B5F51B] text-black shadow-md transition-colors active:scale-95 flex items-center gap-1.5 disabled:opacity-50"
           >
             {isSubmitting ? (
               <span>Đang cập nhật...</span>

@@ -6,6 +6,8 @@ import {
   StudyTaskFormData,
   StudyTaskStatus,
   SubjectStudyStrategy,
+  TaskQuizQuestion,
+  TaskQuizAttempt,
 } from "@/lib/types";
 import { supabase } from "@/lib/supabase";
 
@@ -49,6 +51,16 @@ function mapRowToTask(row: any): StudyTask {
     materials: Array.isArray(row.materials) ? row.materials : undefined,
     submissionUrl: row.submission_url || row.submissionUrl || undefined,
     deadline: row.deadline || undefined,
+    quizQuestions: Array.isArray(row.quiz_questions)
+      ? row.quiz_questions
+      : Array.isArray(row.quizQuestions)
+      ? row.quizQuestions
+      : undefined,
+    quizAttempts: Array.isArray(row.quiz_attempts)
+      ? row.quiz_attempts
+      : Array.isArray(row.quizAttempts)
+      ? row.quizAttempts
+      : undefined,
     completedAt: row.completed_at || row.completedAt || undefined,
     createdAt: row.created_at || row.createdAt || new Date().toISOString(),
   };
@@ -75,6 +87,8 @@ function mapTaskToRow(data: Partial<StudyTaskFormData & { id?: string; status?: 
   if (data.deadline !== undefined) row.deadline = data.deadline || null;
   if (data.notes !== undefined) row.notes = data.notes || null;
   if (data.checklist !== undefined) row.checklist = data.checklist || null;
+  if (data.quizQuestions !== undefined) row.quiz_questions = data.quizQuestions || null;
+  if (data.quizAttempts !== undefined) row.quiz_attempts = data.quizAttempts || null;
   return row;
 }
 
@@ -519,6 +533,25 @@ export function useStudyPlans() {
     };
   }, [tasks]);
 
+  // Lưu bộ câu hỏi trắc nghiệm gắn với nhiệm vụ
+  const saveTaskQuizQuestions = async (
+    taskId: string,
+    questions: TaskQuizQuestion[]
+  ): Promise<{ success: boolean; error?: string }> => {
+    return await updateTask(taskId, { quizQuestions: questions });
+  };
+
+  // Lưu lịch sử một lần làm bài trắc nghiệm (mới nhất lên đầu, tối đa 50 lượt)
+  const recordTaskQuizAttempt = async (
+    taskId: string,
+    attempt: TaskQuizAttempt
+  ): Promise<{ success: boolean; error?: string }> => {
+    const target = tasks.find((t) => t.id === taskId);
+    const existing = target?.quizAttempts || [];
+    const nextAttempts = [attempt, ...existing].slice(0, 50);
+    return await updateTask(taskId, { quizAttempts: nextAttempts });
+  };
+
   return {
     tasks,
     isLoading,
@@ -531,6 +564,8 @@ export function useStudyPlans() {
     toggleTaskComplete,
     deleteTask,
     rescheduleTask,
+    saveTaskQuizQuestions,
+    recordTaskQuizAttempt,
     refreshTasks: fetchTasks,
   };
 }

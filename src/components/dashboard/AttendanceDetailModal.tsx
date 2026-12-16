@@ -191,7 +191,7 @@ export function AttendanceDetailModal({
                 <BookOpen className="h-4 w-4" />
               </div>
               {/* Header tinh gọn, không dòng chữ dư thừa (Rule 1.1) */}
-              <DialogTitle className="text-base font-extrabold text-foreground truncate">
+              <DialogTitle className="text-base font-bold text-foreground truncate">
                 {isEditing ? "Chỉnh sửa điểm danh" : "Chi tiết điểm danh"}
               </DialogTitle>
             </div>
@@ -204,7 +204,7 @@ export function AttendanceDetailModal({
                 size="icon"
                 onClick={() => setIsEditing(!isEditing)}
                 className={cn(
-                  "h-8 w-8 rounded-md transition-all active:scale-95",
+                  "h-8 w-8 rounded-md transition-colors active:scale-95",
                   isEditing
                     ? "bg-[#7D39EB] text-white hover:bg-[#682BCA]"
                     : "border-border/80 hover:bg-muted text-muted-foreground hover:text-foreground"
@@ -220,7 +220,7 @@ export function AttendanceDetailModal({
                 variant="outline"
                 size="icon"
                 onClick={onClose}
-                className="h-8 w-8 rounded-md border border-border/80 hover:bg-muted text-muted-foreground hover:text-foreground shrink-0 transition-all active:scale-95"
+                className="h-8 w-8 rounded-md border border-border/80 hover:bg-muted text-muted-foreground hover:text-foreground shrink-0 transition-colors active:scale-95"
                 title="Đóng"
                 aria-label="Đóng"
               >
@@ -235,13 +235,13 @@ export function AttendanceDetailModal({
           <div className="space-y-4 pt-3 text-left">
             {/* THÔNG TIN MÔN HỌC */}
             <div className="space-y-1">
-              <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+              <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
                 <BookOpen className="w-3.5 h-3.5 text-muted-foreground" />
                 Môn học
               </Label>
               <div className="flex items-center gap-2 flex-wrap">
                 <span
-                  className="font-mono font-black text-xs px-2 py-0.5 rounded-md"
+                  className="font-mono font-bold text-xs px-2 py-0.5 rounded-md"
                   style={{
                     backgroundColor: `${subject.color || "#7D39EB"}20`,
                     color: subject.color || "#7D39EB",
@@ -249,7 +249,7 @@ export function AttendanceDetailModal({
                 >
                   #{subject.code}
                 </span>
-                <span className="text-base font-extrabold text-foreground">
+                <span className="text-base font-bold text-foreground">
                   {subject.name}
                 </span>
                 {subject.credits !== undefined && subject.credits !== null && (
@@ -267,29 +267,29 @@ export function AttendanceDetailModal({
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1">
               {/* Số buổi đã điểm danh */}
               <div className="space-y-1">
-                <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
                   Đã điểm danh
                 </Label>
-                <div className="text-sm font-black text-foreground font-mono">
+                <div className="text-sm font-bold text-foreground font-mono">
                   {attendedCount}/{totalWeeks} buổi
                 </div>
               </div>
 
               {/* Số buổi còn lại */}
               <div className="space-y-1">
-                <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5 text-amber-500" />
                   Số buổi còn lại
                 </Label>
-                <div className="text-sm font-black text-foreground font-mono">
+                <div className="text-sm font-bold text-foreground font-mono">
                   {remainingSessions} buổi
                 </div>
               </div>
 
               {/* Điểm danh gần nhất */}
               <div className="space-y-1 col-span-2 sm:col-span-1">
-                <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
                   <Calendar className="w-3.5 h-3.5 text-[#7D39EB]" />
                   Lần gần nhất
                 </Label>
@@ -305,7 +305,7 @@ export function AttendanceDetailModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-border/40">
               {(subject.startTime || subject.endTime) && (
                 <div className="space-y-1">
-                  <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                  <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
                     <Clock className="w-3.5 h-3.5 text-muted-foreground" />
                     Khung giờ học
                   </Label>
@@ -317,7 +317,7 @@ export function AttendanceDetailModal({
 
               {(subject.room || subject.campus) && (
                 <div className="space-y-1">
-                  <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                  <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
                     <MapPin className="w-3.5 h-3.5 text-muted-foreground" />
                     Địa điểm học
                   </Label>
@@ -331,7 +331,7 @@ export function AttendanceDetailModal({
 
               {subject.instructor && (
                 <div className="space-y-1">
-                  <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                  <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
                     <User className="w-3.5 h-3.5 text-muted-foreground" />
                     Giảng viên
                   </Label>
@@ -345,7 +345,7 @@ export function AttendanceDetailModal({
             {/* LỊCH SỬ CÁC BUỔI ĐIỂM DANH */}
             <div className="space-y-2 pt-2 border-t border-border/50">
               <div className="flex items-center justify-between">
-                <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
                   <History className="w-3.5 h-3.5 text-muted-foreground" />
                   Lịch sử điểm danh các buổi ({subjectRecords.length})
                 </Label>
@@ -375,7 +375,7 @@ export function AttendanceDetailModal({
                     return (
                       <div
                         key={rec.id}
-                        className="p-2.5 rounded-md border border-border/60 hover:bg-muted/30 text-xs flex items-center justify-between transition-all"
+                        className="p-2.5 rounded-md border border-border/60 hover:bg-muted/30 text-xs flex items-center justify-between transition-colors"
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           <span className="font-mono text-[11px] text-muted-foreground shrink-0 font-bold">
@@ -437,13 +437,13 @@ export function AttendanceDetailModal({
           <form onSubmit={handleSubmit} className="space-y-4 pt-3 text-left">
             {/* Thông tin môn học view mode */}
             <div className="space-y-1">
-              <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+              <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
                 <BookOpen className="w-3.5 h-3.5 text-muted-foreground" />
                 Môn học
               </Label>
               <div className="flex items-center gap-2 py-1">
                 <span
-                  className="font-mono font-black text-xs px-2 py-0.5 rounded-md shrink-0"
+                  className="font-mono font-bold text-xs px-2 py-0.5 rounded-md shrink-0"
                   style={{
                     backgroundColor: `${subject.color || "#7D39EB"}20`,
                     color: subject.color || "#7D39EB",
@@ -459,7 +459,7 @@ export function AttendanceDetailModal({
 
             {/* Ngày điểm danh */}
             <div className="space-y-1">
-              <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+              <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
                 Ngày điểm danh
               </Label>
@@ -474,7 +474,7 @@ export function AttendanceDetailModal({
 
             {/* Thời gian điểm danh */}
             <div className="space-y-1">
-              <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+              <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5 text-muted-foreground" />
                 Giờ điểm danh (Giờ : Phút)
               </Label>
@@ -489,7 +489,7 @@ export function AttendanceDetailModal({
 
             {/* Trạng thái chuyên cần */}
             <div className="space-y-1">
-              <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+              <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-muted-foreground" />
                 Trạng thái
               </Label>
@@ -507,7 +507,7 @@ export function AttendanceDetailModal({
 
             {/* Ghi chú */}
             <div className="space-y-1">
-              <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+              <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
                 <FileText className="w-3.5 h-3.5 text-muted-foreground" />
                 Ghi chú
               </Label>

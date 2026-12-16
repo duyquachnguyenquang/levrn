@@ -72,10 +72,10 @@ export function PlanToolbar({
       <div className="relative flex-1 min-w-0">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
         <Input
-          placeholder="Tìm kiếm nhiệm vụ, nội dung..."
+          placeholder="Tìm nhiệm vụ"
           value={searchQuery}
           onChange={(e) => onSearchQueryChange(e.target.value)}
-          className="pl-8 pr-7 h-9 text-xs bg-background/60 rounded-md border-border/60 focus-visible:ring-[#7D39EB] transition-all"
+          className="pl-8 pr-7 h-9 text-xs bg-background/60 rounded-md border-border/60 focus-visible:ring-[#7D39EB] transition-colors"
         />
         {searchQuery && (
           <button
@@ -95,7 +95,7 @@ export function PlanToolbar({
             <Button
               variant="outline"
               className={cn(
-                "h-9 px-2.5 sm:px-3 rounded-md text-xs font-bold gap-1.5 border-border/80 transition-all active:scale-95 cursor-pointer shrink-0",
+                "h-9 px-2.5 sm:px-3 rounded-md text-xs font-bold gap-1.5 border-border/80 transition-colors active:scale-95 cursor-pointer shrink-0",
                 isFilterActive
                   ? "border-[#7D39EB] text-[#7D39EB] bg-[#7D39EB]/10"
                   : "text-muted-foreground hover:text-foreground hover:border-[#7D39EB]/40"
@@ -105,7 +105,7 @@ export function PlanToolbar({
               <Filter className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Bộ lọc</span>
               {activeFilterCount > 0 && (
-                <span className="h-4 w-4 rounded-full bg-[#7D39EB] text-white text-[10px] flex items-center justify-center font-black">
+                <span className="h-4 w-4 rounded-full bg-[#7D39EB] text-white text-[10px] flex items-center justify-center font-bold">
                   {activeFilterCount}
                 </span>
               )}
@@ -114,7 +114,7 @@ export function PlanToolbar({
 
           <PopoverContent
             align="end"
-            className="w-80 p-4 rounded-xl border border-border/80 shadow-2xl bg-card text-foreground space-y-3 z-50 animate-in fade-in-50 zoom-in-95 duration-150"
+            className="w-80 p-4 rounded-lg border border-border/80 shadow-xl bg-card text-foreground space-y-3 z-50"
           >
             <div className="flex items-center justify-between pb-2 border-b border-border/60">
               <div className="flex items-center gap-1.5 text-xs font-bold text-foreground">

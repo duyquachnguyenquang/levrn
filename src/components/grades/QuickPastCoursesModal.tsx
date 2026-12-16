@@ -150,7 +150,7 @@ export function QuickPastCoursesModal({
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto p-0 border border-border/80 bg-background text-foreground shadow-2xl rounded-lg">
         <DialogHeader className="p-6 pb-4 border-b border-border/60">
-          <DialogTitle className="text-xl font-black text-foreground flex items-center gap-2">
+          <DialogTitle className="text-xl font-bold text-foreground flex items-center gap-2">
             <Zap className="h-5 w-5 text-amber-500" />
             <span>Nhập nhanh môn cũ (Năm 1, Năm 2)</span>
           </DialogTitle>
@@ -179,7 +179,7 @@ export function QuickPastCoursesModal({
 
           {/* Bảng nhập dữ liệu dạng dòng nhanh */}
           <div className="space-y-2">
-            <div className="hidden sm:grid sm:grid-cols-12 gap-2 px-3 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+            <div className="hidden sm:grid sm:grid-cols-12 gap-2 px-3 text-[11px] font-bold text-muted-foreground">
               <span className="col-span-2">Mã môn</span>
               <span className="col-span-5">Tên môn học *</span>
               <span className="col-span-2 text-center">Tín chỉ</span>
@@ -294,7 +294,7 @@ export function QuickPastCoursesModal({
               </span>
               <span className="text-muted-foreground">•</span>
               <span className="text-muted-foreground">
-                GPA học kỳ (Hệ 4): <strong className="text-[#7D39EB] font-mono text-sm font-black">{previewGPA4}</strong>
+                GPA học kỳ (Hệ 4): <strong className="text-[#7D39EB] font-mono text-sm font-bold">{previewGPA4}</strong>
               </span>
             </div>
           </div>

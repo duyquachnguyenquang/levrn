@@ -67,7 +67,7 @@ export default function SubjectsPage() {
           <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-md bg-[#7D39EB]/15 flex items-center justify-center text-[#7D39EB] shrink-0">
             <BookOpen className="h-4 w-4 sm:h-5 sm:w-5" />
           </div>
-          <h2 className="text-lg sm:text-2xl md:text-3xl font-black text-foreground tracking-tight truncate">
+          <h2 className="text-lg sm:text-2xl md:text-3xl font-bold text-foreground tracking-tight truncate">
             Môn học của tôi
           </h2>
         </div>
@@ -78,7 +78,7 @@ export default function SubjectsPage() {
             variant="outline"
             size="icon"
             onClick={() => setBatchDialogOpen(true)}
-            className="rounded-md min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 border-border/70 text-muted-foreground hover:text-[#7D39EB] hover:border-[#7D39EB]/50 hover:bg-[#7D39EB]/10 transition-all active:scale-95 shrink-0"
+            className="rounded-md min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 border-border/70 text-muted-foreground hover:text-[#7D39EB] hover:border-[#7D39EB]/50 hover:bg-[#7D39EB]/10 transition-colors active:scale-95 shrink-0"
             title="Chỉnh sửa hàng loạt môn học"
             aria-label="Chỉnh sửa hàng loạt môn học"
           >
@@ -90,7 +90,7 @@ export default function SubjectsPage() {
             size="icon"
             onClick={handleRefresh}
             disabled={isRefreshing}
-            className="rounded-md min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 border-border/70 text-muted-foreground hover:text-foreground transition-all active:scale-95 shrink-0"
+            className="rounded-md min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 border-border/70 text-muted-foreground hover:text-foreground transition-colors active:scale-95 shrink-0"
             title="Tải lại dữ liệu"
             aria-label="Tải lại dữ liệu"
           >
@@ -100,7 +100,7 @@ export default function SubjectsPage() {
           <Button
             size="icon"
             onClick={handleAddNew}
-            className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 bg-[#C6FF33] hover:bg-[#B5F51B] text-black font-black rounded-md shadow-md transition-all duration-200 hover:-translate-y-0.5 active:scale-95 shrink-0"
+            className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 bg-[#C6FF33] hover:bg-[#B5F51B] text-black font-bold rounded-md shadow-md transition-colors duration-200 active:scale-95 shrink-0"
             title="Thêm môn học"
             aria-label="Thêm môn học"
           >

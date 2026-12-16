@@ -168,12 +168,12 @@ export function DateTimePicker({
           type="button"
           disabled={disabled}
           className={cn(
-            "flex h-9 w-full items-center justify-between rounded-lg border border-border/80 bg-card px-3 text-xs text-left transition-all duration-200 hover:border-[#7D39EB]/60 focus:outline-none focus:ring-1 focus:ring-[#7D39EB] disabled:opacity-50 disabled:pointer-events-none group",
+            "flex h-9 w-full items-center justify-between rounded-lg border border-border/80 bg-card px-3 text-xs text-left transition-colors duration-200 hover:border-[#7D39EB]/60 focus:outline-none focus:ring-1 focus:ring-[#7D39EB] disabled:opacity-50 disabled:pointer-events-none group",
             className
           )}
         >
           <div className="flex items-center gap-2 truncate min-w-0">
-            <CalendarIcon className="h-3.5 w-3.5 text-[#7D39EB] shrink-0 transition-transform group-hover:scale-110" />
+            <CalendarIcon className="h-3.5 w-3.5 text-[#7D39EB] shrink-0 transition-transform" />
             <span
               className={cn(
                 "truncate font-medium",
@@ -210,20 +210,20 @@ export function DateTimePicker({
           <button
             type="button"
             onClick={handlePrevMonth}
-            className="h-7 w-7 rounded-md hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground transition-all active:scale-95"
+            className="h-7 w-7 rounded-md hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors active:scale-95"
             aria-label="Tháng trước"
             title="Tháng trước"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
-          <span className="text-xs font-black tracking-tight text-foreground flex items-center gap-1">
+          <span className="text-xs font-bold text-foreground flex items-center gap-1">
             <span className="text-[#7D39EB]">{monthNames[viewMonth]}</span>
             <span>năm {viewYear}</span>
           </span>
           <button
             type="button"
             onClick={handleNextMonth}
-            className="h-7 w-7 rounded-md hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground transition-all active:scale-95"
+            className="h-7 w-7 rounded-md hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors active:scale-95"
             aria-label="Tháng sau"
             title="Tháng sau"
           >
@@ -256,11 +256,11 @@ export function DateTimePicker({
                 type="button"
                 onClick={() => handleSelectDay(day)}
                 className={cn(
-                  "relative h-7 w-7 rounded-md font-semibold flex items-center justify-center transition-all duration-150 cursor-pointer text-xs",
+                  "relative h-7 w-7 rounded-md font-semibold flex items-center justify-center transition-colors duration-150 cursor-pointer text-xs",
                   isSelected
-                    ? "bg-[#7D39EB] text-white font-black shadow-md shadow-[#7D39EB]/30 scale-105"
+                    ? "bg-[#7D39EB] text-white font-bold shadow-md shadow-[#7D39EB]/30 scale-105"
                     : isToday
-                    ? "bg-muted/90 text-foreground font-black border border-[#C6FF33] hover:bg-[#7D39EB]/15"
+                    ? "bg-muted/90 text-foreground font-bold border border-[#C6FF33] hover:bg-[#7D39EB]/15"
                     : "hover:bg-muted text-foreground/90 hover:text-foreground"
                 )}
               >
@@ -305,7 +305,7 @@ export function DateTimePicker({
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="text-[11px] font-bold bg-[#C6FF33] hover:bg-[#b0f01a] text-black px-3 py-1 rounded-md transition-all active:scale-95 shadow-xs"
+            className="text-[11px] font-bold bg-[#C6FF33] hover:bg-[#b0f01a] text-black px-3 py-1 rounded-md transition-colors active:scale-95 shadow-xs"
           >
             Xong
           </button>

@@ -104,7 +104,7 @@ export function NotificationCard({
   return (
     <Card
       className={cn(
-        "border transition-all duration-200 rounded-lg shadow-xs hover:border-[#7D39EB]/40 group/notif",
+        "border transition-colors duration-200 rounded-lg shadow-xs hover:border-[#7D39EB]/40 group/notif",
         notification.read
           ? "bg-card/70 border-border/70"
           : "bg-card border-[#7D39EB]/35 ring-1 ring-[#7D39EB]/20 shadow-md"
@@ -141,16 +141,16 @@ export function NotificationCard({
 
             {/* Chấm tròn chưa đọc */}
             {!notification.read && (
-              <span className="h-2 w-2 rounded-full bg-[#C6FF33] ring-2 ring-background shrink-0 animate-pulse" />
+              <span className="h-2 w-2 rounded-full bg-[#C6FF33] ring-2 ring-background shrink-0" />
             )}
           </div>
 
           <h4
             className={cn(
-              "text-xs sm:text-sm mt-1.5 leading-snug tracking-tight",
+              "text-xs sm:text-sm mt-1.5 leading-snug",
               notification.read
                 ? "font-semibold text-foreground/90"
-                : "font-extrabold text-foreground"
+                : "font-bold text-foreground"
             )}
           >
             {notification.title}

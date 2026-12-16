@@ -158,7 +158,7 @@ export function DateTimePicker({
       <PopoverTrigger asChild>
         <div
           className={cn(
-            "relative flex items-center justify-between h-10 px-3 rounded-lg border border-input bg-background/80 text-xs sm:text-sm cursor-pointer transition-all hover:border-[#7D39EB]/60 focus-within:ring-1 focus-within:ring-[#7D39EB]",
+            "relative flex items-center justify-between h-10 px-3 rounded-lg border border-input bg-background/80 text-xs sm:text-sm cursor-pointer transition-colors hover:border-[#7D39EB]/60 focus-within:ring-1 focus-within:ring-[#7D39EB]",
             className
           )}
         >
@@ -194,7 +194,7 @@ export function DateTimePicker({
       >
         {/* Tháng & Năm */}
         <div className="flex items-center justify-between pb-2 border-b border-border/60">
-          <span className="text-xs font-black text-foreground">
+          <span className="text-xs font-bold text-foreground">
             Tháng {currentMonth + 1}, {currentYear}
           </span>
           <div className="flex items-center gap-1">
@@ -245,7 +245,7 @@ export function DateTimePicker({
                 onClick={() => handleSelectDay(item.date)}
                 title={classTooltip || undefined}
                 className={cn(
-                  "relative h-8 w-8 rounded-md font-bold text-xs flex items-center justify-center transition-all cursor-pointer mx-auto",
+                  "relative h-8 w-8 rounded-md font-bold text-xs flex items-center justify-center transition-colors cursor-pointer mx-auto",
                   !item.isCurrentMonth && !hasClassSession && "text-muted-foreground/40",
                   !item.isCurrentMonth &&
                     hasClassSession &&
@@ -258,12 +258,12 @@ export function DateTimePicker({
                   item.isCurrentMonth &&
                     !isSelected &&
                     hasClassSession &&
-                    "bg-[#7D39EB]/20 text-foreground border border-[#7D39EB]/60 font-black hover:bg-[#7D39EB]/35 shadow-2xs",
+                    "bg-[#7D39EB]/20 text-foreground border border-[#7D39EB]/60 font-bold hover:bg-[#7D39EB]/35 shadow-2xs",
                   isToday &&
                     !isSelected &&
-                    "ring-1 ring-[#C6FF33] border-[#C6FF33] text-[#C6FF33] font-black",
+                    "ring-1 ring-[#C6FF33] border-[#C6FF33] text-[#C6FF33] font-bold",
                   isSelected &&
-                    "bg-[#7D39EB] text-white font-black shadow-xs scale-105 border border-[#7D39EB]"
+                    "bg-[#7D39EB] text-white font-bold shadow-xs scale-105 border border-[#7D39EB]"
                 )}
               >
                 <span>{item.date.getDate()}</span>
@@ -371,7 +371,7 @@ export function DateTimePicker({
                       setIsAllDay(false);
                       handleQuickPresetTime(p.h, p.m);
                     }}
-                    className="px-2 py-0.5 rounded bg-muted/60 hover:bg-muted text-[10px] font-bold text-muted-foreground hover:text-foreground transition-all cursor-pointer border border-border/50"
+                    className="px-2 py-0.5 rounded bg-muted/60 hover:bg-muted text-[10px] font-bold text-muted-foreground hover:text-foreground transition-colors cursor-pointer border border-border/50"
                   >
                     {p.h}:{p.m}
                   </button>
@@ -400,7 +400,7 @@ export function DateTimePicker({
                 }
                 setOpen(false);
               }}
-              className="bg-[#C6FF33] hover:bg-[#B5F51B] text-black font-extrabold text-[11px] h-7 px-3 rounded-md"
+              className="bg-[#C6FF33] hover:bg-[#B5F51B] text-black font-bold text-[11px] h-7 px-3 rounded-md"
             >
               <Check className="h-3 w-3 stroke-[3] mr-1" />
               Xong

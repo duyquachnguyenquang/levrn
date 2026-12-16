@@ -224,7 +224,7 @@ function SmartDatePicker({ id, value, onChange }: SmartDatePickerProps) {
         <button
           id={id}
           type="button"
-          className="flex h-10 w-full items-center justify-between rounded-md border border-border/80 bg-background px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#7D39EB] transition-all hover:border-[#7D39EB]/50"
+          className="flex h-10 w-full items-center justify-between rounded-md border border-border/80 bg-background px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#7D39EB] transition-colors hover:border-[#7D39EB]/50"
         >
           <div className="flex items-center gap-2 truncate">
             <Calendar className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
@@ -252,18 +252,18 @@ function SmartDatePicker({ id, value, onChange }: SmartDatePickerProps) {
           <button
             type="button"
             onClick={handlePrevMonth}
-            className="p-1 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-all"
+            className="p-1 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
             aria-label="Tháng trước"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
-          <span className="text-xs font-black tracking-tight">
+          <span className="text-xs font-bold">
             {monthNames[viewMonth]} {viewYear}
           </span>
           <button
             type="button"
             onClick={handleNextMonth}
-            className="p-1 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-all"
+            className="p-1 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
             aria-label="Tháng sau"
           >
             <ChevronRight className="h-4 w-4" />
@@ -291,7 +291,7 @@ function SmartDatePicker({ id, value, onChange }: SmartDatePickerProps) {
                 key={day}
                 type="button"
                 onClick={() => handleSelectDay(day)}
-                className={`h-7 w-7 rounded-md text-xs font-semibold flex items-center justify-center transition-all ${
+                className={`h-7 w-7 rounded-md text-xs font-semibold flex items-center justify-center transition-colors ${
                   isSelected
                     ? "bg-[#7D39EB] text-white shadow-sm font-bold"
                     : isToday
@@ -907,7 +907,7 @@ export function SubjectForm({
                     setIsEditing(!isEditing);
                     setErrorMessage(null);
                   }}
-                  className={`h-8 w-8 rounded-md transition-all active:scale-95 ${
+                  className={`h-8 w-8 rounded-md transition-colors active:scale-95 ${
                     isEditing
                       ? "bg-[#7D39EB] text-white hover:bg-[#682BCA] border-[#7D39EB]"
                       : "text-muted-foreground hover:text-foreground hover:bg-muted border border-border/80 shadow-2xs"
@@ -924,7 +924,7 @@ export function SubjectForm({
                 variant="outline"
                 size="icon"
                 onClick={() => onOpenChange(false)}
-                className="h-8 w-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted border border-border/80 transition-all active:scale-95 shadow-2xs"
+                className="h-8 w-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted border border-border/80 transition-colors active:scale-95 shadow-2xs"
                 title="Đóng hộp thoại"
                 aria-label="Đóng hộp thoại"
               >
@@ -943,18 +943,18 @@ export function SubjectForm({
             {/* KHỐI 1: TÊN MÔN HỌC & CÁC BADGE NHẬN DIỆN */}
             <div className="space-y-2">
               <div className="space-y-1">
-                <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80 flex items-center gap-1.5">
+                <Label className="text-[11px] font-bold text-muted-foreground/80 flex items-center gap-1.5">
                   <BookOpen className="h-3.5 w-3.5 text-[#7D39EB]" />
                   <span>Tên môn học</span>
                 </Label>
-                <div className="text-lg sm:text-xl font-black text-foreground tracking-tight leading-snug py-0.5">
+                <div className="text-lg sm:text-xl font-bold text-foreground tracking-tight leading-snug py-0.5">
                   {name || "—"}
                 </div>
               </div>
 
               {/* Hàng 3 badges: Mã môn, Tín chỉ, Phân loại */}
               <div className="flex items-center gap-2 flex-wrap pt-0.5">
-                <span className="font-mono font-black text-xs px-2.5 py-1 rounded-md bg-[#7D39EB]/15 text-[#7D39EB] border border-[#7D39EB]/30 shadow-2xs">
+                <span className="font-mono font-bold text-xs px-2.5 py-1 rounded-md bg-[#7D39EB]/15 text-[#7D39EB] border border-[#7D39EB]/30 shadow-2xs">
                   #{code || "MÃ MÔN"}
                 </span>
 
@@ -981,7 +981,7 @@ export function SubjectForm({
             <div className="border-t border-border/50 pt-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80 flex items-center gap-1.5">
+                  <Label className="text-[11px] font-bold text-muted-foreground/80 flex items-center gap-1.5">
                     <CalendarRange className="h-3.5 w-3.5 text-[#7D39EB]" />
                     <span>Học kỳ & Năm học</span>
                   </Label>
@@ -991,7 +991,7 @@ export function SubjectForm({
                 </div>
 
                 <div className="space-y-1">
-                  <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80 flex items-center gap-1.5">
+                  <Label className="text-[11px] font-bold text-muted-foreground/80 flex items-center gap-1.5">
                     <Calendar className="h-3.5 w-3.5 text-[#7D39EB]" />
                     <span>Thời gian khóa học</span>
                   </Label>
@@ -1010,7 +1010,7 @@ export function SubjectForm({
             <div className="border-t border-border/50 pt-3 space-y-3">
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80 flex items-center gap-1.5">
+                  <Label className="text-[11px] font-bold text-muted-foreground/80 flex items-center gap-1.5">
                     <CalendarDays className="h-3.5 w-3.5 text-[#7D39EB]" />
                     <span>Lịch cố định hàng tuần</span>
                   </Label>
@@ -1034,7 +1034,7 @@ export function SubjectForm({
                           className="py-1.5 flex items-center justify-between gap-2 text-xs"
                         >
                           <div className="flex items-center gap-2 min-w-0 flex-1">
-                            <span className="w-10 h-6 inline-flex items-center justify-center rounded-md bg-[#7D39EB] text-white font-mono font-black text-[11px] shrink-0">
+                            <span className="w-10 h-6 inline-flex items-center justify-center rounded-md bg-[#7D39EB] text-white font-mono font-bold text-[11px] shrink-0">
                               {getWeekdayLabel(slot.dayOfWeek)}
                             </span>
                             <div className="min-w-0 flex-1">
@@ -1060,7 +1060,7 @@ export function SubjectForm({
                               href={targetMapUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="h-7 w-7 rounded-md bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 flex items-center justify-center shrink-0 transition-all"
+                              className="h-7 w-7 rounded-md bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 flex items-center justify-center shrink-0 transition-colors"
                               title={`Mở Google Maps: ${campusInfo?.name || slot.campus}`}
                               aria-label="Mở Google Maps cơ sở"
                             >
@@ -1072,7 +1072,7 @@ export function SubjectForm({
                     })}
                   </div>
                 ) : (
-                  <div className="text-xs text-muted-foreground italic">
+                  <div className="text-xs text-muted-foreground">
                     Chưa thiết lập lịch cố định hàng tuần.
                   </div>
                 )}
@@ -1082,7 +1082,7 @@ export function SubjectForm({
               {scheduleExceptions.length > 0 && (
                 <div className="space-y-1.5 pt-2 border-t border-border/40">
                   <div className="flex items-center justify-between gap-2">
-                    <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80 flex items-center gap-1.5">
+                    <Label className="text-[11px] font-bold text-muted-foreground/80 flex items-center gap-1.5">
                       <CalendarClock className="h-3.5 w-3.5 text-[#7D39EB]" />
                       <span>Ca học điều chỉnh</span>
                     </Label>
@@ -1126,7 +1126,7 @@ export function SubjectForm({
                               </span>
                             )}
                             {ex.note && (
-                              <span className="text-muted-foreground italic ml-1.5">
+                              <span className="text-muted-foreground ml-1.5">
                                 ({ex.note})
                               </span>
                             )}
@@ -1142,7 +1142,7 @@ export function SubjectForm({
             {/* KHỐI 4: TÀI NGUYÊN MÔN HỌC */}
             <div className="border-t border-border/50 pt-3">
               <div className="space-y-1.5">
-                <Label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80 flex items-center gap-1.5">
+                <Label className="text-[11px] font-bold text-muted-foreground/80 flex items-center gap-1.5">
                   <Globe className="h-3.5 w-3.5 text-[#7D39EB]" />
                   <span>Tài nguyên môn học</span>
                 </Label>
@@ -1152,14 +1152,14 @@ export function SubjectForm({
                       href={courseUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="h-7.5 px-2.5 rounded-md bg-[#7D39EB]/10 hover:bg-[#7D39EB]/20 text-[#7D39EB] border border-[#7D39EB]/30 flex items-center gap-1.5 text-xs font-bold transition-all shadow-2xs"
+                      className="h-7.5 px-2.5 rounded-md bg-[#7D39EB]/10 hover:bg-[#7D39EB]/20 text-[#7D39EB] border border-[#7D39EB]/30 flex items-center gap-1.5 text-xs font-bold transition-colors shadow-2xs"
                     >
                       <BookOpen className="h-3.5 w-3.5" />
                       <span>Mở LMS Course</span>
                       <ExternalLink className="h-3 w-3" />
                     </a>
                   ) : (
-                    <span className="text-xs text-muted-foreground/60 italic py-1">Chưa có LMS</span>
+                    <span className="text-xs text-muted-foreground/60 py-1">Chưa có LMS</span>
                   )}
 
                   {driveUrl && (
@@ -1167,7 +1167,7 @@ export function SubjectForm({
                       href={driveUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="h-7.5 px-2.5 rounded-md bg-amber-500/10 hover:bg-amber-500/20 text-amber-500 border border-amber-500/30 flex items-center gap-1.5 text-xs font-bold transition-all shadow-2xs"
+                      className="h-7.5 px-2.5 rounded-md bg-amber-500/10 hover:bg-amber-500/20 text-amber-500 border border-amber-500/30 flex items-center gap-1.5 text-xs font-bold transition-colors shadow-2xs"
                     >
                       <Folder className="h-3.5 w-3.5" />
                       <span>Google Drive</span>
@@ -1180,7 +1180,7 @@ export function SubjectForm({
 
             {/* Trạng thái Google Calendar */}
             <div className="border-t border-border/50 pt-2.5 flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80 flex items-center gap-1.5">
+              <span className="text-[11px] font-bold text-muted-foreground/80 flex items-center gap-1.5">
                 <CalendarSync className="h-3.5 w-3.5 text-[#7D39EB]" />
                 <span>Google Calendar</span>
               </span>
@@ -1203,7 +1203,7 @@ export function SubjectForm({
                   variant="ghost"
                   size="sm"
                   onClick={() => setShowDeleteConfirm(true)}
-                  className="text-xs text-destructive hover:text-destructive hover:bg-destructive/10 rounded-md gap-1.5 px-2.5 h-8 transition-all"
+                  className="text-xs text-destructive hover:text-destructive hover:bg-destructive/10 rounded-md gap-1.5 px-2.5 h-8 transition-colors"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   <span>Xoá môn học</span>
@@ -1266,7 +1266,7 @@ export function SubjectForm({
                   value={code}
                   onChange={handleCodeChange}
                   maxLength={10}
-                  className="font-mono uppercase font-black tracking-wider text-center rounded-md"
+                  className="font-mono uppercase font-bold tracking-wider text-center rounded-md"
                   required
                 />
               </div>
@@ -1303,7 +1303,7 @@ export function SubjectForm({
                   id="academicYear"
                   value={academicYear}
                   onChange={(e) => setAcademicYear(e.target.value)}
-                  className="w-full h-10 text-xs font-semibold rounded-md border border-border/80 bg-background px-3 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB] transition-all"
+                  className="w-full h-10 text-xs font-semibold rounded-md border border-border/80 bg-background px-3 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB] transition-colors"
                   required
                 >
                   {PRESET_ACADEMIC_YEARS.map((y) => (
@@ -1325,7 +1325,7 @@ export function SubjectForm({
                   id="term"
                   value={term}
                   onChange={(e) => setTerm(e.target.value as AcademicTerm)}
-                  className="w-full h-10 text-xs font-semibold rounded-md border border-border/80 bg-background px-3 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB] transition-all"
+                  className="w-full h-10 text-xs font-semibold rounded-md border border-border/80 bg-background px-3 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB] transition-colors"
                   required
                 >
                   {ACADEMIC_TERMS.map((t) => (
@@ -1346,7 +1346,7 @@ export function SubjectForm({
                   </Label>
                   <label
                     htmlFor="category-color-input"
-                    className="h-4 w-4 rounded-full cursor-pointer border border-border/80 shadow-xs flex items-center justify-center transition-transform hover:scale-125"
+                    className="h-4 w-4 rounded-full cursor-pointer border border-border/80 shadow-xs flex items-center justify-center transition-transform"
                     style={{ backgroundColor: activeColor }}
                     title={`Đổi màu cho "${category}"`}
                   >
@@ -1364,7 +1364,7 @@ export function SubjectForm({
                   id="category"
                   value={category}
                   onChange={(e) => setCategory(e.target.value as SubjectCategory)}
-                  className="w-full h-10 text-xs font-semibold rounded-md border border-border/80 bg-background px-3 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB] transition-all"
+                  className="w-full h-10 text-xs font-semibold rounded-md border border-border/80 bg-background px-3 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB] transition-colors"
                   required
                 >
                   {SUBJECT_CATEGORIES.map((cat) => (
@@ -1427,7 +1427,7 @@ export function SubjectForm({
                     variant="outline"
                     size="icon"
                     onClick={handleCreateDrive}
-                    className="h-10 w-10 rounded-md shrink-0 border-border/80 hover:border-[#7D39EB] hover:text-[#7D39EB] active:scale-95 transition-all"
+                    className="h-10 w-10 rounded-md shrink-0 border-border/80 hover:border-[#7D39EB] hover:text-[#7D39EB] active:scale-95 transition-colors"
                     title="Tạo Drive"
                     aria-label="Tạo Drive"
                   >
@@ -1497,7 +1497,7 @@ export function SubjectForm({
                   variant="outline"
                   size="icon"
                   onClick={handleAddWeeklySlot}
-                  className="min-h-[40px] min-w-[40px] h-10 w-10 sm:min-h-[32px] sm:min-w-[32px] sm:h-8 sm:w-8 rounded-md border-[#7D39EB]/40 text-[#7D39EB] hover:bg-[#7D39EB]/10 shrink-0 active:scale-95 transition-all"
+                  className="min-h-[40px] min-w-[40px] h-10 w-10 sm:min-h-[32px] sm:min-w-[32px] sm:h-8 sm:w-8 rounded-md border-[#7D39EB]/40 text-[#7D39EB] hover:bg-[#7D39EB]/10 shrink-0 active:scale-95 transition-colors"
                   title="Thêm buổi học trong tuần (VD: đẩy lên 2 tiết/tuần)"
                   aria-label="Thêm buổi học trong tuần"
                 >
@@ -1620,7 +1620,7 @@ export function SubjectForm({
                             size="icon"
                             disabled={weeklySlots.length <= 1}
                             onClick={() => handleRemoveWeeklySlot(slot.id)}
-                            className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-10 sm:w-full rounded-md border-border/80 text-muted-foreground hover:text-destructive hover:border-destructive/40 hover:bg-destructive/10 disabled:opacity-35 transition-all"
+                            className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-10 sm:w-full rounded-md border-border/80 text-muted-foreground hover:text-destructive hover:border-destructive/40 hover:bg-destructive/10 disabled:opacity-35 transition-colors"
                             title="Xóa buổi cố định này"
                             aria-label="Xóa buổi cố định này"
                           >
@@ -1734,7 +1734,7 @@ export function SubjectForm({
                     variant={exceptionEditorOpen && exType === "reschedule" ? "default" : "outline"}
                     size="icon"
                     onClick={() => openNewExceptionEditor("reschedule")}
-                    className={`min-h-[40px] min-w-[40px] h-10 w-10 sm:min-h-[32px] sm:min-w-[32px] sm:h-8 sm:w-8 rounded-md transition-all active:scale-95 ${
+                    className={`min-h-[40px] min-w-[40px] h-10 w-10 sm:min-h-[32px] sm:min-w-[32px] sm:h-8 sm:w-8 rounded-md transition-colors active:scale-95 ${
                       exceptionEditorOpen && exType === "reschedule"
                         ? "bg-[#7D39EB] text-white border-[#7D39EB]"
                         : "border-[#7D39EB]/40 text-[#7D39EB] hover:bg-[#7D39EB]/10"
@@ -1750,7 +1750,7 @@ export function SubjectForm({
                     variant={exceptionEditorOpen && exType === "extra" ? "default" : "outline"}
                     size="icon"
                     onClick={() => openNewExceptionEditor("extra")}
-                    className={`min-h-[40px] min-w-[40px] h-10 w-10 sm:min-h-[32px] sm:min-w-[32px] sm:h-8 sm:w-8 rounded-md transition-all active:scale-95 ${
+                    className={`min-h-[40px] min-w-[40px] h-10 w-10 sm:min-h-[32px] sm:min-w-[32px] sm:h-8 sm:w-8 rounded-md transition-colors active:scale-95 ${
                       exceptionEditorOpen && exType === "extra"
                         ? "bg-emerald-600 text-white border-emerald-600"
                         : "border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10"
@@ -1766,7 +1766,7 @@ export function SubjectForm({
                     variant={exceptionEditorOpen && exType === "cancel" ? "default" : "outline"}
                     size="icon"
                     onClick={() => openNewExceptionEditor("cancel")}
-                    className={`min-h-[40px] min-w-[40px] h-10 w-10 sm:min-h-[32px] sm:min-w-[32px] sm:h-8 sm:w-8 rounded-md transition-all active:scale-95 ${
+                    className={`min-h-[40px] min-w-[40px] h-10 w-10 sm:min-h-[32px] sm:min-w-[32px] sm:h-8 sm:w-8 rounded-md transition-colors active:scale-95 ${
                       exceptionEditorOpen && exType === "cancel"
                         ? "bg-rose-600 text-white border-rose-600"
                         : "border-rose-500/40 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10"
@@ -2011,7 +2011,7 @@ export function SubjectForm({
                               </span>
                             )}
                             {ex.note && (
-                              <span className="text-muted-foreground italic ml-1.5">
+                              <span className="text-muted-foreground ml-1.5">
                                 ({ex.note})
                               </span>
                             )}
@@ -2108,7 +2108,7 @@ export function SubjectForm({
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="rounded-md bg-[#7D39EB] hover:bg-[#682BCA] text-white font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 shadow-md"
+                className="rounded-md bg-[#7D39EB] hover:bg-[#682BCA] text-white font-bold transition-colors duration-200 active:scale-95 shadow-md"
               >
                 {isSubmitting
                   ? "Đang lưu..."

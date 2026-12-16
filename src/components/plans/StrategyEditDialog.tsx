@@ -107,7 +107,7 @@ export function StrategyEditDialog({
         <DialogHeader className="pb-3 border-b border-border/60">
           <div className="flex items-center gap-2">
             <span
-              className="px-2 py-0.5 rounded text-xs font-black"
+              className="px-2 py-0.5 rounded text-xs font-bold"
               style={{
                 backgroundColor: `${subject.color}20`,
                 color: subject.color,
@@ -115,7 +115,7 @@ export function StrategyEditDialog({
             >
               {subject.code}
             </span>
-            <DialogTitle className="text-base sm:text-lg font-black text-foreground">
+            <DialogTitle className="text-base sm:text-lg font-bold text-foreground">
               Điều chỉnh chiến lược: {subject.name}
             </DialogTitle>
           </div>
@@ -129,7 +129,7 @@ export function StrategyEditDialog({
                 <Clock className="w-3.5 h-3.5 text-[#7D39EB]" />
                 <span>Mục tiêu tự học hàng tuần</span>
               </div>
-              <span className="font-extrabold text-[#7D39EB] dark:text-[#A78BFA]">
+              <span className="font-bold text-[#7D39EB] dark:text-[#A78BFA]">
                 {targetHours} giờ / tuần
               </span>
             </Label>
@@ -165,9 +165,9 @@ export function StrategyEditDialog({
                     key={key}
                     onClick={() => toggleMethod(key)}
                     className={cn(
-                      "p-2 rounded-lg border text-left transition-all cursor-pointer text-xs font-bold flex items-center justify-between",
+                      "p-2 rounded-lg border text-left transition-colors cursor-pointer text-xs font-bold flex items-center justify-between",
                       isSelected
-                        ? "font-black shadow-xs"
+                        ? "font-bold shadow-xs"
                         : "bg-muted/30 border-border/60 text-muted-foreground"
                     )}
                     style={
@@ -272,7 +272,7 @@ export function StrategyEditDialog({
             type="button"
             disabled={isSaving}
             onClick={handleSave}
-            className="bg-[#C6FF33] hover:bg-[#B5F51B] text-black font-extrabold text-xs h-9 rounded-md px-4 shadow-md"
+            className="bg-[#C6FF33] hover:bg-[#B5F51B] text-black font-bold text-xs h-9 rounded-md px-4 shadow-md"
           >
             {isSaving ? "Đang lưu..." : "Lưu chiến lược"}
           </Button>

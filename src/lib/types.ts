@@ -255,6 +255,28 @@ export interface TaskMaterialItem {
   url: string;
 }
 
+export interface TaskQuizQuestion {
+  id: string;
+  question: string;
+  options: string[];       // 2..6 lựa chọn (A, B, C, D...)
+  correctIndex: number;    // 0-based index của đáp án đúng
+  explanation?: string;    // Giải thích đáp án (tuỳ chọn)
+}
+
+export type TaskQuizMode = "practice" | "exam";
+
+export interface TaskQuizAttempt {
+  id: string;
+  mode: TaskQuizMode;
+  totalQuestions: number;
+  correctCount: number;
+  score10: number;         // Thang điểm 10 (làm tròn 2 chữ số thập phân)
+  percentage: number;      // 0..100
+  durationSeconds: number; // Thời gian làm bài thực tế (giây)
+  wrongQuestionIds: string[];
+  completedAt: string;     // ISO timestamp
+}
+
 export interface StudyTask {
   id: string;
   subjectId: string;
@@ -270,6 +292,10 @@ export interface StudyTask {
   date: string; // YYYY-MM-DD
   completedAt?: string;
   createdAt: string;
+
+  // Bộ câu hỏi trắc nghiệm & lịch sử ôn tập (cho phân loại Trắc nghiệm / Kiểm tra)
+  quizQuestions?: TaskQuizQuestion[];
+  quizAttempts?: TaskQuizAttempt[];
 
   // Tương thích ngược (tuỳ chọn)
   description?: string;

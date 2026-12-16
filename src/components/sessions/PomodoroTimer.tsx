@@ -192,7 +192,7 @@ export function PomodoroTimer({
             size="sm"
             onClick={() => switchMode("focus", customFocusMinutes)}
             className={cn(
-              "flex-1 sm:flex-none h-8 px-3 rounded-md text-xs font-bold gap-1.5 transition-all",
+              "flex-1 sm:flex-none h-8 px-3 rounded-md text-xs font-bold gap-1.5 transition-colors",
               currentMode === "focus"
                 ? "bg-[#7D39EB] text-white shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
@@ -208,9 +208,9 @@ export function PomodoroTimer({
             size="sm"
             onClick={() => switchMode("short_break", 5)}
             className={cn(
-              "flex-1 sm:flex-none h-8 px-3 rounded-md text-xs font-bold gap-1.5 transition-all",
+              "flex-1 sm:flex-none h-8 px-3 rounded-md text-xs font-bold gap-1.5 transition-colors",
               currentMode === "short_break"
-                ? "bg-[#C6FF33] text-black shadow-sm font-black"
+                ? "bg-[#C6FF33] text-black shadow-sm font-bold"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
@@ -224,7 +224,7 @@ export function PomodoroTimer({
             size="sm"
             onClick={() => switchMode("long_break", 15)}
             className={cn(
-              "flex-1 sm:flex-none h-8 px-3 rounded-md text-xs font-bold gap-1.5 transition-all",
+              "flex-1 sm:flex-none h-8 px-3 rounded-md text-xs font-bold gap-1.5 transition-colors",
               currentMode === "long_break"
                 ? "bg-cyan-500 text-white shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
@@ -243,7 +243,7 @@ export function PomodoroTimer({
             size="icon"
             onClick={() => setSoundEnabled(!soundEnabled)}
             className={cn(
-              "h-8 w-8 rounded-md border-border/80 transition-all",
+              "h-8 w-8 rounded-md border-border/80 transition-colors",
               soundEnabled ? "text-[#7D39EB]" : "text-muted-foreground"
             )}
             title={soundEnabled ? "Đang bật chuông báo" : "Đã tắt âm thanh"}
@@ -254,25 +254,19 @@ export function PomodoroTimer({
       </div>
 
       {/* 2. Khối Đồng Hồ Vòng Tròn Lớn */}
-      <Card className="relative overflow-hidden border border-border/80 bg-gradient-to-b from-card to-card/60 p-6 sm:p-10 flex flex-col items-center justify-center text-center shadow-lg">
-        {/* Glow nền mờ */}
-        <div
-          className="absolute -top-24 left-1/2 -translate-x-1/2 w-96 h-96 rounded-full blur-3xl opacity-15 pointer-events-none transition-colors duration-700"
-          style={{ backgroundColor: modeColor }}
-        />
-
+      <Card className="relative overflow-hidden border border-border/80 bg-card p-6 sm:p-10 flex flex-col items-center justify-center text-center">
         {/* Môn học liên kết */}
         <div className="mb-4 flex items-center gap-2 z-10">
-          <span className="text-xs text-muted-foreground font-semibold flex items-center gap-1">
-            <BookOpen className="h-3.5 w-3.5 text-[#7D39EB]" />
+          <span className="text-xs text-muted-foreground font-medium flex items-center gap-1">
+            <BookOpen className="h-4 w-4 text-muted-foreground" />
             <span>Môn học:</span>
           </span>
           <select
             value={selectedSubjectId}
             onChange={(e) => onSelectSubjectId(e.target.value)}
-            className="h-7 px-2.5 rounded-md border border-input bg-background/80 text-xs font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-[#7D39EB] cursor-pointer"
+            className="h-8 px-2.5 rounded-md border border-input bg-background/80 text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-[#7D39EB] cursor-pointer"
           >
-            <option value="ALL">🎯 Tự do / Học tổng hợp</option>
+            <option value="ALL">Tự do / Học tổng hợp</option>
             {subjects.map((s) => (
               <option key={s.id} value={s.id}>
                 [{s.code}] {s.name}
@@ -305,17 +299,17 @@ export function PomodoroTimer({
               strokeDashoffset={strokeDashoffset}
               strokeLinecap="round"
               fill="transparent"
-              className="transition-all duration-1000 ease-linear"
+              className="transition-colors duration-1000 ease-linear"
             />
           </svg>
 
           {/* Hiển thị số phút : giây ở tâm */}
           <div className="absolute flex flex-col items-center justify-center space-y-1">
-            <span className="text-5xl sm:text-6xl font-black tracking-tight text-foreground font-mono">
+            <span className="text-5xl sm:text-6xl font-bold tracking-tight text-foreground font-mono">
               {timeFormatted}
             </span>
             <span
-              className="text-xs font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full"
+              className="text-xs font-bold px-2.5 py-0.5 rounded-full"
               style={{
                 backgroundColor: `${modeColor}20`,
                 color: modeColor,
@@ -342,7 +336,7 @@ export function PomodoroTimer({
             variant="outline"
             size="icon"
             onClick={handleReset}
-            className="h-10 w-10 rounded-full border-border/80 hover:bg-muted text-muted-foreground hover:text-foreground transition-all active:scale-95"
+            className="h-10 w-10 rounded-full border-border/80 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors active:scale-95"
             title="Đặt lại đồng hồ"
           >
             <RotateCcw className="h-4 w-4" />
@@ -352,7 +346,7 @@ export function PomodoroTimer({
             type="button"
             onClick={handleTogglePlay}
             className={cn(
-              "h-14 px-8 rounded-full text-base font-black gap-2 shadow-lg transition-all duration-200 hover:-translate-y-0.5 active:scale-95",
+              "h-14 px-8 rounded-full text-base font-bold gap-2 shadow-lg transition-colors duration-200 active:scale-95",
               isRunning
                 ? "bg-amber-500 hover:bg-amber-600 text-black shadow-amber-500/25"
                 : "bg-[#C6FF33] hover:bg-[#B5F51B] text-black shadow-[#C6FF33]/25"
@@ -376,7 +370,7 @@ export function PomodoroTimer({
             variant="outline"
             size="icon"
             onClick={handleSkip}
-            className="h-10 w-10 rounded-full border-border/80 hover:bg-muted text-muted-foreground hover:text-foreground transition-all active:scale-95"
+            className="h-10 w-10 rounded-full border-border/80 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors active:scale-95"
             title="Bỏ qua phiên hiện tại"
           >
             <SkipForward className="h-4 w-4" />
@@ -393,7 +387,7 @@ export function PomodoroTimer({
                 type="button"
                 onClick={() => handleSelectFocusDuration(mins)}
                 className={cn(
-                  "px-2.5 py-1 rounded-md text-xs font-bold transition-all cursor-pointer border",
+                  "px-2.5 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer border",
                   customFocusMinutes === mins
                     ? "bg-[#7D39EB] text-white border-[#7D39EB] shadow-xs"
                     : "border-border/60 bg-background/60 hover:border-border text-foreground/80"
@@ -414,7 +408,7 @@ export function PomodoroTimer({
           </div>
           <div className="min-w-0">
             <p className="text-[11px] font-bold text-muted-foreground">Tập trung hôm nay</p>
-            <h4 className="text-xl font-black text-foreground font-mono">
+            <h4 className="text-xl font-bold text-foreground font-mono">
               {todayFocusMinutes} <span className="text-xs font-bold text-muted-foreground">phút</span>
             </h4>
           </div>
@@ -426,20 +420,17 @@ export function PomodoroTimer({
           </div>
           <div className="min-w-0">
             <p className="text-[11px] font-bold text-muted-foreground">Phiên hoàn thành</p>
-            <h4 className="text-xl font-black text-foreground font-mono">
+            <h4 className="text-xl font-bold text-foreground font-mono">
               {todaySessionsCount} <span className="text-xs font-bold text-muted-foreground">phiên</span>
             </h4>
           </div>
         </div>
 
-        <div className="p-3.5 rounded-xl border border-border/70 bg-card flex items-center gap-3">
-          <div className="h-10 w-10 rounded-lg bg-amber-500/15 flex items-center justify-center text-amber-500 shrink-0">
-            <Flame className="h-5 w-5" />
-          </div>
+        <div className="p-3.5 rounded-lg border border-border/70 bg-card flex items-center gap-3">
           <div className="min-w-0">
-            <p className="text-[11px] font-bold text-muted-foreground">Chuỗi học tập</p>
-            <h4 className="text-xl font-black text-foreground font-mono">
-              {todaySessionsCount > 0 ? "Đang cháy 🔥" : "Khởi động ✨"}
+            <p className="text-xs font-medium text-muted-foreground">Chuỗi học tập</p>
+            <h4 className="text-lg font-bold text-foreground">
+              {todaySessionsCount > 0 ? "Đang duy trì" : "Sẵn sàng"}
             </h4>
           </div>
         </div>

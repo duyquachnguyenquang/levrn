@@ -65,7 +65,7 @@ Khi tạo hoặc chỉnh sửa các nút thao tác:
 
 ### 1.8. Thẻ (Cards): Bảo toàn hiển thị (Zero-Clipping), Bố cục ảnh nhỏ gọn, Header to nổi bật, Bỏ nút Chi tiết
 - **Bảo toàn hiển thị (Card Containment):** Tuyệt đối **KHÔNG** để bất kỳ icon, thông tin, chữ hay nút bấm nào lọt ra ngoài hoặc bị cắt (clipped) khỏi khung viền thẻ.
-- **Tiêu đề nổi bật:** Phần chữ Header của thẻ phải to hơn hẳn (`text-lg font-black tracking-tight`), nổi bật vượt bậc so với các thông số khác.
+- **Tiêu đề nổi bật:** Phần chữ Header của thẻ phải to hơn hẳn (`text-lg font-bold tracking-tight`), nổi bật vượt bậc so với các thông số khác.
 - **Bố cục ảnh bìa nhỏ gọn:** Chiều cao ảnh bìa chuẩn cố định gọn gàng (`h-28` ~112px, `object-cover`), chiếm tỷ lệ vừa phải để dành không gian cho phần thông tin.
 - **Bỏ hoàn toàn cơ chế nút 'Chi tiết' (cả Mobile & PC):** Tuyệt đối **KHÔNG** đặt nút bấm riêng tên là "Chi tiết" hay icon "Chi tiết" ở mặt ngoài thẻ/dòng danh sách. Chuyển thành thao tác **bấm trực tiếp vào hình minh hoạ (banner ảnh bìa) hoặc tên môn học** để mở Pop-up Chi tiết.
 - **Nút điều hướng Course, Google Drive, Maps căn về góc dưới bên phải:** Các nút icon điều hướng nhanh (Course/LMS, Google Drive, Google Maps) bắt buộc căn về **góc dưới bên phải của thẻ** (`ml-auto flex items-center gap-1`), gọn gàng, sắc nét.
@@ -75,7 +75,7 @@ Khi tạo hoặc chỉnh sửa các nút thao tác:
 ### 1.9. Pop-up Box: Các trường dữ liệu đồng cấp & Phân cấp Typography rõ rệt
 - Trong tất cả pop-up box, modal, dialog: **TUYỆT ĐỐI KHÔNG** thêm các ô/box lớn bao quanh ở ngoài ô nhập liệu (không gom nhóm bọc các trường bằng các card nền phụ `p-3 rounded-lg bg-muted/30 border border-border/70`).
 - Tất cả trường dữ liệu là đồng cấp với nhau (flat fields), căn bố cục trực tiếp trên nền Dialog.
-- **Phân cấp Typography rõ rệt:** Tiêu đề trường (`<Label>`) chữ nhỏ gọn (`text-[11px] font-bold uppercase tracking-wider text-muted-foreground`) kèm icon trực quan; Giá trị hiển thị to rõ, đậm nét (`text-sm font-bold text-foreground`), giúp phân biệt tức thì nhãn và dữ liệu.
+- **Phân cấp Typography rõ rệt:** Tiêu đề trường (`<Label>`) chữ nhỏ gọn Sentence case (`text-xs font-medium text-muted-foreground`) kèm icon trực quan; Giá trị hiển thị to rõ, đậm nét (`text-sm font-semibold text-foreground`), giúp phân biệt tức thì nhãn và dữ liệu.
 
 ### 1.10. Pop-up Box: Header cùng hàng đồng kích thước & Mặc định ở dạng Cố định (View Mode)
 - **Header 3 thành phần cùng hàng:** Tiêu đề pop-up, Nút Chỉnh sửa (`<Pencil />`) và Nút Thoát (`<X />`) **BẮT BUỘC CÙNG HÀNG**. Nút Chỉnh sửa phải to bằng nút Thoát (kích thước chuẩn `h-8 w-8 rounded-md`).

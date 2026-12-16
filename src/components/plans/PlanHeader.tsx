@@ -5,9 +5,6 @@ import {
   CalendarClock,
   Plus,
   RefreshCw,
-  AlertTriangle,
-  Layers,
-  CheckCircle2,
   AlertCircle,
   ExternalLink,
 } from "lucide-react";
@@ -50,7 +47,7 @@ export function PlanHeader({
           <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-md bg-[#7D39EB]/15 flex items-center justify-center text-[#7D39EB] shrink-0">
             <CalendarClock className="h-4 w-4 sm:h-5 sm:w-5" />
           </div>
-          <h2 className="text-lg sm:text-2xl md:text-3xl font-black text-foreground tracking-tight truncate">
+          <h2 className="text-lg sm:text-2xl md:text-3xl font-bold text-foreground tracking-tight truncate">
             Kế hoạch học tập
           </h2>
         </div>
@@ -63,7 +60,7 @@ export function PlanHeader({
               variant="outline"
               size="icon"
               onClick={onGoogleTasks}
-              className="rounded-md min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 border-border/70 text-muted-foreground hover:text-[#7D39EB] hover:border-[#7D39EB]/60 hover:bg-[#7D39EB]/10 transition-all active:scale-95 shrink-0"
+              className="rounded-md min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 border-border/70 text-muted-foreground hover:text-[#7D39EB] hover:border-[#7D39EB]/60 hover:bg-[#7D39EB]/10 transition-colors active:scale-95 shrink-0"
               title="Đồng bộ nhiệm vụ lên Google Tasks"
               aria-label="Đồng bộ Google Tasks"
             >
@@ -76,7 +73,7 @@ export function PlanHeader({
             size="icon"
             onClick={onRefresh}
             disabled={isRefreshing}
-            className="rounded-md min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 border-border/70 text-muted-foreground hover:text-foreground transition-all active:scale-95 shrink-0"
+            className="rounded-md min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 border-border/70 text-muted-foreground hover:text-foreground transition-colors active:scale-95 shrink-0"
             title="Tải lại dữ liệu"
             aria-label="Tải lại dữ liệu"
           >
@@ -86,7 +83,7 @@ export function PlanHeader({
           <Button
             size="icon"
             onClick={onAddNew}
-            className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 bg-[#C6FF33] hover:bg-[#B5F51B] text-black font-black rounded-md shadow-md transition-all duration-200 hover:-translate-y-0.5 active:scale-95 shrink-0"
+            className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 bg-[#C6FF33] hover:bg-[#B5F51B] text-black font-bold rounded-md shadow-md transition-colors duration-200 active:scale-95 shrink-0"
             title="Thêm nhiệm vụ"
             aria-label="Thêm nhiệm vụ"
           >
@@ -118,117 +115,94 @@ export function PlanHeader({
         </div>
       )}
 
-      {/* 2. 4 Box chỉ số tối giản: Hạn chế tối đa chữ, tập trung vào số liệu & biểu đồ */}
+      {/* 2. 4 Box chỉ số tinh gọn (Unslop: tập trung số liệu, không ô icon màu filler) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-3.5">
         {/* Box 1: Số nhiệm vụ Quá hạn */}
         <Card
           className={cn(
-            "rounded-lg border bg-card p-3 sm:p-4 shadow-xs flex items-center justify-between transition-all",
+            "rounded-lg border bg-card p-3.5 sm:p-4 transition-colors",
             stats.overdueCount > 0
-              ? "border-destructive/50 bg-destructive/[0.04] hover:border-destructive/70"
-              : "border-border/80 hover:border-border/90"
+              ? "border-destructive/50 bg-destructive/[0.04]"
+              : "border-border/80 hover:border-border"
           )}
         >
-          <div className="flex-1 min-w-0 pr-2 sm:pr-3">
-            <span
-              className={cn(
-                "text-[11px] font-bold uppercase tracking-wider block truncate",
-                stats.overdueCount > 0 ? "text-destructive" : "text-muted-foreground"
-              )}
-            >
-              Quá hạn
-            </span>
-            <LedTicker className="mt-1">
-              <div className="flex items-baseline gap-1.5">
-                <span
-                  className={cn(
-                    "text-xl sm:text-3xl font-black",
-                    stats.overdueCount > 0 ? "text-destructive" : "text-foreground"
-                  )}
-                >
-                  {stats.overdueCount}
-                </span>
-                <span className="text-[11px] font-semibold text-muted-foreground">
-                  nhiệm vụ
-                </span>
-              </div>
-            </LedTicker>
-          </div>
-          <div
+          <span
             className={cn(
-              "h-8 w-8 sm:h-9 sm:w-9 rounded-lg flex items-center justify-center shrink-0",
-              stats.overdueCount > 0
-                ? "bg-destructive/15 text-destructive"
-                : "bg-muted text-muted-foreground"
+              "text-xs font-medium block truncate",
+              stats.overdueCount > 0 ? "text-destructive" : "text-muted-foreground"
             )}
           >
-            <AlertTriangle className="h-4 w-4" />
-          </div>
+            Quá hạn
+          </span>
+          <LedTicker className="mt-1.5">
+            <div className="flex items-baseline gap-1.5">
+              <span
+                className={cn(
+                  "text-xl sm:text-2xl font-bold font-mono",
+                  stats.overdueCount > 0 ? "text-destructive" : "text-foreground"
+                )}
+              >
+                {stats.overdueCount}
+              </span>
+              <span className="text-xs font-medium text-muted-foreground">
+                nhiệm vụ
+              </span>
+            </div>
+          </LedTicker>
         </Card>
 
         {/* Box 2: Số nhiệm vụ trong tuần */}
-        <Card className="rounded-lg border border-border/80 bg-card p-3 sm:p-4 shadow-xs flex items-center justify-between transition-all hover:border-border/90">
-          <div className="flex-1 min-w-0 pr-2 sm:pr-3">
-            <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block truncate">
-              Trong tuần
-            </span>
-            <LedTicker className="mt-1">
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-xl sm:text-3xl font-black text-foreground">
-                  {stats.weekCount}
-                </span>
-                <span className="text-[11px] font-semibold text-muted-foreground">nhiệm vụ</span>
-              </div>
-            </LedTicker>
-          </div>
-          <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg bg-[#7D39EB]/15 text-[#7D39EB] flex items-center justify-center shrink-0">
-            <Layers className="h-4 w-4" />
-          </div>
+        <Card className="rounded-lg border border-border/80 bg-card p-3.5 sm:p-4 transition-colors hover:border-border">
+          <span className="text-xs font-medium text-muted-foreground block truncate">
+            Trong tuần
+          </span>
+          <LedTicker className="mt-1.5">
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-xl sm:text-2xl font-bold font-mono text-foreground">
+                {stats.weekCount}
+              </span>
+              <span className="text-xs font-medium text-muted-foreground">nhiệm vụ</span>
+            </div>
+          </LedTicker>
         </Card>
 
         {/* Box 3: Số nhiệm vụ đã hoàn thành */}
-        <Card className="rounded-lg border border-border/80 bg-card p-3 sm:p-4 shadow-xs flex items-center justify-between transition-all hover:border-border/90">
-          <div className="flex-1 min-w-0 pr-2 sm:pr-3">
-            <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block truncate">
-              Đã hoàn thành
-            </span>
-            <LedTicker className="mt-1">
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-xl sm:text-3xl font-black text-[#10B981] dark:text-[#C6FF33]">
-                  {stats.totalCompleted}
-                </span>
-                <span className="text-[11px] font-semibold text-muted-foreground">
-                  /{stats.totalCount}
-                </span>
-              </div>
-            </LedTicker>
-          </div>
-          <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg bg-[#C6FF33]/20 text-[#1F3E00] dark:text-[#C6FF33] flex items-center justify-center shrink-0">
-            <CheckCircle2 className="h-4 w-4" />
-          </div>
+        <Card className="rounded-lg border border-border/80 bg-card p-3.5 sm:p-4 transition-colors hover:border-border">
+          <span className="text-xs font-medium text-muted-foreground block truncate">
+            Đã hoàn thành
+          </span>
+          <LedTicker className="mt-1.5">
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-xl sm:text-2xl font-bold font-mono text-[#10B981] dark:text-[#C6FF33]">
+                {stats.totalCompleted}
+              </span>
+              <span className="text-xs font-medium text-muted-foreground font-mono">
+                /{stats.totalCount}
+              </span>
+            </div>
+          </LedTicker>
         </Card>
 
-        {/* Box 4: Tiến độ theo tuần (Biểu đồ mini progress bar) */}
-        <Card className="rounded-lg border border-border/80 bg-card p-3 sm:p-4 shadow-xs flex flex-col justify-between transition-all hover:border-border/90">
+        {/* Box 4: Tiến độ theo tuần */}
+        <Card className="rounded-lg border border-border/80 bg-card p-3.5 sm:p-4 flex flex-col justify-between transition-colors hover:border-border">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+            <span className="text-xs font-medium text-muted-foreground">
               Tiến độ tuần
             </span>
-            <span className="text-xs font-black text-foreground">
+            <span className="text-xs font-bold font-mono text-foreground">
               {stats.weekProgressPercent}%
             </span>
           </div>
 
           <div className="mt-2.5">
-            {/* Visual Progress Bar */}
-            <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
+            <div className="w-full bg-muted rounded-sm h-1.5 overflow-hidden">
               <div
-                className="bg-[#C6FF33] h-full rounded-full transition-all duration-500"
+                className="bg-[#C6FF33] h-full rounded-sm transition-colors duration-300"
                 style={{ width: `${stats.weekProgressPercent}%` }}
               />
             </div>
-            <div className="flex justify-between items-center text-[10px] text-muted-foreground mt-1.5 font-medium">
-              <span>{stats.weekCompletedCount} đã xong</span>
+            <div className="flex justify-between items-center text-[11px] text-muted-foreground mt-1.5 font-medium font-mono">
+              <span>{stats.weekCompletedCount} xong</span>
               <span>{stats.weekCount - stats.weekCompletedCount} còn lại</span>
             </div>
           </div>

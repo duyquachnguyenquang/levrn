@@ -87,7 +87,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
       <DialogContent className="max-w-xl max-h-[90vh] flex flex-col p-0 overflow-hidden rounded-lg border-border shadow-2xl [&>button.absolute]:hidden">
         {/* Header 3 thành phần cùng hàng: Tiêu đề, Nút Bút chì / Mắt, Nút Thoát */}
         <div className="px-5 py-3.5 border-b border-border/60 shrink-0 bg-card flex items-center justify-between gap-3">
-          <DialogTitle className="text-base sm:text-lg font-black text-foreground tracking-tight">
+          <DialogTitle className="text-base sm:text-lg font-bold text-foreground tracking-tight">
             {isEditing ? "Chỉnh sửa thông tin cá nhân" : "Thông tin cá nhân"}
           </DialogTitle>
 
@@ -103,7 +103,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
                 }
               }}
               className={cn(
-                "h-8 w-8 rounded-md border border-border/80 flex items-center justify-center transition-all",
+                "h-8 w-8 rounded-md border border-border/80 flex items-center justify-center transition-colors",
                 isEditing
                   ? "bg-[#7D39EB] text-white hover:bg-[#6D28D9] border-[#7D39EB]"
                   : "bg-background hover:bg-muted text-muted-foreground hover:text-foreground"
@@ -118,7 +118,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
             <button
               type="button"
               onClick={() => onOpenChange(false)}
-              className="h-8 w-8 rounded-md border border-border/80 bg-background hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center transition-all"
+              className="h-8 w-8 rounded-md border border-border/80 bg-background hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors"
               title="Đóng"
               aria-label="Đóng"
             >
@@ -132,7 +132,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
           {/* Card Avatar nhận diện sinh viên */}
           <div className="p-4 rounded-lg bg-card border border-border/70 flex items-center gap-4">
             <div
-              className="h-16 w-16 rounded-lg flex items-center justify-center text-xl font-black text-white shrink-0 shadow-md transition-all duration-300 border border-white/20"
+              className="h-16 w-16 rounded-lg flex items-center justify-center text-xl font-bold text-white shrink-0 shadow-md transition-colors duration-300 border border-white/20"
               style={{
                 backgroundColor: formData.avatarColor || "#7D39EB",
                 color: formData.avatarColor === "#C6FF33" ? "#000000" : "#FFFFFF",
@@ -143,7 +143,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
 
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-base sm:text-lg font-black text-foreground truncate">
+                <h3 className="text-base sm:text-lg font-bold text-foreground truncate">
                   {formData.fullName}
                 </h3>
                 {formData.studentId && (
@@ -165,7 +165,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 {/* Họ và tên */}
                 <div className="space-y-1">
-                  <Label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  <Label className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
                     <User className="w-3.5 h-3.5 text-muted-foreground" />
                     Họ và tên
                   </Label>
@@ -176,7 +176,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
 
                 {/* Mã số sinh viên (MSSV) */}
                 <div className="space-y-1">
-                  <Label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  <Label className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
                     <CreditCard className="w-3.5 h-3.5 text-muted-foreground" />
                     Mã số sinh viên (MSSV)
                   </Label>
@@ -187,7 +187,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
 
                 {/* Email */}
                 <div className="space-y-1">
-                  <Label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  <Label className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
                     <Mail className="w-3.5 h-3.5 text-muted-foreground" />
                     Email
                   </Label>
@@ -198,7 +198,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
 
                 {/* Số điện thoại */}
                 <div className="space-y-1">
-                  <Label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  <Label className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
                     <Phone className="w-3.5 h-3.5 text-muted-foreground" />
                     Số điện thoại
                   </Label>
@@ -209,7 +209,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
 
                 {/* Trường Đại học */}
                 <div className="space-y-1 sm:col-span-2">
-                  <Label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  <Label className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
                     <Building2 className="w-3.5 h-3.5 text-muted-foreground" />
                     Trường / Cơ sở đào tạo
                   </Label>
@@ -220,7 +220,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
 
                 {/* Chuyên ngành */}
                 <div className="space-y-1">
-                  <Label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  <Label className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
                     <GraduationCap className="w-3.5 h-3.5 text-muted-foreground" />
                     Chuyên ngành
                   </Label>
@@ -231,7 +231,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
 
                 {/* Niên khóa */}
                 <div className="space-y-1">
-                  <Label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  <Label className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
                     <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
                     Khóa học / Niên khóa
                   </Label>
@@ -242,11 +242,11 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
 
                 {/* Mục tiêu / Châm ngôn */}
                 <div className="space-y-1 sm:col-span-2">
-                  <Label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  <Label className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
                     <Sparkles className="w-3.5 h-3.5 text-muted-foreground" />
                     Mục tiêu / Châm ngôn học tập
                   </Label>
-                  <p className="text-sm font-medium text-foreground/90 italic bg-muted/30 p-2.5 rounded-md border border-border/50">
+                  <p className="text-sm font-medium text-foreground/90 bg-muted/30 p-2.5 rounded-md border border-border/50">
                     &ldquo;{profile.bio || "Chưa thiết lập mục tiêu"}&rdquo;
                   </p>
                 </div>
@@ -257,7 +257,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
             <form id="profile-form" onSubmit={handleSave} className="space-y-3.5 pt-1">
               {/* Chọn màu Avatar đại diện */}
               <div className="space-y-1.5">
-                <Label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                <Label className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
                   <Palette className="w-3.5 h-3.5 text-muted-foreground" />
                   Màu đại diện Avatar
                 </Label>
@@ -268,10 +268,10 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
                       type="button"
                       onClick={() => setFormData({ ...formData, avatarColor: col.value })}
                       className={cn(
-                        "h-7 w-7 rounded-md flex items-center justify-center transition-all duration-150 border-2",
+                        "h-7 w-7 rounded-md flex items-center justify-center transition-colors duration-150 border-2",
                         formData.avatarColor === col.value
                           ? "border-foreground scale-110 shadow-sm"
-                          : "border-transparent opacity-80 hover:opacity-100 hover:scale-105"
+                          : "border-transparent opacity-80 hover:opacity-100"
                       )}
                       style={{ backgroundColor: col.value }}
                       title={col.label}
@@ -293,7 +293,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {/* Họ và tên */}
                 <div className="space-y-1.5">
-                  <Label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  <Label className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
                     <User className="w-3.5 h-3.5 text-muted-foreground" />
                     Họ và tên *
                   </Label>
@@ -308,7 +308,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
 
                 {/* Mã số sinh viên (MSSV) */}
                 <div className="space-y-1.5">
-                  <Label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  <Label className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
                     <CreditCard className="w-3.5 h-3.5 text-muted-foreground" />
                     Mã số sinh viên (MSSV)
                   </Label>
@@ -322,7 +322,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
 
                 {/* Email */}
                 <div className="space-y-1.5">
-                  <Label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  <Label className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
                     <Mail className="w-3.5 h-3.5 text-muted-foreground" />
                     Email
                   </Label>
@@ -337,7 +337,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
 
                 {/* Số điện thoại */}
                 <div className="space-y-1.5">
-                  <Label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  <Label className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
                     <Phone className="w-3.5 h-3.5 text-muted-foreground" />
                     Số điện thoại
                   </Label>
@@ -351,7 +351,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
 
                 {/* Trường Đại học */}
                 <div className="space-y-1.5 sm:col-span-2">
-                  <Label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  <Label className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
                     <Building2 className="w-3.5 h-3.5 text-muted-foreground" />
                     Trường / Cơ sở đào tạo
                   </Label>
@@ -365,7 +365,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
 
                 {/* Chuyên ngành */}
                 <div className="space-y-1.5">
-                  <Label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  <Label className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
                     <GraduationCap className="w-3.5 h-3.5 text-muted-foreground" />
                     Chuyên ngành
                   </Label>
@@ -379,7 +379,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
 
                 {/* Niên khóa */}
                 <div className="space-y-1.5">
-                  <Label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  <Label className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
                     <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
                     Khóa học / Niên khóa
                   </Label>
@@ -393,7 +393,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
 
                 {/* Mục tiêu / Châm ngôn */}
                 <div className="space-y-1.5 sm:col-span-2">
-                  <Label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  <Label className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
                     <Sparkles className="w-3.5 h-3.5 text-muted-foreground" />
                     Mục tiêu / Châm ngôn học tập
                   </Label>

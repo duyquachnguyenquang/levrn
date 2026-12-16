@@ -1025,7 +1025,7 @@ export function GlassHero() {
                     />
                   </svg>
                 </div>
-                <span className="font-black tracking-wider text-sm">LEVRN</span>
+                <span className="font-bold tracking-wider text-sm">LEVRN</span>
               </div>
 
               <div className="hidden sm:flex items-center gap-8 text-xs font-medium text-white/60">

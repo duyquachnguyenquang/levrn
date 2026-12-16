@@ -84,10 +84,10 @@ export function MiniPomodoroBar({
                 strokeDashoffset={88 - (88 * progressPercent) / 100}
                 strokeLinecap="round"
                 fill="transparent"
-                className="transition-all duration-700 ease-linear"
+                className="transition-colors duration-700 ease-linear"
               />
             </svg>
-            <div className="absolute text-[9px] font-black text-foreground">
+            <div className="absolute text-[9px] font-bold text-foreground">
               {currentMode === "focus" ? (
                 <Brain className="h-3 w-3 text-[#7D39EB]" />
               ) : (
@@ -98,11 +98,11 @@ export function MiniPomodoroBar({
 
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <span className="font-mono text-sm sm:text-base font-black text-foreground">
+              <span className="font-mono text-sm sm:text-base font-bold text-foreground">
                 {timeFormatted}
               </span>
               <span
-                className="text-[9px] font-extrabold uppercase px-1.5 py-0.2 rounded"
+                className="text-[9px] font-bold uppercase px-1.5 py-0.2 rounded"
                 style={{
                   backgroundColor: `${modeColor}20`,
                   color: modeColor,
@@ -126,7 +126,7 @@ export function MiniPomodoroBar({
             size="icon"
             onClick={onTogglePlay}
             className={cn(
-              "h-8 w-8 rounded-full text-black shadow-xs transition-all active:scale-90",
+              "h-8 w-8 rounded-full text-black shadow-xs transition-colors active:scale-90",
               isRunning
                 ? "bg-amber-400 hover:bg-amber-500"
                 : "bg-[#C6FF33] hover:bg-[#B5F51B]"

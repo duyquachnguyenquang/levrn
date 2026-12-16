@@ -146,7 +146,7 @@ export default function GroupsPage() {
           <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-md bg-[#7D39EB]/15 flex items-center justify-center text-[#7D39EB] shrink-0">
             <Users className="h-4 w-4 sm:h-5 sm:w-5" />
           </div>
-          <h2 className="text-lg sm:text-2xl md:text-3xl font-black text-foreground tracking-tight truncate">
+          <h2 className="text-lg sm:text-2xl md:text-3xl font-bold text-foreground tracking-tight truncate">
             Quản lý nhóm
           </h2>
         </div>
@@ -158,7 +158,7 @@ export default function GroupsPage() {
             size="icon"
             onClick={handleRefresh}
             disabled={isRefreshing}
-            className="rounded-md min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 border-border/70 text-muted-foreground hover:text-foreground transition-all active:scale-95 shrink-0"
+            className="rounded-md min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 border-border/70 text-muted-foreground hover:text-foreground transition-colors active:scale-95 shrink-0"
             title="Đồng bộ dữ liệu"
             aria-label="Đồng bộ dữ liệu"
           >
@@ -171,7 +171,7 @@ export default function GroupsPage() {
               setGroupToEdit(null);
               setCreateModalOpen(true);
             }}
-            className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 bg-[#C6FF33] hover:bg-[#B5F51B] text-black font-black rounded-md shadow-md transition-all duration-200 hover:-translate-y-0.5 active:scale-95 shrink-0"
+            className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 bg-[#C6FF33] hover:bg-[#B5F51B] text-black font-bold rounded-md shadow-md transition-colors duration-200 active:scale-95 shrink-0"
             title="Tạo nhóm mới"
             aria-label="Tạo nhóm mới"
           >
@@ -180,99 +180,79 @@ export default function GroupsPage() {
         </div>
       </div>
 
-      {/* 2. 4 Box chỉ số tối giản tinh gọn (Ghim cố định) */}
+      {/* 2. 4 Box chỉ số tinh gọn (Unslop: tập trung số liệu, không ô icon màu filler) */}
       <div className="shrink-0 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-3.5">
         {/* Box 1: Tổng số nhóm đồ án */}
-        <Card className="rounded-lg border border-border/80 bg-card p-3 sm:p-4 shadow-xs flex items-center justify-between transition-all hover:border-border/90">
-          <div className="flex-1 min-w-0 pr-2 sm:pr-3">
-            <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block truncate">
-              Nhóm đồ án
-            </span>
-            <LedTicker className="mt-1">
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-xl sm:text-3xl font-black text-foreground">
-                  {stats.totalGroups}
-                </span>
-                <span className="text-[11px] font-semibold text-muted-foreground">
-                  ({stats.totalMembers} thành viên)
-                </span>
-              </div>
-            </LedTicker>
-          </div>
-          <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg bg-[#7D39EB]/15 text-[#7D39EB] flex items-center justify-center shrink-0">
-            <Users className="h-4 w-4" />
-          </div>
+        <Card className="rounded-lg border border-border/80 bg-card p-3.5 sm:p-4 transition-colors hover:border-border">
+          <span className="text-xs font-medium text-muted-foreground block truncate">
+            Nhóm đồ án
+          </span>
+          <LedTicker className="mt-1.5">
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-xl sm:text-2xl font-bold font-mono text-foreground">
+                {stats.totalGroups}
+              </span>
+              <span className="text-xs font-medium text-muted-foreground">
+                ({stats.totalMembers} thành viên)
+              </span>
+            </div>
+          </LedTicker>
         </Card>
 
         {/* Box 2: Nhiệm vụ nhóm */}
-        <Card className="rounded-lg border border-border/80 bg-card p-3 sm:p-4 shadow-xs flex items-center justify-between transition-all hover:border-border/90">
-          <div className="flex-1 min-w-0 pr-2 sm:pr-3">
-            <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block truncate">
-              Nhiệm vụ nhóm
-            </span>
-            <LedTicker className="mt-1">
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-xl sm:text-3xl font-black text-blue-500">
-                  {stats.completedTasks}
-                </span>
-                <span className="text-[11px] font-semibold text-muted-foreground">
-                  /{stats.totalTasks} việc
-                </span>
-              </div>
-            </LedTicker>
-          </div>
-          <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg bg-blue-500/15 text-blue-500 flex items-center justify-center shrink-0">
-            <CheckCircle2 className="h-4 w-4" />
-          </div>
+        <Card className="rounded-lg border border-border/80 bg-card p-3.5 sm:p-4 transition-colors hover:border-border">
+          <span className="text-xs font-medium text-muted-foreground block truncate">
+            Nhiệm vụ nhóm
+          </span>
+          <LedTicker className="mt-1.5">
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-xl sm:text-2xl font-bold font-mono text-foreground">
+                {stats.completedTasks}
+              </span>
+              <span className="text-xs font-medium text-muted-foreground font-mono">
+                /{stats.totalTasks} việc
+              </span>
+            </div>
+          </LedTicker>
         </Card>
 
         {/* Box 3: Tiến độ chung */}
-        <Card className="rounded-lg border border-border/80 bg-card p-3 sm:p-4 shadow-xs flex items-center justify-between transition-all hover:border-border/90">
-          <div className="flex-1 min-w-0 pr-2 sm:pr-3">
-            <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block truncate">
-              Tiến độ chung
-            </span>
-            <LedTicker className="mt-1">
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-xl sm:text-3xl font-black text-[#10B981] dark:text-[#C6FF33]">
-                  {stats.overallProgress}%
-                </span>
-                <span className="text-[11px] font-semibold text-muted-foreground">
-                  hoàn thành
-                </span>
-              </div>
-            </LedTicker>
-          </div>
-          <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg bg-[#C6FF33]/20 text-[#1F3E00] dark:text-[#C6FF33] flex items-center justify-center shrink-0">
-            <TrendingUp className="h-4 w-4" />
-          </div>
+        <Card className="rounded-lg border border-border/80 bg-card p-3.5 sm:p-4 transition-colors hover:border-border">
+          <span className="text-xs font-medium text-muted-foreground block truncate">
+            Tiến độ chung
+          </span>
+          <LedTicker className="mt-1.5">
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-xl sm:text-2xl font-bold font-mono text-[#10B981] dark:text-[#C6FF33]">
+                {stats.overallProgress}%
+              </span>
+              <span className="text-xs font-medium text-muted-foreground">
+                hoàn thành
+              </span>
+            </div>
+          </LedTicker>
         </Card>
 
         {/* Box 4: Hạn nộp trong 7 ngày */}
-        <Card className="rounded-lg border border-border/80 bg-card p-3 sm:p-4 shadow-xs flex items-center justify-between transition-all hover:border-border/90">
-          <div className="flex-1 min-w-0 pr-2 sm:pr-3">
-            <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block truncate">
-              Hạn trong 7 ngày
-            </span>
-            <LedTicker className="mt-1">
-              <div className="flex items-baseline gap-1.5">
-                <span
-                  className={cn(
-                    "text-xl sm:text-3xl font-black",
-                    stats.upcomingDeadlines > 0 ? "text-amber-500" : "text-foreground"
-                  )}
-                >
-                  {stats.upcomingDeadlines}
-                </span>
-                <span className="text-[11px] font-semibold text-muted-foreground">
-                  đồ án
-                </span>
-              </div>
-            </LedTicker>
-          </div>
-          <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg bg-amber-500/15 text-amber-500 flex items-center justify-center shrink-0">
-            <Clock className="h-4 w-4" />
-          </div>
+        <Card className="rounded-lg border border-border/80 bg-card p-3.5 sm:p-4 transition-colors hover:border-border">
+          <span className="text-xs font-medium text-muted-foreground block truncate">
+            Hạn trong 7 ngày
+          </span>
+          <LedTicker className="mt-1.5">
+            <div className="flex items-baseline gap-1.5">
+              <span
+                className={cn(
+                  "text-xl sm:text-2xl font-bold font-mono",
+                  stats.upcomingDeadlines > 0 ? "text-amber-500" : "text-foreground"
+                )}
+              >
+                {stats.upcomingDeadlines}
+              </span>
+              <span className="text-xs font-medium text-muted-foreground">
+                đồ án
+              </span>
+            </div>
+          </LedTicker>
         </Card>
       </div>
 
@@ -282,10 +262,10 @@ export default function GroupsPage() {
         <div className="relative flex-1 min-w-0">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <Input
-            placeholder="Tìm theo tên nhóm, đề tài đồ án, mã môn..."
+            placeholder="Tìm nhóm, đề tài"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-8 pr-8 min-h-[40px] h-10 sm:h-9 text-xs bg-background/60 rounded-md border-border/60 focus-visible:ring-[#7D39EB] transition-all"
+            className="pl-8 pr-8 min-h-[40px] h-10 sm:h-9 text-xs bg-background/60 rounded-md border-border/60 focus-visible:ring-[#7D39EB] transition-colors"
           />
           {searchQuery && (
             <button
@@ -306,7 +286,7 @@ export default function GroupsPage() {
             <Button
               variant="outline"
               className={cn(
-                "min-h-[40px] h-10 sm:h-9 px-3 rounded-md text-xs font-bold gap-2 border-border/80 transition-all active:scale-95 shrink-0",
+                "min-h-[40px] h-10 sm:h-9 px-3 rounded-md text-xs font-bold gap-2 border-border/80 transition-colors active:scale-95 shrink-0",
                 isFilterActive
                   ? "border-[#7D39EB] text-[#7D39EB] bg-[#7D39EB]/10"
                   : "text-muted-foreground hover:text-foreground hover:border-[#7D39EB]/40"
@@ -317,7 +297,7 @@ export default function GroupsPage() {
               <Filter className="h-4 w-4" />
               <span className="hidden sm:inline">Bộ lọc</span>
               {activeFilterCount > 0 && (
-                <span className="h-4 w-4 rounded-full bg-[#7D39EB] text-white text-[10px] flex items-center justify-center font-black">
+                <span className="h-4 w-4 rounded-full bg-[#7D39EB] text-white text-[10px] flex items-center justify-center font-bold">
                   {activeFilterCount}
                 </span>
               )}
@@ -355,7 +335,7 @@ export default function GroupsPage() {
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="w-full h-9 text-xs font-semibold rounded-md border border-border/80 bg-background px-2.5 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB] transition-all"
+                className="w-full h-9 text-xs font-semibold rounded-md border border-border/80 bg-background px-2.5 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB] transition-colors"
               >
                 <option value="all">Tất cả trạng thái</option>
                 <option value="planning">Lên kế hoạch</option>
@@ -374,7 +354,7 @@ export default function GroupsPage() {
               <select
                 value={semesterFilter}
                 onChange={(e) => setSemesterFilter(e.target.value)}
-                className="w-full h-9 text-xs font-semibold rounded-md border border-border/80 bg-background px-2.5 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB] transition-all"
+                className="w-full h-9 text-xs font-semibold rounded-md border border-border/80 bg-background px-2.5 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB] transition-colors"
               >
                 <option value="">Tất cả học kỳ ({allSemesters.length} kỳ)</option>
                 {allSemesters.map((sem) => (
@@ -416,12 +396,12 @@ export default function GroupsPage() {
                 <div
                   key={group.id}
                   onClick={() => handleOpenDetail(group)}
-                  className="w-full rounded-lg border border-border/80 bg-card p-3 flex items-center justify-between gap-2.5 shadow-2xs hover:border-[#7D39EB]/40 transition-all cursor-pointer"
+                  className="w-full rounded-lg border border-border/80 bg-card p-3 flex items-center justify-between gap-2.5 shadow-2xs hover:border-[#7D39EB]/40 transition-colors cursor-pointer"
                 >
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span
-                        className="w-14 h-5 inline-flex items-center justify-center font-mono font-black text-[10px] rounded-md shrink-0 text-center tracking-tight truncate px-1"
+                        className="w-14 h-5 inline-flex items-center justify-center font-mono font-bold text-[10px] rounded-md shrink-0 text-center truncate px-1"
                         style={{
                           backgroundColor: `${accentColor}20`,
                           color: accentColor,
@@ -499,7 +479,7 @@ export default function GroupsPage() {
             <div className="flex-1 min-h-0 overflow-y-auto">
               <table className="w-full table-fixed text-left border-collapse">
                 <thead className="sticky top-0 z-20">
-                  <tr className="border-b border-border/80 bg-card text-[11px] font-bold text-muted-foreground uppercase tracking-wider shadow-xs">
+                  <tr className="border-b border-border/80 bg-card text-[11px] font-bold text-muted-foreground shadow-xs">
                     <th className="w-[84px] py-3 px-3 whitespace-nowrap bg-muted/95 backdrop-blur-md border-b border-border/80 first:rounded-tl-lg">
                       Mã môn
                     </th>
@@ -556,7 +536,7 @@ export default function GroupsPage() {
                         {/* Mã môn (w-14 h-6 giống bảng Môn học) */}
                         <td className="py-3 px-3 whitespace-nowrap">
                           <span
-                            className="w-14 h-6 inline-flex items-center justify-center font-mono font-black text-[11px] rounded-md shadow-2xs text-center truncate px-1"
+                            className="w-14 h-6 inline-flex items-center justify-center font-mono font-bold text-[11px] rounded-md shadow-2xs text-center truncate px-1"
                             style={{
                               backgroundColor: `${accentColor}20`,
                               color: accentColor,
@@ -603,7 +583,7 @@ export default function GroupsPage() {
                           <div className="flex items-center gap-2">
                             <div className="flex-1 h-1.5 rounded-sm bg-muted overflow-hidden">
                               <div
-                                className="h-full bg-[#7D39EB] rounded-sm transition-all"
+                                className="h-full bg-[#7D39EB] rounded-sm transition-colors"
                                 style={{ width: `${progress}%` }}
                               />
                             </div>

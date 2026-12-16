@@ -107,6 +107,8 @@ CREATE TABLE IF NOT EXISTS public.study_tasks (
     timeblock JSONB,
     notes TEXT,
     checklist JSONB,
+    quiz_questions JSONB,
+    quiz_attempts JSONB,
     completed_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -117,6 +119,8 @@ ALTER TABLE public.study_tasks ADD COLUMN IF NOT EXISTS subtasks JSONB;
 ALTER TABLE public.study_tasks ADD COLUMN IF NOT EXISTS materials JSONB;
 ALTER TABLE public.study_tasks ADD COLUMN IF NOT EXISTS submission_url TEXT;
 ALTER TABLE public.study_tasks ADD COLUMN IF NOT EXISTS deadline TIMESTAMPTZ;
+ALTER TABLE public.study_tasks ADD COLUMN IF NOT EXISTS quiz_questions JSONB;
+ALTER TABLE public.study_tasks ADD COLUMN IF NOT EXISTS quiz_attempts JSONB;
 
 CREATE INDEX IF NOT EXISTS idx_study_tasks_user_id ON public.study_tasks (user_id);
 

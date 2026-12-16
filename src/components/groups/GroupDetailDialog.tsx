@@ -224,7 +224,7 @@ export function GroupDetailDialog({
             {/* Hàng 1: Mã môn, Tên môn, Tên nhóm với Marquee; Nút Chỉnh sửa & Thoát ở bên phải */}
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
-                <span className="font-mono font-black text-xs px-2 py-0.5 rounded-md bg-[#7D39EB]/15 text-[#7D39EB] border border-[#7D39EB]/30 shrink-0">
+                <span className="font-mono font-bold text-xs px-2 py-0.5 rounded-md bg-[#7D39EB]/15 text-[#7D39EB] border border-[#7D39EB]/30 shrink-0">
                   {group.subjectCode}
                 </span>
                 <div className="min-w-0 flex-1 overflow-hidden">
@@ -240,7 +240,7 @@ export function GroupDetailDialog({
                 <button
                   type="button"
                   onClick={() => onEdit?.(group)}
-                  className="h-8 w-8 rounded-md border border-border/80 bg-background hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center transition-all"
+                  className="h-8 w-8 rounded-md border border-border/80 bg-background hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors"
                   title="Chỉnh sửa nhóm"
                   aria-label="Chỉnh sửa nhóm"
                 >
@@ -249,7 +249,7 @@ export function GroupDetailDialog({
                 <button
                   type="button"
                   onClick={() => onOpenChange(false)}
-                  className="h-8 w-8 rounded-md border border-border/80 bg-background hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center transition-all"
+                  className="h-8 w-8 rounded-md border border-border/80 bg-background hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors"
                   title="Đóng"
                   aria-label="Đóng"
                 >
@@ -263,7 +263,7 @@ export function GroupDetailDialog({
               <div className="min-w-0 flex-1 overflow-hidden">
                 <MarqueeText
                   text={group.topic}
-                  className="text-base sm:text-lg font-black text-foreground tracking-tight"
+                  className="text-base sm:text-lg font-bold text-foreground tracking-tight"
                 />
               </div>
 
@@ -289,7 +289,7 @@ export function GroupDetailDialog({
                   type="button"
                   onClick={() => setActiveTab("tasks")}
                   className={cn(
-                    "h-8 w-8 rounded-md flex items-center justify-center transition-all relative border",
+                    "h-8 w-8 rounded-md flex items-center justify-center transition-colors relative border",
                     activeTab === "tasks"
                       ? "bg-[#7D39EB] text-white border-[#7D39EB] shadow-xs"
                       : "bg-muted/50 border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted"
@@ -310,7 +310,7 @@ export function GroupDetailDialog({
                   type="button"
                   onClick={() => setActiveTab("members")}
                   className={cn(
-                    "h-8 w-8 rounded-md flex items-center justify-center transition-all relative border",
+                    "h-8 w-8 rounded-md flex items-center justify-center transition-colors relative border",
                     activeTab === "members"
                       ? "bg-[#7D39EB] text-white border-[#7D39EB] shadow-xs"
                       : "bg-muted/50 border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted"
@@ -331,7 +331,7 @@ export function GroupDetailDialog({
                 <button
                   type="button"
                   onClick={() => setTaskModalOpen(true)}
-                  className="h-8 w-8 rounded-md bg-[#7D39EB] text-white hover:bg-[#6D28D9] flex items-center justify-center shadow-xs transition-all"
+                  className="h-8 w-8 rounded-md bg-[#7D39EB] text-white hover:bg-[#6D28D9] flex items-center justify-center shadow-xs transition-colors"
                   title="Giao nhiệm vụ mới cho nhóm"
                   aria-label="Giao nhiệm vụ mới cho nhóm"
                 >
@@ -343,7 +343,7 @@ export function GroupDetailDialog({
                 <button
                   type="button"
                   onClick={handleToggleAddMemberForm}
-                  className="h-8 w-8 rounded-md bg-[#7D39EB] text-white hover:bg-[#6D28D9] flex items-center justify-center shadow-xs transition-all"
+                  className="h-8 w-8 rounded-md bg-[#7D39EB] text-white hover:bg-[#6D28D9] flex items-center justify-center shadow-xs transition-colors"
                   title={showAddMemberForm ? "Đóng form" : "Thêm thành viên mới"}
                   aria-label={showAddMemberForm ? "Đóng form" : "Thêm thành viên mới"}
                 >
@@ -368,7 +368,7 @@ export function GroupDetailDialog({
                   </div>
                   <div className="w-full h-2 rounded-md bg-muted/80 overflow-hidden border border-border/50">
                     <div
-                      className="h-full bg-[#7D39EB] transition-all duration-300 rounded-sm"
+                      className="h-full bg-[#7D39EB] transition-colors duration-300 rounded-sm"
                       style={{ width: `${progress}%` }}
                     />
                   </div>
@@ -403,7 +403,7 @@ export function GroupDetailDialog({
                           setDragOverCol(null);
                         }}
                         className={cn(
-                          "bg-card border rounded-lg p-2.5 flex flex-col min-h-[170px] transition-all duration-150",
+                          "bg-card border rounded-lg p-2.5 flex flex-col min-h-[170px] transition-colors duration-150",
                           isOver
                             ? "border-[#7D39EB] bg-[#7D39EB]/5 ring-1 ring-[#7D39EB]/30"
                             : "border-border/70"
@@ -431,7 +431,7 @@ export function GroupDetailDialog({
                                 setDragOverCol(null);
                               }}
                               className={cn(
-                                "p-2.5 rounded-md bg-muted/30 border border-border/60 text-xs transition-all cursor-grab active:cursor-grabbing group/task",
+                                "p-2.5 rounded-md bg-muted/30 border border-border/60 text-xs transition-colors cursor-grab active:cursor-grabbing group/task",
                                 draggedTaskId === task.id
                                   ? "opacity-30 scale-[0.98] border-dashed border-[#7D39EB]"
                                   : "hover:border-[#7D39EB]/40 hover:bg-muted/50"
@@ -492,7 +492,7 @@ export function GroupDetailDialog({
                           ))}
 
                           {colTasks.length === 0 && (
-                            <div className="text-center py-6 text-[11px] text-muted-foreground/60 italic border border-dashed border-border/40 rounded-md">
+                            <div className="text-center py-6 text-[11px] text-muted-foreground/60 border border-dashed border-border/40 rounded-md">
                               Chưa có việc
                             </div>
                           )}
@@ -709,7 +709,7 @@ export function GroupDetailDialog({
                   href={group.driveUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="h-8 w-8 rounded-md border border-amber-500/30 bg-amber-500/10 text-amber-500 hover:bg-amber-500/20 flex items-center justify-center transition-all shadow-xs"
+                  className="h-8 w-8 rounded-md border border-amber-500/30 bg-amber-500/10 text-amber-500 hover:bg-amber-500/20 flex items-center justify-center transition-colors shadow-xs"
                   title="Tài liệu (Mở Google Drive)"
                   aria-label="Tài liệu (Mở Google Drive)"
                 >
@@ -719,7 +719,7 @@ export function GroupDetailDialog({
                 <button
                   type="button"
                   onClick={() => onEdit?.(group)}
-                  className="h-8 w-8 rounded-md border border-border/70 bg-muted/50 text-muted-foreground hover:text-foreground hover:bg-muted flex items-center justify-center transition-all"
+                  className="h-8 w-8 rounded-md border border-border/70 bg-muted/50 text-muted-foreground hover:text-foreground hover:bg-muted flex items-center justify-center transition-colors"
                   title="Chưa có liên kết tài liệu (Bấm để gán trong Chỉnh sửa nhóm)"
                   aria-label="Tài liệu"
                 >
@@ -772,13 +772,13 @@ export function GroupDetailDialog({
       <Dialog open={gradeModalOpen} onOpenChange={setGradeModalOpen}>
         <DialogContent className="max-w-sm rounded-lg border-border shadow-2xl p-5 space-y-4 [&>button.absolute]:hidden">
           <div className="flex items-center justify-between gap-2 pb-3 border-b border-border/60">
-            <DialogTitle className="text-sm font-black text-foreground tracking-tight">
+            <DialogTitle className="text-sm font-bold text-foreground tracking-tight">
               Nhập & Gán điểm
             </DialogTitle>
             <button
               type="button"
               onClick={() => setGradeModalOpen(false)}
-              className="h-8 w-8 rounded-md border border-border/80 bg-background hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center transition-all"
+              className="h-8 w-8 rounded-md border border-border/80 bg-background hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors"
               title="Đóng"
               aria-label="Đóng"
             >
@@ -789,7 +789,7 @@ export function GroupDetailDialog({
           <div className="space-y-3">
             {/* Thông tin cột điểm liên kết */}
             <div className="space-y-1.5">
-              <Label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              <Label className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
                 <FileText className="w-3.5 h-3.5 text-muted-foreground" />
                 Cột điểm môn học
               </Label>
@@ -813,7 +813,7 @@ export function GroupDetailDialog({
                   </div>
                 ) : (
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-muted-foreground italic">
+                    <span className="text-muted-foreground">
                       Chưa liên kết cột điểm
                     </span>
                     <button
@@ -833,7 +833,7 @@ export function GroupDetailDialog({
 
             {/* Ô nhập điểm số */}
             <div className="space-y-1.5">
-              <Label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              <Label className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
                 <Award className="w-3.5 h-3.5 text-muted-foreground" />
                 Điểm số (Thang điểm 10)
               </Label>

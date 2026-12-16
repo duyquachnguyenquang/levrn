@@ -184,7 +184,7 @@ function AuthPageContent() {
             <div className="flex items-center justify-between gap-3">
               <Link
                 href="/"
-                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.1] hover:border-[#B9ABFF]/40 text-xs font-medium text-white/80 hover:text-[#C4A7FF] transition-all"
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.1] hover:border-[#B9ABFF]/40 text-xs font-medium text-white/80 hover:text-[#C4A7FF] transition-colors"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 <span>Trang chủ</span>
@@ -265,7 +265,7 @@ function AuthPageContent() {
                 <>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div className="space-y-1.5">
-                      <Label className="text-[11px] font-bold uppercase tracking-wider text-white/55 flex items-center gap-1.5">
+                      <Label className="text-[11px] font-bold text-white/55 flex items-center gap-1.5">
                         <User className="h-3.5 w-3.5 text-white/45" />
                         <span>Họ & tên đệm</span>
                       </Label>
@@ -279,7 +279,7 @@ function AuthPageContent() {
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label className="text-[11px] font-bold uppercase tracking-wider text-white/55 flex items-center gap-1.5">
+                      <Label className="text-[11px] font-bold text-white/55 flex items-center gap-1.5">
                         <User className="h-3.5 w-3.5 text-white/45" />
                         <span>Tên</span>
                       </Label>
@@ -296,7 +296,7 @@ function AuthPageContent() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div className="space-y-1.5">
-                      <Label className="text-[11px] font-bold uppercase tracking-wider text-white/55 flex items-center gap-1.5">
+                      <Label className="text-[11px] font-bold text-white/55 flex items-center gap-1.5">
                         <Phone className="h-3.5 w-3.5 text-white/45" />
                         <span>Số điện thoại</span>
                       </Label>
@@ -310,7 +310,7 @@ function AuthPageContent() {
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label className="text-[11px] font-bold uppercase tracking-wider text-white/55 flex items-center gap-1.5">
+                      <Label className="text-[11px] font-bold text-white/55 flex items-center gap-1.5">
                         <Mail className="h-3.5 w-3.5 text-white/45" />
                         <span>Email</span>
                       </Label>
@@ -327,7 +327,7 @@ function AuthPageContent() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div className="space-y-1.5">
-                      <Label className="text-[11px] font-bold uppercase tracking-wider text-white/55 flex items-center gap-1.5">
+                      <Label className="text-[11px] font-bold text-white/55 flex items-center gap-1.5">
                         <Lock className="h-3.5 w-3.5 text-white/45" />
                         <span>Mật khẩu</span>
                       </Label>
@@ -355,7 +355,7 @@ function AuthPageContent() {
                         <div className="pt-1 space-y-1">
                           <div className="h-1 w-full bg-white/10 rounded-xs overflow-hidden">
                             <div
-                              className={`h-full transition-all duration-300 ${
+                              className={`h-full transition-colors duration-300 ${
                                 passwordStrength.score === 3
                                   ? "w-full bg-[#C6FF33]"
                                   : passwordStrength.score === 2
@@ -372,7 +372,7 @@ function AuthPageContent() {
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label className="text-[11px] font-bold uppercase tracking-wider text-white/55 flex items-center gap-1.5">
+                      <Label className="text-[11px] font-bold text-white/55 flex items-center gap-1.5">
                         <Lock className="h-3.5 w-3.5 text-white/45" />
                         <span>Xác nhận mật khẩu</span>
                       </Label>
@@ -392,7 +392,7 @@ function AuthPageContent() {
               {mode === "signin" && (
                 <div className="space-y-4">
                   <div className="space-y-1.5">
-                    <Label className="text-[11px] font-bold uppercase tracking-wider text-white/55 flex items-center gap-1.5">
+                    <Label className="text-[11px] font-bold text-white/55 flex items-center gap-1.5">
                       <Mail className="h-3.5 w-3.5 text-white/45" />
                       <span>Email</span>
                     </Label>
@@ -408,7 +408,7 @@ function AuthPageContent() {
 
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <Label className="text-[11px] font-bold uppercase tracking-wider text-white/55 flex items-center gap-1.5">
+                      <Label className="text-[11px] font-bold text-white/55 flex items-center gap-1.5">
                         <Lock className="h-3.5 w-3.5 text-white/45" />
                         <span>Mật khẩu</span>
                       </Label>
@@ -449,7 +449,7 @@ function AuthPageContent() {
                 <Button
                   type="submit"
                   disabled={isSubmitting}
-                  className="h-10 px-7 rounded-md bg-[#F0F1F5] hover:bg-[#C6FF33] text-[#0D0E12] font-bold text-xs shadow-md transition-all active:scale-[0.98]"
+                  className="h-10 px-7 rounded-md bg-[#F0F1F5] hover:bg-[#C6FF33] text-[#0D0E12] font-bold text-xs shadow-md transition-colors active:scale-[0.98]"
                 >
                   {isSubmitting
                     ? "Đang xử lý..."
@@ -502,7 +502,7 @@ function AuthPageContent() {
               variant="outline"
               disabled={isGoogleLoading || isSubmitting}
               onClick={handleGoogleSignIn}
-              className="w-full h-10 rounded-md bg-white/[0.04] hover:bg-white/[0.09] border-white/[0.12] hover:border-[#B9ABFF]/40 text-white font-semibold text-xs flex items-center justify-center gap-2.5 transition-all active:scale-[0.98]"
+              className="w-full h-10 rounded-md bg-white/[0.04] hover:bg-white/[0.09] border-white/[0.12] hover:border-[#B9ABFF]/40 text-white font-semibold text-xs flex items-center justify-center gap-2.5 transition-colors active:scale-[0.98]"
             >
               {isGoogleLoading ? (
                 <div className="h-4 w-4 border-2 border-[#C6FF33] border-t-transparent rounded-full animate-spin" />

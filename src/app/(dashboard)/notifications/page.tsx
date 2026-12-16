@@ -75,7 +75,7 @@ export default function NotificationsPage() {
           <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-md bg-[#7D39EB]/15 flex items-center justify-center text-[#7D39EB] shrink-0">
             <Bell className="h-4 w-4 sm:h-5 sm:w-5" />
           </div>
-          <h1 className="text-lg sm:text-2xl md:text-3xl font-black text-foreground tracking-tight truncate flex items-center gap-2">
+          <h1 className="text-lg sm:text-2xl md:text-3xl font-bold text-foreground tracking-tight truncate flex items-center gap-2">
             <span>Trung tâm thông báo</span>
             {unreadCount > 0 && (
               <span className="text-[10px] sm:text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-[#C6FF33] text-black shrink-0">
@@ -92,7 +92,7 @@ export default function NotificationsPage() {
               variant="outline"
               size="icon"
               onClick={markAllAsRead}
-              className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 rounded-lg border-border/80 text-muted-foreground hover:text-foreground shrink-0 transition-all active:scale-95"
+              className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 rounded-lg border-border/80 text-muted-foreground hover:text-foreground shrink-0 transition-colors active:scale-95"
               title="Đánh dấu tất cả đã đọc"
               aria-label="Đánh dấu tất cả đã đọc"
             >
@@ -104,7 +104,7 @@ export default function NotificationsPage() {
             variant="outline"
             size="icon"
             onClick={clearReadNotifications}
-            className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 rounded-lg border-border/80 text-muted-foreground hover:text-destructive shrink-0 transition-all active:scale-95"
+            className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 rounded-lg border-border/80 text-muted-foreground hover:text-destructive shrink-0 transition-colors active:scale-95"
             title="Dọn dẹp các thông báo đã đọc"
             aria-label="Dọn dẹp các thông báo đã đọc"
           >
@@ -113,7 +113,7 @@ export default function NotificationsPage() {
 
           <Button
             onClick={() => setCreateModalOpen(true)}
-            className="min-h-[40px] min-w-[40px] h-10 sm:h-9 px-3 sm:px-3.5 text-xs font-bold rounded-lg bg-[#7D39EB] hover:bg-[#6D28D9] text-white shadow-xs gap-1.5 shrink-0 flex items-center justify-center transition-all active:scale-95"
+            className="min-h-[40px] min-w-[40px] h-10 sm:h-9 px-3 sm:px-3.5 text-xs font-bold rounded-lg bg-[#7D39EB] hover:bg-[#6D28D9] text-white shadow-xs gap-1.5 shrink-0 flex items-center justify-center transition-colors active:scale-95"
             title="Tạo nhắc nhở"
             aria-label="Tạo nhắc nhở"
           >
@@ -140,7 +140,7 @@ export default function NotificationsPage() {
               type="button"
               onClick={() => setActiveTab(tab.key as any)}
               className={cn(
-                "min-h-[40px] px-3.5 sm:px-3 sm:py-1.5 sm:min-h-0 rounded-lg text-xs font-bold whitespace-nowrap transition-all shrink-0 cursor-pointer",
+                "min-h-[40px] px-3.5 sm:px-3 sm:py-1.5 sm:min-h-0 rounded-lg text-xs font-bold whitespace-nowrap transition-colors shrink-0 cursor-pointer",
                 activeTab === tab.key
                   ? "bg-[#7D39EB] text-white shadow-xs"
                   : "bg-muted/60 text-muted-foreground hover:text-foreground"

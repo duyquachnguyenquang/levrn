@@ -532,7 +532,7 @@ export function GroupProjectModal({
                     placeholder="VD: 8.5"
                     value={gradeScore}
                     onChange={(e) => setGradeScore(e.target.value)}
-                    className="h-8 text-xs font-mono font-black text-[#7D39EB] rounded-md bg-card"
+                    className="h-8 text-xs font-mono font-bold text-[#7D39EB] rounded-md bg-card"
                   />
                 </div>
               </div>

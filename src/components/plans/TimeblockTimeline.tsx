@@ -124,10 +124,10 @@ export function TimeblockTimeline({
             <Clock className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="font-extrabold text-sm sm:text-base text-foreground flex items-center gap-2">
+            <h3 className="font-bold text-sm sm:text-base text-foreground flex items-center gap-2">
               <span>Lịch trình Timeblock chi tiết</span>
               {isToday && (
-                <Badge className="bg-[#C6FF33] text-black font-black text-[10px] px-1.5 py-0">
+                <Badge className="bg-[#C6FF33] text-black font-bold text-[10px] px-1.5 py-0">
                   HÔM NAY
                 </Badge>
               )}
@@ -141,13 +141,13 @@ export function TimeblockTimeline({
         <div className="flex items-center gap-3 text-xs self-start sm:self-auto">
           <div className="px-3 py-1.5 rounded-lg bg-muted/60 border border-border/60 text-right">
             <span className="text-[10px] text-muted-foreground block font-medium">Khung giờ tự học</span>
-            <span className="font-black text-foreground">
+            <span className="font-bold text-foreground">
               {timeblockTasks.length} ca ({(totalPlannedMinutes / 60).toFixed(1)}h)
             </span>
           </div>
           <div className="px-3 py-1.5 rounded-lg bg-[#C6FF33]/15 border border-[#C6FF33]/30 text-right">
             <span className="text-[10px] text-[#2B4B00] dark:text-[#C6FF33] block font-medium">Đã xong</span>
-            <span className="font-black text-foreground">
+            <span className="font-bold text-foreground">
               {completedTasksCount}/{timeblockTasks.length} ca
             </span>
           </div>
@@ -171,7 +171,7 @@ export function TimeblockTimeline({
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <span
-                      className="w-14 h-5 inline-flex items-center justify-center font-mono font-black text-[10px] rounded-xs shrink-0 text-center tracking-tight truncate px-1 shadow-2xs"
+                      className="w-14 h-5 inline-flex items-center justify-center font-mono font-bold text-[10px] rounded-xs shrink-0 text-center truncate px-1 shadow-2xs"
                       style={{
                         backgroundColor: `${sub.color}20`,
                         color: sub.color,
@@ -200,7 +200,7 @@ export function TimeblockTimeline({
             className="absolute left-0 right-0 z-20 pointer-events-none flex items-center"
             style={{ top: `${currentHourPercent}%` }}
           >
-            <span className="h-2 w-2 rounded-full bg-red-500 shadow-sm ml-2 animate-ping" />
+            <span className="h-2 w-2 rounded-full bg-red-500 shadow-sm ml-2" />
             <div className="flex-1 h-0.5 bg-red-500/80 shadow-xs" />
             <span className="px-1.5 py-0.5 bg-red-500 text-white font-mono text-[9px] font-bold rounded-l mr-0">
               Bây giờ
@@ -222,7 +222,7 @@ export function TimeblockTimeline({
                 <div
                   key={task.id}
                   className={cn(
-                    "group relative flex flex-col md:flex-row md:items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl border transition-all duration-200",
+                    "group relative flex flex-col md:flex-row md:items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl border transition-colors duration-200",
                     isCompleted
                       ? "bg-muted/30 border-border/60 opacity-75"
                       : "bg-card hover:border-border/90 hover:shadow-md border-border/80"
@@ -240,7 +240,7 @@ export function TimeblockTimeline({
                     <button
                       onClick={() => onToggleComplete(task.id)}
                       className={cn(
-                        "mt-0.5 sm:mt-0 h-6 w-6 rounded-md flex items-center justify-center transition-all cursor-pointer shrink-0 border",
+                        "mt-0.5 sm:mt-0 h-6 w-6 rounded-md flex items-center justify-center transition-colors cursor-pointer shrink-0 border",
                         isCompleted
                           ? "bg-[#C6FF33] border-[#C6FF33] text-black"
                           : "border-border/80 hover:border-[#C6FF33] bg-background text-transparent hover:text-muted-foreground"
@@ -258,7 +258,7 @@ export function TimeblockTimeline({
 
                     {/* Khung giờ Timeblock */}
                     <div className="flex flex-col">
-                      <div className="flex items-center gap-1.5 font-mono font-black text-xs sm:text-sm text-foreground">
+                      <div className="flex items-center gap-1.5 font-mono font-bold text-xs sm:text-sm text-foreground">
                         <Clock className="h-3.5 w-3.5 text-[#7D39EB]" />
                         <span>
                           {task.timeblock?.startTime} - {task.timeblock?.endTime}
@@ -275,7 +275,7 @@ export function TimeblockTimeline({
                     <div className="flex items-center gap-2 flex-wrap text-xs">
                       {/* Badge mã môn */}
                       <span
-                        className="px-2 py-0.5 rounded text-[10px] font-black"
+                        className="px-2 py-0.5 rounded text-[10px] font-bold"
                         style={{
                           backgroundColor: `${subColor}20`,
                           color: subColor,
@@ -313,7 +313,7 @@ export function TimeblockTimeline({
 
                     <h4
                       className={cn(
-                        "text-sm font-extrabold text-foreground line-clamp-1 transition-all",
+                        "text-sm font-bold text-foreground line-clamp-1 transition-colors",
                         isCompleted && "line-through text-muted-foreground"
                       )}
                     >
@@ -393,7 +393,7 @@ export function TimeblockTimeline({
               <Button
                 size="sm"
                 onClick={() => onAddNewAtTime("08:30")}
-                className="bg-[#C6FF33] hover:bg-[#B5F51B] text-black font-extrabold rounded-md text-xs gap-1.5 mt-2"
+                className="bg-[#C6FF33] hover:bg-[#B5F51B] text-black font-bold rounded-md text-xs gap-1.5 mt-2"
               >
                 <Plus className="h-3.5 w-3.5 stroke-[3]" />
                 <span>Lên lịch khung giờ đầu tiên</span>
@@ -405,7 +405,7 @@ export function TimeblockTimeline({
         {/* Khung giờ trống gợi ý (Quick Add Timeblock Slots) */}
         <div className="mt-6 pt-5 border-t border-border/50">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+            <span className="text-xs font-bold text-muted-foreground flex items-center gap-1.5">
               <Sparkles className="h-3.5 w-3.5 text-[#C6FF33]" />
               Thêm nhanh khung giờ tự học gợi ý:
             </span>
@@ -421,7 +421,7 @@ export function TimeblockTimeline({
               <button
                 key={idx}
                 onClick={() => onAddNewAtTime && onAddNewAtTime(btn.start)}
-                className="p-2.5 rounded-lg border border-border/60 bg-muted/30 hover:bg-muted hover:border-[#7D39EB]/50 transition-all text-left group cursor-pointer flex flex-col justify-between"
+                className="p-2.5 rounded-lg border border-border/60 bg-muted/30 hover:bg-muted hover:border-[#7D39EB]/50 transition-colors text-left group cursor-pointer flex flex-col justify-between"
               >
                 <span className="text-[10px] text-muted-foreground font-medium">
                   {btn.label}
@@ -456,7 +456,7 @@ export function TimeblockTimeline({
                 <div
                   key={task.id}
                   className={cn(
-                    "p-3 rounded-lg border flex items-center justify-between gap-2 transition-all",
+                    "p-3 rounded-lg border flex items-center justify-between gap-2 transition-colors",
                     isDone
                       ? "bg-muted/30 border-border/50 opacity-70"
                       : "bg-muted/40 border-border/70 hover:bg-card"
@@ -466,7 +466,7 @@ export function TimeblockTimeline({
                     <button
                       onClick={() => onToggleComplete(task.id)}
                       className={cn(
-                        "h-5 w-5 rounded flex items-center justify-center border transition-all cursor-pointer shrink-0",
+                        "h-5 w-5 rounded flex items-center justify-center border transition-colors cursor-pointer shrink-0",
                         isDone
                           ? "bg-[#C6FF33] border-[#C6FF33] text-black"
                           : "border-border/80 bg-background"
@@ -477,7 +477,7 @@ export function TimeblockTimeline({
 
                     <div className="min-w-0">
                       <span
-                        className="text-[9px] font-black px-1.5 py-0.2 rounded"
+                        className="text-[9px] font-bold px-1.5 py-0.2 rounded"
                         style={{
                           backgroundColor: `${subColor}20`,
                           color: subColor,

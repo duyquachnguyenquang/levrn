@@ -200,7 +200,7 @@ export function GoogleCalendarModal({
             onClick={onClose}
             title="Đóng"
             aria-label="Đóng"
-            className="h-8 w-8 rounded-md border border-border/80 bg-background flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-all active:scale-95 shadow-2xs shrink-0 cursor-pointer"
+            className="h-8 w-8 rounded-md border border-border/80 bg-background flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors active:scale-95 shadow-2xs shrink-0 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -223,7 +223,7 @@ export function GoogleCalendarModal({
 
           {/* Hàng 1: 'Trạng thái' bên trái, 'Đã kết nối' / 'Chưa kết nối' bên phải */}
           <div className="flex items-center justify-between py-0.5">
-            <Label className="flex items-center text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+            <Label className="flex items-center text-[11px] font-bold text-muted-foreground">
               <ShieldCheck className="w-3.5 h-3.5 mr-1.5" />
               Trạng thái
             </Label>
@@ -241,7 +241,7 @@ export function GoogleCalendarModal({
 
           {/* Hàng 2: 'Tài khoản Google' bên trái, email người dùng bên phải */}
           <div className="flex items-center justify-between py-1.5 border-t border-border/50">
-            <Label className="flex items-center text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+            <Label className="flex items-center text-[11px] font-bold text-muted-foreground">
               <Mail className="w-3.5 h-3.5 mr-1.5" />
               Tài khoản Google
             </Label>
@@ -308,7 +308,7 @@ export function GoogleCalendarModal({
                         key={sub.id}
                         onClick={() => !isProcessing && handleToggleSubject(sub.id, !isSynced)}
                         className={cn(
-                          "p-2.5 rounded-lg border transition-all flex items-center justify-between gap-3 cursor-pointer select-none",
+                          "p-2.5 rounded-lg border transition-colors flex items-center justify-between gap-3 cursor-pointer select-none",
                           isSynced
                             ? "bg-card border-border hover:border-[#7D39EB]/40 shadow-2xs"
                             : "bg-muted/20 border-border/40 opacity-60 hover:opacity-90"
@@ -332,7 +332,7 @@ export function GoogleCalendarModal({
                         {/* Hộp chọn Check-box chuẩn phong cách LEVRN */}
                         <div
                           className={cn(
-                            "h-5 w-5 rounded-md border flex items-center justify-center transition-all shrink-0",
+                            "h-5 w-5 rounded-md border flex items-center justify-center transition-colors shrink-0",
                             isSynced
                               ? "bg-[#7D39EB] border-[#7D39EB] text-white shadow-2xs"
                               : "border-border bg-background hover:border-[#7D39EB]/50"

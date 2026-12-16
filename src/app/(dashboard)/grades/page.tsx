@@ -127,7 +127,7 @@ export default function GradesPage() {
           <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-md bg-[#7D39EB]/15 flex items-center justify-center text-[#7D39EB] shrink-0">
             <GraduationCap className="h-4 w-4 sm:h-5 sm:w-5" />
           </div>
-          <h2 className="text-lg sm:text-2xl md:text-3xl font-black text-foreground tracking-tight truncate">
+          <h2 className="text-lg sm:text-2xl md:text-3xl font-bold text-foreground tracking-tight truncate">
             Quản lý điểm số
           </h2>
         </div>
@@ -140,7 +140,7 @@ export default function GradesPage() {
             size="icon"
             onClick={handleRefresh}
             disabled={isRefreshing}
-            className="rounded-md min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 border-border/70 text-muted-foreground hover:text-foreground transition-all active:scale-95 shrink-0"
+            className="rounded-md min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 border-border/70 text-muted-foreground hover:text-foreground transition-colors active:scale-95 shrink-0"
             title="Tải lại dữ liệu"
             aria-label="Tải lại dữ liệu"
           >
@@ -152,7 +152,7 @@ export default function GradesPage() {
             variant="outline"
             size="icon"
             onClick={handleExportCSV}
-            className="rounded-md min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 border-border/70 text-muted-foreground hover:text-foreground transition-all active:scale-95 shrink-0"
+            className="rounded-md min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 border-border/70 text-muted-foreground hover:text-foreground transition-colors active:scale-95 shrink-0"
             title="Tải dữ liệu xuống (CSV)"
             aria-label="Tải dữ liệu xuống (CSV)"
           >
@@ -163,7 +163,7 @@ export default function GradesPage() {
           <Button
             size="icon"
             onClick={handleOpenAddModal}
-            className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 bg-[#C6FF33] hover:bg-[#B5F51B] text-black font-black rounded-md shadow-md transition-all duration-200 hover:-translate-y-0.5 active:scale-95 shrink-0"
+            className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 bg-[#C6FF33] hover:bg-[#B5F51B] text-black font-bold rounded-md shadow-md transition-colors duration-200 active:scale-95 shrink-0"
             title="Thêm môn học"
             aria-label="Thêm môn học"
           >
@@ -199,10 +199,10 @@ export default function GradesPage() {
         <div className="relative flex-1 min-w-0">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <Input
-            placeholder="Tìm theo tên môn hoặc mã môn..."
+            placeholder="Tìm môn học"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-8 pr-8 min-h-[40px] h-10 sm:h-9 text-xs bg-background/60 rounded-md border-border/60 focus-visible:ring-[#7D39EB] transition-all"
+            className="pl-8 pr-8 min-h-[40px] h-10 sm:h-9 text-xs bg-background/60 rounded-md border-border/60 focus-visible:ring-[#7D39EB] transition-colors"
           />
           {searchQuery && (
             <button
@@ -219,7 +219,7 @@ export default function GradesPage() {
           <PopoverTrigger asChild>
             <Button
               variant="outline"
-              className={`min-h-[40px] h-10 sm:h-9 px-3 rounded-md text-xs font-bold gap-2 border-border/80 transition-all active:scale-95 shrink-0 ${
+              className={`min-h-[40px] h-10 sm:h-9 px-3 rounded-md text-xs font-bold gap-2 border-border/80 transition-colors active:scale-95 shrink-0 ${
                 isFilterActive
                   ? "border-[#7D39EB] text-[#7D39EB] bg-[#7D39EB]/10"
                   : "text-muted-foreground hover:text-foreground hover:border-[#7D39EB]/40"
@@ -229,7 +229,7 @@ export default function GradesPage() {
               <Filter className="h-4 w-4" />
               <span className="hidden sm:inline">Bộ lọc</span>
               {activeFilterCount > 0 && (
-                <span className="h-4 w-4 rounded-full bg-[#7D39EB] text-white text-[10px] flex items-center justify-center font-black">
+                <span className="h-4 w-4 rounded-full bg-[#7D39EB] text-white text-[10px] flex items-center justify-center font-bold">
                   {activeFilterCount}
                 </span>
               )}
@@ -267,7 +267,7 @@ export default function GradesPage() {
               <select
                 value={selectedSemester}
                 onChange={(e) => setSelectedSemester(e.target.value)}
-                className="w-full h-9 text-xs font-semibold rounded-md border border-border/80 bg-background px-2.5 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB] transition-all"
+                className="w-full h-9 text-xs font-semibold rounded-md border border-border/80 bg-background px-2.5 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB] transition-colors"
               >
                 <option value="">Tất cả học kỳ ({allSemesters.length} kỳ)</option>
                 {allSemesters.map((sem) => (
@@ -287,7 +287,7 @@ export default function GradesPage() {
               <select
                 value={methodFilter}
                 onChange={(e) => setMethodFilter(e.target.value)}
-                className="w-full h-9 text-xs font-semibold rounded-md border border-border/80 bg-background px-2.5 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB] transition-all"
+                className="w-full h-9 text-xs font-semibold rounded-md border border-border/80 bg-background px-2.5 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB] transition-colors"
               >
                 <option value="all">Tất cả cơ chế</option>
                 <option value="final_only">Chỉ môn điểm Final</option>

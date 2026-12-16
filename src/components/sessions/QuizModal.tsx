@@ -87,7 +87,7 @@ export function QuizModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded-lg border border-border/80 bg-card shadow-2xl">
         <DialogHeader className="pb-3 border-b border-border/60">
-          <DialogTitle className="text-base sm:text-lg font-black text-foreground flex items-center gap-2">
+          <DialogTitle className="text-base sm:text-lg font-bold text-foreground flex items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-full bg-[#C6FF33]" />
             <span>Thêm Câu Hỏi Trắc Nghiệm Mới</span>
           </DialogTitle>
@@ -169,9 +169,9 @@ export function QuizModal({
                 <button
                   type="button"
                   onClick={() => setCorrectIndex(0)}
-                  className={`h-7 w-7 rounded-full border-2 flex items-center justify-center font-bold text-xs shrink-0 cursor-pointer transition-all ${
+                  className={`h-7 w-7 rounded-full border-2 flex items-center justify-center font-bold text-xs shrink-0 cursor-pointer transition-colors ${
                     correctIndex === 0
-                      ? "bg-[#C6FF33] border-[#C6FF33] text-black shadow-xs font-black"
+                      ? "bg-[#C6FF33] border-[#C6FF33] text-black shadow-xs font-bold"
                       : "border-border text-muted-foreground hover:border-[#7D39EB]"
                   }`}
                   title="Chọn A là đáp án đúng"
@@ -192,9 +192,9 @@ export function QuizModal({
                 <button
                   type="button"
                   onClick={() => setCorrectIndex(1)}
-                  className={`h-7 w-7 rounded-full border-2 flex items-center justify-center font-bold text-xs shrink-0 cursor-pointer transition-all ${
+                  className={`h-7 w-7 rounded-full border-2 flex items-center justify-center font-bold text-xs shrink-0 cursor-pointer transition-colors ${
                     correctIndex === 1
-                      ? "bg-[#C6FF33] border-[#C6FF33] text-black shadow-xs font-black"
+                      ? "bg-[#C6FF33] border-[#C6FF33] text-black shadow-xs font-bold"
                       : "border-border text-muted-foreground hover:border-[#7D39EB]"
                   }`}
                   title="Chọn B là đáp án đúng"
@@ -215,9 +215,9 @@ export function QuizModal({
                 <button
                   type="button"
                   onClick={() => setCorrectIndex(2)}
-                  className={`h-7 w-7 rounded-full border-2 flex items-center justify-center font-bold text-xs shrink-0 cursor-pointer transition-all ${
+                  className={`h-7 w-7 rounded-full border-2 flex items-center justify-center font-bold text-xs shrink-0 cursor-pointer transition-colors ${
                     correctIndex === 2
-                      ? "bg-[#C6FF33] border-[#C6FF33] text-black shadow-xs font-black"
+                      ? "bg-[#C6FF33] border-[#C6FF33] text-black shadow-xs font-bold"
                       : "border-border text-muted-foreground hover:border-[#7D39EB]"
                   }`}
                   title="Chọn C là đáp án đúng"
@@ -237,9 +237,9 @@ export function QuizModal({
                 <button
                   type="button"
                   onClick={() => setCorrectIndex(3)}
-                  className={`h-7 w-7 rounded-full border-2 flex items-center justify-center font-bold text-xs shrink-0 cursor-pointer transition-all ${
+                  className={`h-7 w-7 rounded-full border-2 flex items-center justify-center font-bold text-xs shrink-0 cursor-pointer transition-colors ${
                     correctIndex === 3
-                      ? "bg-[#C6FF33] border-[#C6FF33] text-black shadow-xs font-black"
+                      ? "bg-[#C6FF33] border-[#C6FF33] text-black shadow-xs font-bold"
                       : "border-border text-muted-foreground hover:border-[#7D39EB]"
                   }`}
                   title="Chọn D là đáp án đúng"

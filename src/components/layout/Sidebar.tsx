@@ -82,7 +82,7 @@ export function Sidebar({ className }: SidebarProps) {
         aria-label={isCollapsed ? "Mở rộng thanh menu" : "Thu gọn thanh menu"}
         title={isCollapsed ? "Mở rộng thanh menu" : "Thu gọn thanh menu"}
         className={cn(
-          "absolute -right-3 top-7 z-40 h-6 w-6 rounded-md bg-[#1F222C] border border-white/20 flex items-center justify-center text-zinc-300 hover:text-black hover:bg-[#C6FF33] hover:border-[#C6FF33] shadow-md transition-all duration-200 cursor-pointer active:scale-90",
+          "absolute -right-3 top-7 z-40 h-6 w-6 rounded-md bg-[#1F222C] border border-white/20 flex items-center justify-center text-zinc-300 hover:text-black hover:bg-[#C6FF33] hover:border-[#C6FF33] shadow-md transition-colors duration-200 cursor-pointer active:scale-90",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF33]"
         )}
       >
@@ -100,7 +100,7 @@ export function Sidebar({ className }: SidebarProps) {
         */}
         <div
           className={cn(
-            "h-20 flex items-center transition-all duration-300 overflow-hidden",
+            "h-20 flex items-center transition-colors duration-300 overflow-hidden",
             isCollapsed ? "justify-center px-2" : "justify-between px-5"
           )}
         >
@@ -109,7 +109,7 @@ export function Sidebar({ className }: SidebarProps) {
               variant="icon"
               asLink
               priority
-              className="h-10 w-10 shadow-md shadow-[#C6FF33]/15 transition-transform hover:scale-105"
+              className="h-10 w-10 shadow-md shadow-[#C6FF33]/15 transition-transform"
               alt="LEVRN"
             />
           ) : (
@@ -137,18 +137,18 @@ export function Sidebar({ className }: SidebarProps) {
                 <Link
                   href={item.href}
                   className={cn(
-                    "flex items-center rounded-lg text-sm font-semibold transition-all duration-200 relative group overflow-hidden",
+                    "flex items-center rounded-lg text-sm font-semibold transition-colors duration-200 relative group overflow-hidden",
                     isCollapsed
                       ? "justify-center h-11 w-full"
                       : "gap-3.5 px-3.5 py-2.5",
                     isActive
-                      ? "bg-[#C6FF33] text-black shadow-md shadow-[#C6FF33]/20 font-bold scale-[1.02]"
+                      ? "bg-[#C6FF33] text-black font-semibold"
                       : "text-zinc-400 hover:text-white hover:bg-white/5"
                   )}
                 >
                   <Icon
                     className={cn(
-                      "h-4 w-4 transition-transform duration-200 group-hover:scale-115 shrink-0",
+                      "h-4 w-4 transition-colors duration-150 shrink-0",
                       isActive
                         ? "text-black"
                         : "text-zinc-400 group-hover:text-white"
@@ -157,7 +157,7 @@ export function Sidebar({ className }: SidebarProps) {
 
                   {/* Tên mục menu khi mở rộng */}
                   {!isCollapsed && (
-                    <span className="truncate animate-in fade-in-50 duration-150">
+                    <span className="truncate">
                       {item.name}
                     </span>
                   )}
@@ -165,10 +165,10 @@ export function Sidebar({ className }: SidebarProps) {
 
                 {/* Floating Tooltip khi Navbar ở chế độ rút gọn (Lia chuột vào mới hiện tên) */}
                 {isCollapsed && (
-                  <div className="absolute left-full ml-3 top-1/2 -translate-y-1/2 px-3 py-1.5 bg-[#1F222C] text-white text-xs font-bold rounded-md shadow-xl border border-white/10 whitespace-nowrap opacity-0 -translate-x-2 pointer-events-none group-hover/nav:opacity-100 group-hover/nav:translate-x-0 transition-all duration-200 z-50 flex items-center gap-2">
+                  <div className="absolute left-full ml-3 top-1/2 -translate-y-1/2 px-3 py-1.5 bg-[#1F222C] text-white text-xs font-medium rounded-md shadow-xl border border-white/10 whitespace-nowrap opacity-0 -translate-x-2 pointer-events-none group-hover/nav:opacity-100 group-hover/nav:translate-x-0 transition-[opacity,transform] duration-150 z-50 flex items-center gap-2">
                     <span>{item.name}</span>
                     {isActive && (
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#C6FF33] animate-pulse" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#C6FF33]" />
                     )}
                   </div>
                 )}
@@ -179,11 +179,11 @@ export function Sidebar({ className }: SidebarProps) {
       </div>
 
       {/* Card Banner ở chân Sidebar */}
-      <div className={cn("p-3 transition-all duration-300", isCollapsed && "px-2")}>
+      <div className={cn("p-3", isCollapsed && "px-2")}>
         {isCollapsed ? (
           // Chế độ rút gọn: icon badge nhỏ kèm tooltip
           <div className="relative group/footer flex justify-center">
-            <div className="h-11 w-11 rounded-lg bg-gradient-to-br from-[#C6FF33] to-[#A8E817] p-2 flex items-center justify-center text-black shadow-md transition-transform hover:scale-105 cursor-pointer">
+            <div className="h-11 w-11 rounded-lg bg-[#C6FF33] p-2 flex items-center justify-center text-black transition-colors hover:bg-[#B5F51B] cursor-pointer">
               <BrandLogo
                 variant="icon-transparent"
                 className="h-6 w-6"
@@ -191,20 +191,13 @@ export function Sidebar({ className }: SidebarProps) {
               />
             </div>
             {/* Tooltip */}
-            <div className="absolute left-full ml-3 top-1/2 -translate-y-1/2 px-3 py-1.5 bg-[#1F222C] text-white text-xs font-bold rounded-md shadow-xl border border-white/10 whitespace-nowrap opacity-0 -translate-x-2 pointer-events-none group-hover/footer:opacity-100 group-hover/footer:translate-x-0 transition-all duration-200 z-50">
+            <div className="absolute left-full ml-3 top-1/2 -translate-y-1/2 px-3 py-1.5 bg-[#1F222C] text-white text-xs font-medium rounded-md shadow-xl border border-white/10 whitespace-nowrap opacity-0 -translate-x-2 pointer-events-none group-hover/footer:opacity-100 group-hover/footer:translate-x-0 transition-[opacity,transform] duration-150 z-50">
               LEVRN Mobile App
             </div>
           </div>
         ) : (
-          // Chế độ đầy đủ: Box phong cách tech cứng cáp (bo góc 5-10%)
-          <div className="relative rounded-lg bg-gradient-to-br from-[#C6FF33] to-[#A8E817] p-3.5 text-black overflow-hidden shadow-lg group cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[#C6FF33]/20 animate-in fade-in-50">
-            {/* Họa tiết trang trí sọc tech */}
-            <div className="absolute -right-4 -bottom-4 w-16 h-16 opacity-15 pointer-events-none">
-              <div className="w-full h-1 border-b-2 border-black rotate-45 mb-1.5" />
-              <div className="w-full h-1 border-b-2 border-black rotate-45 mb-1.5" />
-              <div className="w-full h-1 border-b-2 border-black rotate-45 mb-1.5" />
-            </div>
-
+          // Chế độ đầy đủ: Box phẳng sắc nét không gradient/glow
+          <div className="relative rounded-lg bg-[#C6FF33] hover:bg-[#B5F51B] p-3.5 text-black overflow-hidden group cursor-pointer transition-colors duration-150">
             <div className="flex items-start justify-between mb-2">
               <div className="h-7 w-7 rounded-md bg-black/10 flex items-center justify-center p-1">
                 <BrandLogo
@@ -213,15 +206,15 @@ export function Sidebar({ className }: SidebarProps) {
                   alt="LEVRN Icon"
                 />
               </div>
-              <div className="h-6 w-6 rounded-md bg-black flex items-center justify-center text-[#C6FF33] transition-transform group-hover:rotate-45 duration-200">
+              <div className="h-6 w-6 rounded-md bg-black flex items-center justify-center text-[#C6FF33]">
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </div>
             </div>
 
-            <p className="font-extrabold text-xs leading-tight mb-0.5">
+            <p className="font-semibold text-xs leading-tight mb-0.5">
               Ứng dụng LEVRN Mobile
             </p>
-            <p className="text-[10px] text-black/80 font-medium leading-tight">
+            <p className="text-[11px] text-black/75 font-medium leading-tight">
               Theo dõi phiên học mọi lúc mọi nơi
             </p>
           </div>

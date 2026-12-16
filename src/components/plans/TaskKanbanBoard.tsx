@@ -153,7 +153,7 @@ export function TaskKanbanBoard({
             onDragLeave={(e) => handleDragLeave(e, col.key)}
             onDrop={(e) => handleDrop(e, col.key)}
             className={cn(
-              "flex flex-col rounded-xl border bg-card/60 p-3 sm:p-3.5 transition-all duration-200 min-h-[480px]",
+              "flex flex-col rounded-xl border bg-card/60 p-3 sm:p-3.5 transition-colors duration-200 min-h-[480px]",
               isTarget
                 ? "border-[#C6FF33] bg-[#C6FF33]/5 ring-2 ring-[#C6FF33]/30 shadow-lg"
                 : "border-border/80"
@@ -163,12 +163,12 @@ export function TaskKanbanBoard({
             <div className="flex items-center justify-between pb-3 border-b border-border/60 mb-3">
               <div className="flex items-center gap-2">
                 <Icon className={cn("h-4 w-4", col.headerColor)} />
-                <h3 className="font-extrabold text-sm text-foreground">
+                <h3 className="font-bold text-sm text-foreground">
                   {col.title}
                 </h3>
                 <Badge
                   variant="outline"
-                  className={cn("text-[10px] font-black px-1.5 py-0 h-4 border", col.badgeBg)}
+                  className={cn("text-[10px] font-bold px-1.5 py-0 h-4 border", col.badgeBg)}
                 >
                   {colTasks.length}
                 </Badge>
@@ -216,7 +216,7 @@ export function TaskKanbanBoard({
                       onDragStart={(e) => handleDragStart(e, task.id)}
                       onDragEnd={handleDragEnd}
                       className={cn(
-                        "group relative rounded-xl border bg-card p-3 shadow-xs transition-all duration-150 cursor-grab active:cursor-grabbing hover:border-border/90 hover:shadow-md select-none",
+                        "group relative rounded-xl border bg-card p-3 shadow-xs transition-colors duration-150 cursor-grab active:cursor-grabbing hover:border-border/90 hover:shadow-md select-none",
                         isDragging && "opacity-40 scale-95 border-dashed border-[#7D39EB]",
                         col.key === "completed" && "bg-card/70"
                       )}
@@ -233,7 +233,7 @@ export function TaskKanbanBoard({
                           <div className="flex items-center gap-1.5 flex-wrap">
                             {/* Mã môn */}
                             <span
-                              className="font-black px-1.5 py-0.5 rounded text-[10px]"
+                              className="font-bold px-1.5 py-0.5 rounded text-[10px]"
                               style={{
                                 backgroundColor: `${subColor}20`,
                                 color: subColor,
@@ -298,7 +298,7 @@ export function TaskKanbanBoard({
                         {/* Tiêu đề nhiệm vụ */}
                         <h4
                           className={cn(
-                            "text-xs sm:text-sm font-extrabold text-foreground line-clamp-2 leading-snug",
+                            "text-xs sm:text-sm font-bold text-foreground line-clamp-2 leading-snug",
                             col.key === "completed" && "line-through text-muted-foreground"
                           )}
                         >
@@ -321,7 +321,7 @@ export function TaskKanbanBoard({
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 onClick={(e) => e.stopPropagation()}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-black bg-[#7D39EB] hover:bg-[#6826d4] text-white shadow-xs border border-[#7D39EB]/50 transition-all active:scale-95 shrink-0"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#7D39EB] hover:bg-[#6826d4] text-white shadow-xs border border-[#7D39EB]/50 transition-colors active:scale-95 shrink-0"
                                 title="Mở trang nộp bài"
                               >
                                 <UploadCloud className="h-3 w-3 shrink-0" />
@@ -347,7 +347,7 @@ export function TaskKanbanBoard({
                                   <button
                                     type="button"
                                     onClick={(e) => e.stopPropagation()}
-                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 hover:bg-cyan-500/25 transition-all cursor-pointer shadow-xs active:scale-95"
+                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 hover:bg-cyan-500/25 transition-colors cursor-pointer shadow-xs active:scale-95"
                                     title="Bấm để xem danh sách tài liệu"
                                   >
                                     <FolderArchive className="h-3 w-3 shrink-0" />
@@ -361,7 +361,7 @@ export function TaskKanbanBoard({
                                   onClick={(e) => e.stopPropagation()}
                                   className="w-64 p-2 rounded-xl border border-border/80 bg-card text-foreground shadow-2xl z-50 space-y-1"
                                 >
-                                  <div className="px-2 py-1 text-[10px] font-black text-muted-foreground uppercase tracking-wider border-b border-border/50 mb-1 flex items-center justify-between">
+                                  <div className="px-2 py-1 text-[10px] font-bold text-muted-foreground border-b border-border/50 mb-1 flex items-center justify-between">
                                     <span className="flex items-center gap-1.5">
                                       <FolderArchive className="h-3 w-3 text-cyan-400" />
                                       <span>Tài liệu đính kèm</span>
@@ -377,7 +377,7 @@ export function TaskKanbanBoard({
                                         href={m.url}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="flex items-center justify-between gap-2 p-1.5 rounded-lg text-xs font-semibold hover:bg-[#7D39EB]/15 hover:text-[#C6FF33] transition-all group"
+                                        className="flex items-center justify-between gap-2 p-1.5 rounded-lg text-xs font-semibold hover:bg-[#7D39EB]/15 hover:text-[#C6FF33] transition-colors group"
                                       >
                                         <div className="flex items-center gap-1.5 truncate min-w-0">
                                           <ExternalLink className="h-3 w-3 shrink-0 text-cyan-400 group-hover:text-[#C6FF33]" />

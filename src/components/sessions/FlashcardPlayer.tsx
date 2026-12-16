@@ -225,7 +225,7 @@ export function FlashcardPlayer({
         <div className="flex items-center gap-2 flex-1 max-w-xs">
           <div className="w-full bg-muted/60 h-2 rounded-full overflow-hidden border border-border/50">
             <div
-              className="bg-[#C6FF33] h-full transition-all duration-300 rounded-full"
+              className="bg-[#C6FF33] h-full transition-colors duration-300 rounded-full"
               style={{ width: `${masteredPercent}%` }}
             />
           </div>
@@ -267,7 +267,7 @@ export function FlashcardPlayer({
             <div className="flex items-center justify-between gap-2 pt-1 text-[11px]">
               <div className="flex items-center gap-2">
                 <span
-                  className="font-black px-2 py-0.5 rounded text-[11px]"
+                  className="font-bold px-2 py-0.5 rounded text-[11px]"
                   style={{
                     backgroundColor: `${currentSubColor}20`,
                     color: currentSubColor,
@@ -291,10 +291,10 @@ export function FlashcardPlayer({
 
             {/* Nội dung câu hỏi mặt trước */}
             <div className="my-auto py-6 text-center space-y-4">
-              <span className="text-[10px] font-black uppercase tracking-widest text-[#7D39EB] dark:text-[#a87ffb]">
+              <span className="text-[10px] font-bold text-[#7D39EB] dark:text-[#a87ffb]">
                 Khái niệm / Thuật ngữ
               </span>
-              <h2 className="text-xl sm:text-2xl font-black text-foreground leading-snug tracking-tight max-w-xl mx-auto">
+              <h2 className="text-xl sm:text-2xl font-bold text-foreground leading-snug tracking-tight max-w-xl mx-auto">
                 {currentCard.front}
               </h2>
 
@@ -302,8 +302,8 @@ export function FlashcardPlayer({
               {currentCard.hint && (
                 <div className="pt-2">
                   {showHint ? (
-                    <p className="text-xs text-amber-500 dark:text-amber-400 italic bg-amber-500/10 border border-amber-500/25 p-2 rounded-lg max-w-md mx-auto">
-                      💡 Gợi ý: {currentCard.hint}
+                    <p className="text-xs text-amber-500 dark:text-amber-400 bg-amber-500/10 border border-amber-500/25 p-2 rounded-lg max-w-md mx-auto">
+                      Gợi ý: {currentCard.hint}
                     </p>
                   ) : (
                     <Button
@@ -346,7 +346,7 @@ export function FlashcardPlayer({
           >
             {/* Header mặt sau */}
             <div className="flex items-center justify-between gap-2 text-[11px]">
-              <span className="text-[10px] font-black uppercase tracking-widest text-[#10B981] dark:text-[#C6FF33]">
+              <span className="text-[10px] font-bold text-[#10B981] dark:text-[#C6FF33]">
                 Đáp án / Định nghĩa
               </span>
               <button
@@ -372,7 +372,7 @@ export function FlashcardPlayer({
 
             {/* Footer mặt sau: Đánh giá độ nhớ (Spaced Repetition) */}
             <div className="pt-3 border-t border-border/50 space-y-2">
-              <p className="text-[10px] text-center font-bold text-muted-foreground uppercase tracking-wider">
+              <p className="text-[10px] text-center font-bold text-muted-foreground">
                 Bạn nhớ kiến thức này thế nào?
               </p>
               <div className="flex items-center justify-center gap-2">
@@ -407,7 +407,7 @@ export function FlashcardPlayer({
                     e.stopPropagation();
                     handleRating("easy");
                   }}
-                  className="h-8 px-4 text-xs font-black bg-[#C6FF33] hover:bg-[#B5F51B] text-black shadow-xs rounded-md"
+                  className="h-8 px-4 text-xs font-bold bg-[#C6FF33] hover:bg-[#B5F51B] text-black shadow-xs rounded-md"
                 >
                   🟢 Đã thuộc!
                 </Button>
@@ -425,7 +425,7 @@ export function FlashcardPlayer({
           size="icon"
           onClick={handlePrev}
           disabled={currentIndex === 0}
-          className="h-9 w-9 rounded-lg border-border/80 text-foreground transition-all disabled:opacity-40"
+          className="h-9 w-9 rounded-lg border-border/80 text-foreground transition-colors disabled:opacity-40"
           title="Thẻ trước"
           aria-label="Thẻ trước"
         >
@@ -448,7 +448,7 @@ export function FlashcardPlayer({
           size="icon"
           onClick={handleNext}
           disabled={currentIndex === deckList.length - 1}
-          className="h-9 w-9 rounded-lg border-border/80 text-foreground transition-all disabled:opacity-40"
+          className="h-9 w-9 rounded-lg border-border/80 text-foreground transition-colors disabled:opacity-40"
           title="Thẻ tiếp theo"
           aria-label="Thẻ tiếp theo"
         >
