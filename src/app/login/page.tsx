@@ -175,16 +175,16 @@ function AuthPageContent() {
 
   return (
     <div className="relative min-h-screen w-full flex items-center justify-center p-4 sm:p-6 lg:p-8 bg-[#050507] text-[#F2F3F7] overflow-hidden">
-      {/* Container Smoked-Glass Slab chuẩn bo góc 5-10% (rounded-lg) */}
-      <div className="relative z-10 w-full max-w-4xl rounded-lg border border-white/[0.1] bg-[#14151B] shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_28px_80px_rgba(0,0,0,0.68)] overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[560px]">
-        {/* ================= CỘT TRÁI: SMOKED-GLASS ARCHITECTURAL PANEL ================= */}
-        <div className="relative lg:col-span-5 p-7 sm:p-9 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-white/[0.08] bg-[#171820]">
+      {/* Container Swiss Tech phẳng bo góc 5-10% (rounded-lg) */}
+      <div className="relative z-10 w-full max-w-4xl rounded-lg border border-white/[0.1] bg-[#14151B] overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[540px]">
+        {/* ================= CỘT TRÁI: PANEL ĐỊNH VỊ ================= */}
+        <div className="relative lg:col-span-5 p-7 sm:p-9 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-white/[0.08] bg-[#111218]">
           <div className="space-y-8">
-            {/* Thanh trên: Quay lại Trang chủ 3D + Logo */}
+            {/* Thanh trên: Quay lại Trang chủ + Logo */}
             <div className="flex items-center justify-between gap-3">
               <Link
                 href="/"
-                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.1] hover:border-[#B9ABFF]/40 text-xs font-medium text-white/80 hover:text-[#C4A7FF] transition-colors"
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.1] text-xs font-medium text-zinc-300 hover:text-white transition-colors"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 <span>Trang chủ</span>
@@ -192,49 +192,43 @@ function AuthPageContent() {
               <BrandLogo variant="icon" className="h-8 w-8" />
             </div>
 
-            {/* Khối định vị thương hiệu đồng bộ Home 3D */}
-            <div className="space-y-3.5 pt-2">
-              <div className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-white/45">
-                <span className="h-1.5 w-1.5 bg-[#C6FF33]" />
-                <span>LEVRN · STUDY OS</span>
+            {/* Khối định vị thương hiệu */}
+            <div className="space-y-3 pt-2">
+              <div className="inline-flex items-center gap-2 text-xs font-mono text-zinc-400">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#C6FF33]" />
+                <span>LEVRN</span>
               </div>
-              <div className="text-3xl sm:text-[34px] font-semibold tracking-[-0.04em] leading-[1.06] text-[#F2F3F7]">
+              <div className="text-2xl sm:text-3xl font-semibold tracking-tight leading-[1.12] text-[#F2F3F7]">
                 Quản lý đại học
                 <br />
-                trên một màn hình.
+                trên một màn hình
               </div>
             </div>
 
-            {/* 3 mảnh kính cấu trúc gọn gàng */}
-            <div className="hidden lg:grid grid-cols-1 gap-2.5 pt-2">
-              <div className="px-3.5 py-2.5 rounded-md bg-white/[0.03] border border-white/[0.07] flex items-center gap-3">
-                <div className="h-8 w-8 rounded-md bg-[#7D39EB]/15 border border-[#7D39EB]/30 flex items-center justify-center shrink-0">
-                  <BookOpen className="h-4 w-4 text-[#C4A7FF]" />
-                </div>
+            {/* 2 dòng tóm tắt phẳng hairline */}
+            <div className="hidden lg:block rounded-md border border-white/[0.08] divide-y divide-white/[0.08]">
+              <div className="px-3.5 py-2.5 flex items-center gap-3">
+                <BookOpen className="h-4 w-4 text-zinc-400 shrink-0" />
                 <div className="min-w-0">
-                  <div className="text-xs font-bold text-white/90">Môn học, Lịch học & Điểm danh</div>
-                  <div className="text-[11px] text-white/45">Đồng bộ Google Calendar thời gian thực</div>
+                  <div className="text-xs font-medium text-zinc-100">Lịch học & Điểm danh</div>
+                  <div className="text-[11px] text-zinc-500">Đồng bộ Google Calendar</div>
                 </div>
               </div>
 
-              <div className="px-3.5 py-2.5 rounded-md bg-white/[0.03] border border-white/[0.07] flex items-center gap-3">
-                <div className="h-8 w-8 rounded-md bg-[#C6FF33]/10 border border-[#C6FF33]/25 flex items-center justify-center shrink-0">
-                  <GraduationCap className="h-4 w-4 text-[#C6FF33]" />
-                </div>
+              <div className="px-3.5 py-2.5 flex items-center gap-3">
+                <GraduationCap className="h-4 w-4 text-zinc-400 shrink-0" />
                 <div className="min-w-0">
-                  <div className="text-xs font-bold text-white/90">Bảng điểm & GPA hệ 4.0</div>
-                  <div className="text-[11px] text-white/45">Tính điểm thành phần & mô phỏng mục tiêu</div>
+                  <div className="text-xs font-medium text-zinc-100">Bảng điểm & GPA hệ 4</div>
+                  <div className="text-[11px] text-zinc-500">Tính điểm thành phần tự động</div>
                 </div>
               </div>
             </div>
           </div>
 
           {/* Nhãn bảo mật chân cột trái */}
-          <div className="relative z-10 pt-6 lg:pt-8 flex items-center justify-between gap-2 text-[11px] text-white/50">
-            <div className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-white/[0.04] border border-white/[0.08] font-medium text-white/75">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#C6FF33] shrink-0" />
-              <span>Dữ liệu riêng tư theo tài khoản</span>
-            </div>
+          <div className="relative z-10 pt-6 lg:pt-8 flex items-center gap-2 text-[11px] text-zinc-400">
+            <ShieldCheck className="h-3.5 w-3.5 text-[#C6FF33] shrink-0" />
+            <span>Dữ liệu riêng tư theo tài khoản</span>
           </div>
         </div>
 
@@ -444,12 +438,12 @@ function AuthPageContent() {
                 </div>
               )}
 
-              {/* Nút chính đồng bộ 100% Home Page: sáng -> hover Lime #C6FF33 */}
+              {/* Nút chính đồng bộ Swiss Tech (#7D39EB) */}
               <div className="pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <Button
                   type="submit"
                   disabled={isSubmitting}
-                  className="h-10 px-7 rounded-md bg-[#F0F1F5] hover:bg-[#C6FF33] text-[#0D0E12] font-bold text-xs shadow-md transition-colors active:scale-[0.98]"
+                  className="h-10 px-6 rounded-md bg-[#7D39EB] hover:bg-[#6826d4] text-white font-semibold text-xs transition-colors cursor-pointer"
                 >
                   {isSubmitting
                     ? "Đang xử lý..."

@@ -285,19 +285,16 @@ export function DashboardTasksCard({
   }, [allWeekItems]);
 
   return (
-    <Card className="rounded-lg border border-border/80 bg-card p-3.5 sm:p-5 shadow-xs flex flex-col transition-colors duration-300 hover:border-border/90 hover:shadow-md h-full min-h-[380px]">
-      {/* 1. Header Tinh gọn - Ngang hàng trên cả PC & Mobile, căn phải cụm nút: 1. Bộ lọc (icon Đầu lọc), 2. Sắp xếp, 3. Tìm kiếm (Rule 1.1, Rule 1.13) */}
+    <Card className="rounded-lg border border-border/80 bg-card p-4 sm:p-5 flex flex-col h-full min-h-[380px]">
+      {/* 1. Header Tinh gọn - Ngang hàng trên cả PC & Mobile, căn phải cụm nút */}
       <div className="flex flex-row items-center justify-between gap-2 sm:gap-3 pb-3 border-b border-border/60 shrink-0">
-        {/* Tiêu đề card */}
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="h-8 w-8 rounded-md bg-[#7D39EB]/15 text-[#7D39EB] flex items-center justify-center shrink-0">
-            <CheckSquare className="h-4 w-4" />
-          </div>
-          <h3 className="font-bold text-base text-foreground leading-tight truncate">
+        {/* Tiêu đề card phẳng */}
+        <div className="flex items-baseline gap-2 min-w-0">
+          <h3 className="font-semibold text-sm sm:text-base text-foreground tracking-tight leading-tight truncate">
             Nhiệm vụ
           </h3>
-          <span className="text-[11px] font-mono font-bold text-muted-foreground shrink-0">
-            ({counts.all})
+          <span className="text-xs font-mono tabular-nums text-muted-foreground shrink-0">
+            {counts.all}
           </span>
         </div>
 

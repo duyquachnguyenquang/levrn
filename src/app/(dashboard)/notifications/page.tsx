@@ -69,20 +69,17 @@ export default function NotificationsPage() {
 
   return (
     <div className="space-y-6 pb-12">
-      {/* Header trang: Đồng bộ chuẩn Môn học & Kế hoạch, luôn nằm cùng hàng trên mọi thiết bị */}
-      <div className="flex flex-row items-center justify-between gap-2 sm:gap-4 pb-2 border-b border-border/50">
-        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-          <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-md bg-[#7D39EB]/15 flex items-center justify-center text-[#7D39EB] shrink-0">
-            <Bell className="h-4 w-4 sm:h-5 sm:w-5" />
-          </div>
-          <h1 className="text-lg sm:text-2xl md:text-3xl font-bold text-foreground tracking-tight truncate flex items-center gap-2">
-            <span>Trung tâm thông báo</span>
-            {unreadCount > 0 && (
-              <span className="text-[10px] sm:text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-[#C6FF33] text-black shrink-0">
-                {unreadCount} mới
-              </span>
-            )}
-          </h1>
+      {/* Header trang phẳng chuẩn Swiss Tech */}
+      <div className="flex flex-row items-center justify-between gap-2 sm:gap-4 pb-2.5 border-b border-border/60">
+        <div className="flex items-baseline gap-2.5 min-w-0">
+          <h2 className="text-xl sm:text-2xl font-semibold text-foreground tracking-tight truncate">
+            Thông báo
+          </h2>
+          {unreadCount > 0 && (
+            <span className="text-[11px] font-mono tabular-nums font-semibold px-1.5 py-0.5 rounded-xs bg-[#C6FF33] text-black shrink-0">
+              {unreadCount} mới
+            </span>
+          )}
         </div>
 
         {/* Nút thao tác nhanh: luôn cùng 1 hàng, căn trái, ưu tiên icon trên mobile */}

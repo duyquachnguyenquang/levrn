@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, ArrowUpRight, User } from "lucide-react";
+import { Menu, ArrowUpRight, Timer } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { navigationItems } from "./Sidebar";
@@ -38,21 +38,21 @@ export function MobileNav() {
 
         <SheetContent
           side="left"
-          className="w-[280px] p-0 flex flex-col bg-[#13151B] text-white border-r border-[#1F222C]"
+          className="w-[260px] p-0 flex flex-col bg-[#0D0F14] text-white border-r border-white/[0.08]"
         >
-          {/* Header Logo: Wordmark 'LEVRN' nguyên bản rộng rãi thoải mái */}
-          <div className="h-20 flex items-center px-6 border-b border-[#1F222C]">
+          {/* Header Logo */}
+          <div className="h-14 flex items-center px-5 border-b border-white/[0.06]">
             <BrandLogo
               variant="wordmark"
               asLink
               priority
-              className="h-10 px-3.5 py-1.5 shadow-md shadow-[#C6FF33]/15"
+              className="h-8 px-2 py-1"
               alt="LEVRN"
             />
           </div>
 
           {/* Danh sách Menu */}
-          <nav className="flex-1 px-4 py-4 space-y-1.5 overflow-y-auto">
+          <nav className="flex-1 px-3 py-3 space-y-1 overflow-y-auto">
             {navigationItems.map((item) => {
               const isActive =
                 pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -64,16 +64,22 @@ export function MobileNav() {
                   href={item.href}
                   onClick={() => setOpen(false)}
                   className={cn(
-                    "flex items-center gap-3.5 px-3.5 py-2.5 rounded-lg text-sm font-semibold transition-colors duration-200 active:scale-98",
+                    "relative flex items-center gap-3 px-3 h-10 rounded-md text-sm font-medium transition-colors duration-150",
                     isActive
-                      ? "bg-[#C6FF33] text-black shadow-md shadow-[#C6FF33]/20 font-bold scale-[1.01]"
-                      : "text-zinc-400 hover:text-white hover:bg-white/5"
+                      ? "bg-white/[0.08] text-white font-semibold"
+                      : "text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]"
                   )}
                 >
+                  {isActive && (
+                    <span
+                      className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-r-xs bg-[#7D39EB]"
+                      aria-hidden="true"
+                    />
+                  )}
                   <Icon
                     className={cn(
-                      "h-4 w-4 shrink-0 transition-transform duration-200",
-                      isActive ? "text-black" : "text-zinc-400"
+                      "h-4 w-4 shrink-0",
+                      isActive ? "text-white" : "text-zinc-400"
                     )}
                   />
                   <span>{item.name}</span>
@@ -81,17 +87,34 @@ export function MobileNav() {
               );
             })}
 
-            <div className="pt-2 border-t border-white/10 mt-2">
+            <div className="pt-2 border-t border-white/[0.08] mt-2 space-y-1">
+              <Link
+                href="/sessions"
+                onClick={() => setOpen(false)}
+                className={cn(
+                  "flex items-center justify-between px-3 h-10 rounded-md text-sm font-medium transition-colors",
+                  pathname.startsWith("/sessions")
+                    ? "bg-white/[0.08] text-white font-semibold"
+                    : "text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]"
+                )}
+              >
+                <span className="flex items-center gap-3">
+                  <Timer className="h-4 w-4 shrink-0" />
+                  <span>Tập trung</span>
+                </span>
+                <ArrowUpRight className="h-3.5 w-3.5 text-zinc-500" />
+              </Link>
+
               <button
                 type="button"
                 onClick={() => {
                   setOpen(false);
                   setProfileOpen(true);
                 }}
-                className="w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-lg text-sm font-semibold text-zinc-300 hover:text-white hover:bg-white/5 transition-colors text-left"
+                className="w-full flex items-center gap-3 px-3 h-10 rounded-md text-sm font-medium text-zinc-300 hover:text-white hover:bg-white/[0.04] transition-colors text-left"
               >
                 <div
-                  className="h-5 w-5 rounded-md flex items-center justify-center text-[10px] font-bold text-white shrink-0"
+                  className="h-5 w-5 rounded-xs flex items-center justify-center text-[10px] font-semibold text-white shrink-0"
                   style={{
                     backgroundColor: profile.avatarColor || "#7D39EB",
                     color: profile.avatarColor === "#C6FF33" ? "#000" : "#fff",
@@ -99,28 +122,10 @@ export function MobileNav() {
                 >
                   {(profile.fullName || "S").charAt(0).toUpperCase()}
                 </div>
-                <span className="truncate">Thông tin cá nhân</span>
+                <span className="truncate">Tài khoản</span>
               </button>
             </div>
           </nav>
-
-          {/* Banner mini chân Drawer */}
-          <div className="p-4 border-t border-[#1F222C]">
-            <div className="rounded-lg bg-[#C6FF33] p-3 text-black">
-              <div className="flex items-center justify-between mb-1.5">
-                <div className="flex items-center gap-1.5">
-                  <BrandLogo variant="icon-transparent" className="h-4 w-4" alt="LEVRN Icon" />
-                  <span className="font-semibold text-xs">LEVRN Mobile</span>
-                </div>
-                <div className="h-5 w-5 rounded-md bg-black flex items-center justify-center text-[#C6FF33]">
-                  <ArrowUpRight className="h-3 w-3" />
-                </div>
-              </div>
-              <p className="text-[11px] text-black/80 font-medium">
-                Theo dõi phiên học trên di động
-              </p>
-            </div>
-          </div>
         </SheetContent>
       </Sheet>
 

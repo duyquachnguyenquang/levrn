@@ -13,6 +13,7 @@ import {
   ChevronRight,
   Users,
   Bell,
+  Timer,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { BrandLogo } from "@/components/ui/brand-logo";
@@ -21,7 +22,7 @@ import { useSidebar } from "./SidebarContext";
 // Danh sách menu điều hướng chính
 export const navigationItems = [
   {
-    name: "Dashboard",
+    name: "Tổng quan",
     href: "/dashboard",
     icon: LayoutDashboard,
   },
@@ -31,7 +32,7 @@ export const navigationItems = [
     icon: BookOpen,
   },
   {
-    name: "Quản lý nhóm",
+    name: "Nhóm",
     href: "/groups",
     icon: Users,
   },
@@ -71,37 +72,34 @@ export function Sidebar({ className }: SidebarProps) {
   return (
     <aside
       className={cn(
-        "hidden lg:flex flex-col bg-[#0D0F14] text-white h-screen fixed left-0 top-0 bottom-0 z-30 select-none border-r border-white/[0.08] shadow-[inset_-1px_0_0_rgba(255,255,255,0.04),0_20px_50px_rgba(0,0,0,0.45)] justify-between transition-[width] duration-300 ease-in-out group/sidebar overflow-y-auto overflow-x-hidden",
+        "hidden lg:flex flex-col bg-[#0D0F14] text-white h-screen fixed left-0 top-0 bottom-0 z-30 select-none border-r border-white/[0.08] justify-between group/sidebar overflow-y-auto overflow-x-hidden",
         isCollapsed ? "w-[72px]" : "w-[240px]",
         className
       )}
     >
-      {/* Nút mũi tên chuyển đổi giữa rút gọn và đầy đủ (Floating Edge Button) */}
+      {/* Nút mũi tên chuyển đổi giữa rút gọn và đầy đủ */}
       <button
         onClick={toggleSidebar}
         aria-label={isCollapsed ? "Mở rộng thanh menu" : "Thu gọn thanh menu"}
         title={isCollapsed ? "Mở rộng thanh menu" : "Thu gọn thanh menu"}
         className={cn(
-          "absolute -right-3 top-7 z-40 h-6 w-6 rounded-md bg-[#1F222C] border border-white/20 flex items-center justify-center text-zinc-300 hover:text-black hover:bg-[#C6FF33] hover:border-[#C6FF33] shadow-md transition-colors duration-200 cursor-pointer active:scale-90",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6FF33]"
+          "absolute -right-3 top-4 z-40 h-6 w-6 rounded-md bg-[#161820] border border-white/15 flex items-center justify-center text-zinc-400 hover:text-white hover:border-white/30 transition-colors duration-150 cursor-pointer active:scale-95",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB]"
         )}
       >
         {isCollapsed ? (
-          <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+          <ChevronRight className="h-3.5 w-3.5" />
         ) : (
-          <ChevronLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" />
+          <ChevronLeft className="h-3.5 w-3.5" />
         )}
       </button>
 
       <div>
-        {/* Header Logo:
-            - Rút gọn: Hiển thị icon mark nhỏ gọn
-            - Mở rộng: Hiển thị wordmark 'LEVRN' nguyên bản
-        */}
+        {/* Header Logo */}
         <div
           className={cn(
-            "h-20 flex items-center transition-colors duration-300 overflow-hidden",
-            isCollapsed ? "justify-center px-2" : "justify-between px-5"
+            "h-14 flex items-center border-b border-white/[0.06] overflow-hidden",
+            isCollapsed ? "justify-center px-2" : "justify-between px-4"
           )}
         >
           {isCollapsed ? (
@@ -109,16 +107,16 @@ export function Sidebar({ className }: SidebarProps) {
               variant="icon"
               asLink
               priority
-              className="h-10 w-10 shadow-md shadow-[#C6FF33]/15 transition-transform"
+              className="h-8 w-8"
               alt="LEVRN"
             />
           ) : (
-            <div className="flex items-center gap-2 animate-in fade-in-50 duration-200 w-full">
+            <div className="flex items-center gap-2 w-full">
               <BrandLogo
                 variant="wordmark"
                 asLink
                 priority
-                className="h-10 px-3.5 py-1.5 shadow-md shadow-[#C6FF33]/15"
+                className="h-8 px-2 py-1"
                 alt="LEVRN"
               />
             </div>
@@ -126,7 +124,7 @@ export function Sidebar({ className }: SidebarProps) {
         </div>
 
         {/* Navigation Menu Links */}
-        <nav className={cn("py-4 space-y-1.5", isCollapsed ? "px-2.5" : "px-3")}>
+        <nav className={cn("py-3 space-y-1", isCollapsed ? "px-2" : "px-2.5")}>
           {navigationItems.map((item) => {
             const isActive =
               pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -137,35 +135,37 @@ export function Sidebar({ className }: SidebarProps) {
                 <Link
                   href={item.href}
                   className={cn(
-                    "flex items-center rounded-lg text-sm font-semibold transition-colors duration-200 relative group overflow-hidden",
+                    "flex items-center rounded-md text-sm font-medium transition-colors duration-150 relative group",
                     isCollapsed
-                      ? "justify-center h-11 w-full"
-                      : "gap-3.5 px-3.5 py-2.5",
+                      ? "justify-center h-9 w-full"
+                      : "gap-3 px-3 h-9",
                     isActive
-                      ? "bg-[#C6FF33] text-black font-semibold"
-                      : "text-zinc-400 hover:text-white hover:bg-white/5"
+                      ? "bg-white/[0.08] text-white font-semibold"
+                      : "text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]"
                   )}
                 >
+                  {isActive && (
+                    <span
+                      className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-r-xs bg-[#7D39EB]"
+                      aria-hidden="true"
+                    />
+                  )}
                   <Icon
                     className={cn(
                       "h-4 w-4 transition-colors duration-150 shrink-0",
                       isActive
-                        ? "text-black"
-                        : "text-zinc-400 group-hover:text-white"
+                        ? "text-white"
+                        : "text-zinc-400 group-hover:text-zinc-100"
                     )}
                   />
 
-                  {/* Tên mục menu khi mở rộng */}
                   {!isCollapsed && (
-                    <span className="truncate">
-                      {item.name}
-                    </span>
+                    <span className="truncate">{item.name}</span>
                   )}
                 </Link>
 
-                {/* Floating Tooltip khi Navbar ở chế độ rút gọn (Lia chuột vào mới hiện tên) */}
                 {isCollapsed && (
-                  <div className="absolute left-full ml-3 top-1/2 -translate-y-1/2 px-3 py-1.5 bg-[#1F222C] text-white text-xs font-medium rounded-md shadow-xl border border-white/10 whitespace-nowrap opacity-0 -translate-x-2 pointer-events-none group-hover/nav:opacity-100 group-hover/nav:translate-x-0 transition-[opacity,transform] duration-150 z-50 flex items-center gap-2">
+                  <div className="absolute left-full ml-2.5 top-1/2 -translate-y-1/2 px-2.5 py-1 bg-[#161820] text-white text-xs font-medium rounded-md border border-white/10 whitespace-nowrap opacity-0 -translate-x-1 pointer-events-none group-hover/nav:opacity-100 group-hover/nav:translate-x-0 transition-[opacity,transform] duration-150 z-50 flex items-center gap-1.5">
                     <span>{item.name}</span>
                     {isActive && (
                       <span className="h-1.5 w-1.5 rounded-full bg-[#C6FF33]" />
@@ -178,47 +178,29 @@ export function Sidebar({ className }: SidebarProps) {
         </nav>
       </div>
 
-      {/* Card Banner ở chân Sidebar */}
-      <div className={cn("p-3", isCollapsed && "px-2")}>
-        {isCollapsed ? (
-          // Chế độ rút gọn: icon badge nhỏ kèm tooltip
-          <div className="relative group/footer flex justify-center">
-            <div className="h-11 w-11 rounded-lg bg-[#C6FF33] p-2 flex items-center justify-center text-black transition-colors hover:bg-[#B5F51B] cursor-pointer">
-              <BrandLogo
-                variant="icon-transparent"
-                className="h-6 w-6"
-                alt="LEVRN Mobile"
-              />
-            </div>
-            {/* Tooltip */}
-            <div className="absolute left-full ml-3 top-1/2 -translate-y-1/2 px-3 py-1.5 bg-[#1F222C] text-white text-xs font-medium rounded-md shadow-xl border border-white/10 whitespace-nowrap opacity-0 -translate-x-2 pointer-events-none group-hover/footer:opacity-100 group-hover/footer:translate-x-0 transition-[opacity,transform] duration-150 z-50">
-              LEVRN Mobile App
-            </div>
-          </div>
-        ) : (
-          // Chế độ đầy đủ: Box phẳng sắc nét không gradient/glow
-          <div className="relative rounded-lg bg-[#C6FF33] hover:bg-[#B5F51B] p-3.5 text-black overflow-hidden group cursor-pointer transition-colors duration-150">
-            <div className="flex items-start justify-between mb-2">
-              <div className="h-7 w-7 rounded-md bg-black/10 flex items-center justify-center p-1">
-                <BrandLogo
-                  variant="icon-transparent"
-                  className="h-4 w-4"
-                  alt="LEVRN Icon"
-                />
-              </div>
-              <div className="h-6 w-6 rounded-md bg-black flex items-center justify-center text-[#C6FF33]">
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </div>
-            </div>
-
-            <p className="font-semibold text-xs leading-tight mb-0.5">
-              Ứng dụng LEVRN Mobile
-            </p>
-            <p className="text-[11px] text-black/75 font-medium leading-tight">
-              Theo dõi phiên học mọi lúc mọi nơi
-            </p>
-          </div>
-        )}
+      {/* Chân Sidebar: Lối tắt Phiên tập trung (phẳng hairline) */}
+      <div className={cn("p-2.5 border-t border-white/[0.06]", isCollapsed && "px-2")}>
+        <Link
+          href="/sessions"
+          className={cn(
+            "flex items-center rounded-md text-xs font-medium transition-colors duration-150",
+            isCollapsed
+              ? "justify-center h-9 w-full"
+              : "justify-between px-3 h-9",
+            pathname.startsWith("/sessions")
+              ? "bg-white/[0.08] text-white font-semibold"
+              : "text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]"
+          )}
+          title="Phiên tập trung"
+        >
+          <span className="flex items-center gap-2.5 min-w-0">
+            <Timer className="h-4 w-4 shrink-0" />
+            {!isCollapsed && <span className="truncate">Tập trung</span>}
+          </span>
+          {!isCollapsed && (
+            <ArrowUpRight className="h-3.5 w-3.5 text-zinc-500 shrink-0" />
+          )}
+        </Link>
       </div>
     </aside>
   );

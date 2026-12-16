@@ -17,6 +17,7 @@ export interface ResolvedClassSession {
   campus?: string;
   mapUrl?: string;
   isException?: boolean;
+  exceptionId?: string;
   exceptionType?: ScheduleExceptionType;
   exceptionNote?: string;
   originalDate?: string;
@@ -186,6 +187,7 @@ export function generateSubjectSessions(subject: Subject): ResolvedClassSession[
       campus: ex.campus || subject.campus,
       mapUrl: ex.mapUrl || subject.mapUrl,
       isException: true,
+      exceptionId: ex.id,
       exceptionType: ex.type,
       exceptionNote: ex.note,
       originalDate: ex.originalDate,

@@ -20,8 +20,22 @@ import {
   Check,
   AlertCircle,
   ListChecks,
+  CalendarPlus,
+  CalendarX2,
+  ArrowLeftRight,
+  Pencil,
+  Trash2,
+  RotateCcw,
 } from "lucide-react";
-import { Subject, StudyTask, StudyTaskFormData, AttendanceRecord } from "@/lib/types";
+import {
+  Subject,
+  SubjectFormData,
+  StudyTask,
+  StudyTaskFormData,
+  AttendanceRecord,
+  ScheduleException,
+  ScheduleExceptionType,
+} from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -35,6 +49,7 @@ import {
   BulkMakeupAttendanceModal,
   MissedSessionItem,
 } from "./BulkMakeupAttendanceModal";
+import { ScheduleExceptionModal } from "./ScheduleExceptionModal";
 import { GoogleCalendarModal } from "@/components/calendar/GoogleCalendarModal";
 import { useStudyPlans } from "@/hooks/useStudyPlans";
 import { useAttendance, BulkMakeupItem } from "@/hooks/useAttendance";
@@ -44,8 +59,7 @@ import {
   hasValidAttendanceCheckin,
   isSessionOpenForCheckin,
 } from "@/lib/checkinUtils";
-import { generateSubjectSessions } from "@/lib/scheduleUtils";
-import { ScheduleExceptionType } from "@/lib/types";
+import { generateSubjectSessions, formatDateShortVi } from "@/lib/scheduleUtils";
 
 export interface ClassSession {
   subject: Subject;
@@ -55,9 +69,12 @@ export interface ClassSession {
   endTime?: string;
   room?: string;
   campus?: string;
+  mapUrl?: string;
   isException?: boolean;
+  exceptionId?: string;
   exceptionType?: ScheduleExceptionType;
   exceptionNote?: string;
+  originalDate?: string;
 }
 
 // Chuyển đối tượng Date thành định dạng YYYY-MM-DD
@@ -98,9 +115,12 @@ export function calculateAllSessions(subjects: Subject[]): Map<string, ClassSess
         endTime: item.endTime,
         room: item.room,
         campus: item.campus,
+        mapUrl: item.mapUrl,
         isException: item.isException,
+        exceptionId: item.exceptionId,
         exceptionType: item.exceptionType,
         exceptionNote: item.exceptionNote,
+        originalDate: item.originalDate,
       };
       const existing = map.get(item.dateStr) || [];
       map.set(item.dateStr, [...existing, session]);
@@ -141,6 +161,11 @@ interface ScheduleCalendarProps {
   onBulkMakeupCheckin?: (
     items: BulkMakeupItem[]
   ) => Promise<{ success: boolean; count?: number; message?: string }>;
+  onUpdateSubject?: (
+    id: string,
+    updates: Partial<SubjectFormData>
+  ) => Promise<{ success: boolean; error?: string }>;
+  onNotifyScheduleChange?: (message: string) => void;
 }
 
 export function ScheduleCalendar({
@@ -155,6 +180,8 @@ export function ScheduleCalendar({
   onCheckinDate: propOnCheckinDate,
   onCancelCheckinDate: propOnCancelCheckinDate,
   onBulkMakeupCheckin: propOnBulkMakeupCheckin,
+  onUpdateSubject,
+  onNotifyScheduleChange,
 }: ScheduleCalendarProps) {
   const [now, setNow] = useState<Date>(() => new Date());
   React.useEffect(() => {
@@ -182,6 +209,20 @@ export function ScheduleCalendar({
   const [isBulkMakeupOpen, setIsBulkMakeupOpen] = useState(false);
   // Trạng thái modal đồng bộ Google Calendar
   const [isGCalModalOpen, setIsGCalModalOpen] = useState(false);
+  // Trạng thái modal điều chỉnh lịch học (Thêm buổi / Đổi lịch / Sửa ngoại lệ)
+  const [exceptionModal, setExceptionModal] = useState<{
+    open: boolean;
+    mode: "extra" | "reschedule";
+    lockedSubject?: Subject | null;
+    originalDate?: string;
+    editingException?: ScheduleException | null;
+    initialDate?: string;
+    initialStartTime?: string;
+    initialEndTime?: string;
+    initialRoom?: string;
+    initialCampus?: string;
+    initialMapUrl?: string;
+  }>({ open: false, mode: "extra" });
 
   // Tự động mở modal khi Google OAuth chuyển hướng về với ?gcal=connected
   React.useEffect(() => {
@@ -251,6 +292,257 @@ export function ScheduleCalendar({
   const selectedSessions = useMemo(() => {
     return sessionsByDate.get(selectedDateStr) || [];
   }, [sessionsByDate, selectedDateStr]);
+
+  // Danh sách các buổi cố định đã bị Báo nghỉ hoặc Đã dời sang ngày khác tại ngày đang chọn
+  const selectedRemovedExceptions = useMemo(() => {
+    const list: Array<{ subject: Subject; exception: ScheduleException }> = [];
+    subjects.forEach((subject) => {
+      const exs = Array.isArray(subject.scheduleExceptions)
+        ? subject.scheduleExceptions
+        : [];
+      exs.forEach((ex) => {
+        const orig = ex.originalDate || ex.date;
+        if (ex.type === "cancel" && orig === selectedDateStr) {
+          list.push({ subject, exception: ex });
+        } else if (
+          ex.type === "reschedule" &&
+          orig === selectedDateStr &&
+          ex.date !== selectedDateStr
+        ) {
+          list.push({ subject, exception: ex });
+        }
+      });
+    });
+    return list;
+  }, [subjects, selectedDateStr]);
+
+  // Kiểm tra 1 môn học đã có bản ghi điểm danh hợp lệ vào ngày bất kỳ chưa
+  const hasSubjectCheckedInOnDate = React.useCallback(
+    (subjectId: string, dateStr: string) => {
+      if (dateStr > todayKey) return false;
+      return attendanceRecords.some(
+        (r) =>
+          r.subjectId === subjectId &&
+          r.date === dateStr &&
+          (r.status === "present" || r.status === "late") &&
+          hasValidAttendanceCheckin(r)
+      );
+    },
+    [attendanceRecords, todayKey]
+  );
+
+  // Tự động hủy điểm danh cho 1 môn tại 1 ngày (khi báo nghỉ / đổi lịch / xóa buổi đã điểm danh)
+  const autoCancelAttendanceIfChecked = React.useCallback(
+    async (subject: Subject, dateStr: string): Promise<boolean> => {
+      if (!hasSubjectCheckedInOnDate(subject.id, dateStr)) return false;
+      if (onCancelCheckinDate) {
+        await onCancelCheckinDate(dateStr, [subject]);
+      } else {
+        await fallbackAttendance.cancelCheckinForDate(dateStr, [subject.id]);
+      }
+      return true;
+    },
+    [hasSubjectCheckedInOnDate, onCancelCheckinDate, fallbackAttendance]
+  );
+
+  // Mở modal Thêm buổi học vào ngày đang chọn
+  const handleOpenAddExtraSession = () => {
+    setExceptionModal({
+      open: true,
+      mode: "extra",
+      lockedSubject: null,
+      editingException: null,
+      initialDate: selectedDateStr || todayKey,
+    });
+  };
+
+  // Mở modal Đổi lịch cho 1 ca cố định
+  const handleOpenRescheduleSession = (ses: ClassSession) => {
+    setExceptionModal({
+      open: true,
+      mode: "reschedule",
+      lockedSubject: ses.subject,
+      originalDate: ses.dateStr,
+      editingException: null,
+      initialDate: ses.dateStr,
+      initialStartTime: ses.startTime,
+      initialEndTime: ses.endTime,
+      initialRoom: ses.room,
+      initialCampus: ses.campus,
+      initialMapUrl: ses.mapUrl,
+    });
+  };
+
+  // Mở modal Sửa cho 1 ca ngoại lệ (Học bù / Đổi lịch)
+  const handleOpenEditExceptionSession = (ses: ClassSession) => {
+    const exList = Array.isArray(ses.subject.scheduleExceptions)
+      ? ses.subject.scheduleExceptions
+      : [];
+    const found =
+      exList.find((e) => ses.exceptionId && e.id === ses.exceptionId) ||
+      exList.find(
+        (e) => e.type === ses.exceptionType && e.date === ses.dateStr
+      );
+    if (!found) return;
+    setExceptionModal({
+      open: true,
+      mode: found.type === "reschedule" ? "reschedule" : "extra",
+      lockedSubject: ses.subject,
+      originalDate: found.originalDate,
+      editingException: found,
+      initialDate: found.date,
+    });
+  };
+
+  // Lưu ngoại lệ từ modal (Thêm mới / Đổi lịch / Sửa)
+  const handleSaveScheduleException = async ({
+    subjectId,
+    exception,
+    isEdit,
+  }: {
+    subjectId: string;
+    exception: ScheduleException;
+    isEdit: boolean;
+  }): Promise<{ success: boolean; error?: string }> => {
+    if (!onUpdateSubject) {
+      return { success: false, error: "Không hỗ trợ cập nhật lịch học." };
+    }
+    const targetSub = subjects.find((s) => s.id === subjectId);
+    if (!targetSub) {
+      return { success: false, error: "Không tìm thấy môn học." };
+    }
+
+    const prevList = Array.isArray(targetSub.scheduleExceptions)
+      ? targetSub.scheduleExceptions
+      : [];
+    const nextList = isEdit
+      ? prevList.map((e) => (e.id === exception.id ? exception : e))
+      : [...prevList, exception];
+
+    const res = await onUpdateSubject(subjectId, {
+      scheduleExceptions: nextList,
+    });
+    if (!res.success) return res;
+
+    let cancelledOldCheckin = false;
+    if (
+      exception.type === "reschedule" &&
+      exception.originalDate &&
+      exception.date !== exception.originalDate
+    ) {
+      cancelledOldCheckin = await autoCancelAttendanceIfChecked(
+        targetSub,
+        exception.originalDate
+      );
+    }
+
+    const dateVi = formatDateShortVi(exception.date);
+    if (isEdit) {
+      onNotifyScheduleChange?.(
+        `Đã cập nhật buổi điều chỉnh [${targetSub.code}] ngày ${dateVi}`
+      );
+    } else if (exception.type === "reschedule") {
+      onNotifyScheduleChange?.(
+        `Đã đổi lịch [${targetSub.code}] sang ngày ${dateVi}${
+          cancelledOldCheckin ? " (đã tự hủy điểm danh ngày gốc)" : ""
+        }`
+      );
+    } else {
+      onNotifyScheduleChange?.(
+        `Đã thêm buổi học [${targetSub.code}] ngày ${dateVi}`
+      );
+    }
+
+    return { success: true };
+  };
+
+  // Báo nghỉ 1 chạm cho ca cố định
+  const handleCancelFixedSession = async (ses: ClassSession) => {
+    if (!onUpdateSubject) return;
+    const prevList = Array.isArray(ses.subject.scheduleExceptions)
+      ? ses.subject.scheduleExceptions
+      : [];
+    const newEx: ScheduleException = {
+      id: `ex-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      type: "cancel",
+      originalDate: ses.dateStr,
+      date: ses.dateStr,
+    };
+    const res = await onUpdateSubject(ses.subject.id, {
+      scheduleExceptions: [...prevList, newEx],
+    });
+    if (res.success) {
+      const cancelledCheckin = await autoCancelAttendanceIfChecked(
+        ses.subject,
+        ses.dateStr
+      );
+      onNotifyScheduleChange?.(
+        `Đã báo nghỉ [${ses.subject.code}] ngày ${formatDateShortVi(ses.dateStr)}${
+          cancelledCheckin ? " (đã tự hủy điểm danh)" : ""
+        }`
+      );
+    }
+  };
+
+  // Xóa 1 chạm cho ca học bù / ca đổi lịch
+  const handleDeleteExceptionSession = async (ses: ClassSession) => {
+    if (!onUpdateSubject) return;
+    const prevList = Array.isArray(ses.subject.scheduleExceptions)
+      ? ses.subject.scheduleExceptions
+      : [];
+    const nextList = ses.exceptionId
+      ? prevList.filter((e) => e.id !== ses.exceptionId)
+      : prevList.filter(
+          (e) => !(e.type === ses.exceptionType && e.date === ses.dateStr)
+        );
+    const res = await onUpdateSubject(ses.subject.id, {
+      scheduleExceptions: nextList,
+    });
+    if (res.success) {
+      const cancelledCheckin = await autoCancelAttendanceIfChecked(
+        ses.subject,
+        ses.dateStr
+      );
+      onNotifyScheduleChange?.(
+        ses.exceptionType === "extra"
+          ? `Đã xóa buổi học bù [${ses.subject.code}] ngày ${formatDateShortVi(ses.dateStr)}${
+              cancelledCheckin ? " (đã tự hủy điểm danh)" : ""
+            }`
+          : `Đã hủy đổi lịch [${ses.subject.code}], khôi phục về lịch cố định${
+              cancelledCheckin ? " (đã tự hủy điểm danh)" : ""
+            }`
+      );
+    }
+  };
+
+  // Khôi phục 1 chạm cho buổi đã Báo nghỉ hoặc Đã dời lịch tại ngày gốc
+  const handleRestoreRemovedException = async (
+    subject: Subject,
+    exception: ScheduleException
+  ) => {
+    if (!onUpdateSubject) return;
+    const prevList = Array.isArray(subject.scheduleExceptions)
+      ? subject.scheduleExceptions
+      : [];
+    const nextList = prevList.filter((e) => e.id !== exception.id);
+    const res = await onUpdateSubject(subject.id, {
+      scheduleExceptions: nextList,
+    });
+    if (res.success) {
+      let cancelledCheckin = false;
+      if (exception.type === "reschedule" && exception.date) {
+        cancelledCheckin = await autoCancelAttendanceIfChecked(
+          subject,
+          exception.date
+        );
+      }
+      onNotifyScheduleChange?.(
+        `Đã khôi phục lịch cố định [${subject.code}] ngày ${formatDateShortVi(
+          exception.originalDate || exception.date
+        )}${cancelledCheckin ? " (đã tự hủy điểm danh ngày dời)" : ""}`
+      );
+    }
+  };
 
   const isSelectedPast = selectedDateStr < todayKey;
   const isSelectedToday = selectedDateStr === todayKey;
@@ -548,18 +840,18 @@ export function ScheduleCalendar({
 
   return (
     <>
-      <Card className="rounded-xl border border-border/80 bg-card shadow-xs overflow-hidden transition-colors duration-300 hover:shadow-md">
-        <CardContent className="p-4 sm:p-6 space-y-5">
+      <Card className="rounded-lg border border-border/80 bg-card overflow-hidden">
+        <CardContent className="p-4 sm:p-5 space-y-4">
           {/* Header Widget Lịch học: Ngang hàng trên cả PC & Mobile, căn phải cụm nút tính năng */}
           <div className="flex flex-row items-center justify-between gap-3 pb-3 border-b border-border/60">
-            {/* Bên trái: Header */}
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="h-8 w-8 rounded-md bg-[#7D39EB]/15 flex items-center justify-center text-[#7D39EB] shrink-0">
-                <CalendarIcon className="h-4 w-4" />
-              </div>
-              <h3 className="font-bold text-base sm:text-lg text-foreground tracking-tight truncate">
+            {/* Bên trái: Header phẳng + tháng hiện tại */}
+            <div className="flex items-baseline gap-2 min-w-0">
+              <h3 className="font-semibold text-sm sm:text-base text-foreground tracking-tight truncate">
                 Lịch học
               </h3>
+              <span className="text-xs font-mono tabular-nums text-muted-foreground shrink-0">
+                {String(viewMonth + 1).padStart(2, "0")}/{viewYear}
+              </span>
             </div>
 
             {/* Bên phải: Nút Điểm danh (nếu ngày chọn có lịch học, bên trái nút Xem lịch), 1. Chọn tháng (icon Lịch), 2. Đồng bộ GCal, 3. Thêm nhiệm vụ (+) */}
@@ -844,9 +1136,9 @@ export function ScheduleCalendar({
                       className={cn(
                         "relative h-13 sm:h-14 w-full rounded-lg flex flex-col items-center justify-between p-1.5 transition-colors duration-200 cursor-pointer text-xs font-semibold select-none group border",
                         cell.isSelected
-                          ? "bg-[#7D39EB] text-white border-[#7D39EB] font-bold shadow-md shadow-[#7D39EB]/30 scale-[1.02] z-10"
+                          ? "bg-[#7D39EB] text-white border-[#7D39EB] font-semibold z-10"
                           : cell.isToday
-                          ? "border-[#C6FF33] text-foreground font-bold bg-[#C6FF33]/10"
+                          ? "border-[#C6FF33] text-foreground font-semibold bg-[#C6FF33]/10"
                           : isCellPastUnchecked
                           ? "bg-rose-500/10 border-rose-500/40 text-foreground hover:border-rose-500 hover:bg-rose-500/15"
                           : cell.isCurrentMonth
@@ -941,158 +1233,14 @@ export function ScheduleCalendar({
                     Đã điểm danh
                   </span>
                   <span className="flex items-center gap-1">
-                    <span className="h-2 w-2 rounded-full bg-rose-500 ring-1 ring-rose-500/40" />
-                    Chưa điểm danh bù
+                    <span className="h-2 w-2 rounded-full bg-rose-500" />
+                    Chưa bù
                   </span>
                   <span className="flex items-center gap-1">
                     <span className="h-2 w-2 rounded-full bg-amber-500" />
                     Hạn chót
                   </span>
                 </div>
-              </div>
-
-              {/* Chi tiết ca học của ngày đang chọn */}
-              <div className="pt-3 border-t border-border/60 space-y-2">
-                <div className="flex items-center justify-between text-xs font-bold text-foreground">
-                  <div className="flex items-center gap-1.5">
-                    <Clock className="h-3.5 w-3.5 text-[#7D39EB]" />
-                    <span>Ca học: {formatDateVi(selectedDateStr)}</span>
-                    {selectedSessions.length > 0 && (
-                      <Badge variant="outline" className="text-[10px] py-0 px-1.5 font-mono">
-                        {selectedSessions.length} ca
-                      </Badge>
-                    )}
-                  </div>
-                  {isSelectedPast && hasUncheckedSelected && (
-                    <span className="text-[10px] text-amber-600 dark:text-amber-400 font-bold flex items-center gap-1">
-                      <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                      Cần điểm danh bù
-                    </span>
-                  )}
-                </div>
-
-                {selectedSessions.length > 0 ? (
-                  <div className="space-y-1.5">
-                    {selectedSessions.map((ses, idx) => {
-                      const isCheckedIn = isSessionCheckedIn(ses);
-                      const attendedCount = getSubjectAttendedCount(ses.subject.id);
-                      const totalWeeks = ses.subject.totalWeeks || 15;
-
-                      return (
-                        <div
-                          key={idx}
-                          className="p-2.5 rounded-lg border border-border/70 bg-card hover:border-[#7D39EB]/50 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                        >
-                          <div className="flex items-center gap-2 min-w-0">
-                            {/* Mã môn cố định w-14 theo quy chuẩn 1.17 */}
-                            <span
-                              className="w-14 h-5 inline-flex items-center justify-center text-center shrink-0 font-mono font-bold text-[10px] sm:text-[11px] rounded-xs text-white truncate"
-                              style={{ backgroundColor: ses.subject.color || "#7D39EB" }}
-                              title={ses.subject.code}
-                            >
-                              {ses.subject.code}
-                            </span>
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-1.5 min-w-0">
-                                <p className="font-bold text-xs text-foreground truncate">
-                                  {ses.subject.name}
-                                </p>
-                                {ses.isException && (
-                                  <span
-                                    className={`text-[9px] font-mono font-bold px-1.5 py-0.2 rounded-xs border shrink-0 ${
-                                      ses.exceptionType === "extra"
-                                        ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
-                                        : "bg-[#7D39EB]/15 text-[#7D39EB] border-[#7D39EB]/30"
-                                    }`}
-                                    title={ses.exceptionNote || undefined}
-                                  >
-                                    {ses.exceptionType === "extra" ? "Học bù" : "Đổi lịch"}
-                                  </span>
-                                )}
-                              </div>
-                              <div className="flex items-center gap-2 text-[10px] text-muted-foreground font-mono">
-                                {(ses.startTime || ses.subject.startTime) && (
-                                  <span>
-                                    {ses.startTime || ses.subject.startTime} - {ses.endTime || ses.subject.endTime || ""}
-                                  </span>
-                                )}
-                                {(ses.room || ses.subject.room) && <span>• P.{ses.room || ses.subject.room}</span>}
-                                {(ses.campus || ses.subject.campus) && <span>• {ses.campus || ses.subject.campus}</span>}
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Dữ liệu cốt lõi: Đã học bao nhiêu ngày & Nút thao tác */}
-                          <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-                            <div className="text-right">
-                              <span className="text-[11px] font-bold text-foreground block">
-                                Đã học:{" "}
-                                <span className="text-[#7D39EB] font-bold">
-                                  {attendedCount}
-                                </span>
-                                /{totalWeeks} ngày
-                              </span>
-                            </div>
-                            {(() => {
-                              const openStatus = isSessionOpenForCheckin(
-                                ses.dateStr,
-                                ses.startTime || ses.subject.startTime,
-                                now
-                              );
-
-                              if (isCheckedIn) {
-                                return (
-                                  <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-[10px] font-bold py-0.5">
-                                    <Check className="h-3 w-3 mr-1" /> Đã điểm danh
-                                  </Badge>
-                                );
-                              }
-                              if (isSelectedPast) {
-                                return (
-                                  <Button
-                                    type="button"
-                                    size="sm"
-                                    onClick={() => handleCheckinSingleSubject(ses)}
-                                    className="h-6 px-2 text-[10px] font-bold bg-amber-500 hover:bg-amber-600 text-white rounded-md cursor-pointer active:scale-95"
-                                  >
-                                    Điểm danh bù
-                                  </Button>
-                                );
-                              }
-                              if (!openStatus.isOpen) {
-                                return (
-                                  <Button
-                                    type="button"
-                                    size="sm"
-                                    disabled
-                                    className="h-6 px-2 text-[10px] font-bold bg-muted text-muted-foreground/60 border border-border/60 rounded-md cursor-not-allowed opacity-70 pointer-events-none"
-                                    title={openStatus.reason || "Chưa đến giờ học"}
-                                  >
-                                    {openStatus.openTime ? `Mở ${openStatus.openTime}` : "Điểm danh"}
-                                  </Button>
-                                );
-                              }
-                              return (
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  onClick={() => handleCheckinSingleSubject(ses)}
-                                  className="h-6 px-2 text-[10px] font-bold bg-[#7D39EB] hover:bg-[#6826d4] text-white rounded-md cursor-pointer active:scale-95"
-                                >
-                                  Điểm danh
-                                </Button>
-                              );
-                            })()}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="py-2.5 px-3 rounded-lg border border-dashed border-border/60 text-center text-xs text-muted-foreground/80">
-                    Không có ca học nào trong ngày này.
-                  </div>
-                )}
               </div>
             </div>
           )}
@@ -1201,9 +1349,9 @@ export function ScheduleCalendar({
                                       const totalWeeks = sub.totalWeeks || 15;
 
                                       return (
-                                        <div className="pt-1 flex items-center justify-between text-[9px] font-bold border-t border-border/40 mt-1">
-                                          <span className="text-muted-foreground font-mono">
-                                            Đã học {attendedCount}/{totalWeeks} ngày
+                                        <div className="pt-1 flex items-center justify-between text-[9px] font-semibold border-t border-border/40 mt-1">
+                                          <span className="text-muted-foreground font-mono tabular-nums">
+                                            {attendedCount}/{totalWeeks}
                                           </span>
                                           {isChecked ? (
                                             <span className="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-0.5">
@@ -1301,6 +1449,288 @@ export function ScheduleCalendar({
               </div>
             </div>
           )}
+
+          {/* CHI TIẾT CA HỌC & ĐIỀU CHỈNH LỊCH CỦA NGÀY ĐANG CHỌN (Dùng chung cho cả Xem Tháng & Xem Tuần) */}
+          <div className="pt-3 border-t border-border/60 space-y-2">
+            <div className="flex items-center justify-between gap-2 text-xs font-semibold text-foreground">
+              <div className="flex items-baseline gap-2 min-w-0">
+                <span className="truncate">{formatDateVi(selectedDateStr)}</span>
+                {selectedSessions.length > 0 && (
+                  <span className="text-[11px] font-mono tabular-nums text-muted-foreground shrink-0">
+                    {selectedSessions.length} ca
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {isSelectedPast && hasUncheckedSelected && (
+                  <span className="hidden sm:flex text-[11px] text-amber-600 dark:text-amber-400 font-medium items-center gap-1">
+                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                    Chưa bù
+                  </span>
+                )}
+                {onUpdateSubject && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    onClick={handleOpenAddExtraSession}
+                    className="min-h-[40px] min-w-[40px] h-10 w-10 sm:min-h-0 sm:min-w-0 sm:h-7 sm:w-7 rounded-md border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/15 hover:border-emerald-500/60 transition-colors active:scale-95 cursor-pointer flex items-center justify-center shrink-0"
+                    title={`Thêm buổi học vào ngày ${formatDateVi(selectedDateStr)}`}
+                    aria-label="Thêm buổi học vào ngày đang chọn"
+                  >
+                    <CalendarPlus className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            {selectedSessions.length > 0 ? (
+              <div className="space-y-1.5">
+                {selectedSessions.map((ses, idx) => {
+                  const isCheckedIn = isSessionCheckedIn(ses);
+                  const attendedCount = getSubjectAttendedCount(ses.subject.id);
+                  const totalWeeks = ses.subject.totalWeeks || 15;
+
+                  return (
+                    <div
+                      key={`${ses.subject.id}-${ses.exceptionId || idx}`}
+                      className="p-2.5 rounded-lg border border-border/70 bg-card hover:border-[#7D39EB]/50 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        {/* Mã môn cố định w-14 theo quy chuẩn 1.17 */}
+                        <span
+                          className="w-14 h-5 inline-flex items-center justify-center text-center shrink-0 font-mono font-bold text-[10px] sm:text-[11px] rounded-xs text-white truncate"
+                          style={{ backgroundColor: ses.subject.color || "#7D39EB" }}
+                          title={ses.subject.code}
+                        >
+                          {ses.subject.code}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <p className="font-bold text-xs text-foreground truncate">
+                              {ses.subject.name}
+                            </p>
+                            {ses.isException && (
+                              <span
+                                className={`text-[9px] font-mono font-bold px-1.5 py-0.2 rounded-xs border shrink-0 ${
+                                  ses.exceptionType === "extra"
+                                    ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
+                                    : "bg-[#7D39EB]/15 text-[#7D39EB] border-[#7D39EB]/30"
+                                }`}
+                                title={ses.exceptionNote || undefined}
+                              >
+                                {ses.exceptionType === "extra" ? "Học bù" : "Đổi lịch"}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-[10px] text-muted-foreground font-mono">
+                            {(ses.startTime || ses.subject.startTime) && (
+                              <span>
+                                {ses.startTime || ses.subject.startTime} - {ses.endTime || ses.subject.endTime || ""}
+                              </span>
+                            )}
+                            {(ses.room || ses.subject.room) && <span>• P.{ses.room || ses.subject.room}</span>}
+                            {(ses.campus || ses.subject.campus) && <span>• {ses.campus || ses.subject.campus}</span>}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Dữ liệu cốt lõi: Đã học bao nhiêu ngày, Điểm danh & Điều chỉnh lịch */}
+                      <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 w-full sm:w-auto">
+                        <div className="flex items-center gap-2">
+                          <div className="text-left sm:text-right">
+                            <span
+                              className="text-[11px] font-mono tabular-nums font-semibold text-muted-foreground block"
+                              title={`Đã học ${attendedCount}/${totalWeeks} buổi`}
+                            >
+                              <span className="text-foreground">{attendedCount}</span>/{totalWeeks}
+                            </span>
+                          </div>
+                          {(() => {
+                            const openStatus = isSessionOpenForCheckin(
+                              ses.dateStr,
+                              ses.startTime || ses.subject.startTime,
+                              now
+                            );
+
+                            if (isCheckedIn) {
+                              return (
+                                <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-[10px] font-bold py-0.5">
+                                  <Check className="h-3 w-3 mr-1" /> Đã điểm danh
+                                </Badge>
+                              );
+                            }
+                            if (isSelectedPast) {
+                              return (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  onClick={() => handleCheckinSingleSubject(ses)}
+                                  className="h-7 sm:h-6 px-2 text-[10px] font-bold bg-amber-500 hover:bg-amber-600 text-white rounded-md cursor-pointer active:scale-95"
+                                >
+                                  Điểm danh bù
+                                </Button>
+                              );
+                            }
+                            if (!openStatus.isOpen) {
+                              return (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  disabled
+                                  className="h-7 sm:h-6 px-2 text-[10px] font-bold bg-muted text-muted-foreground/60 border border-border/60 rounded-md cursor-not-allowed opacity-70 pointer-events-none"
+                                  title={openStatus.reason || "Chưa đến giờ học"}
+                                >
+                                  {openStatus.openTime ? `Mở ${openStatus.openTime}` : "Điểm danh"}
+                                </Button>
+                              );
+                            }
+                            return (
+                              <Button
+                                type="button"
+                                size="sm"
+                                onClick={() => handleCheckinSingleSubject(ses)}
+                                className="h-7 sm:h-6 px-2 text-[10px] font-bold bg-[#7D39EB] hover:bg-[#6826d4] text-white rounded-md cursor-pointer active:scale-95"
+                              >
+                                Điểm danh
+                              </Button>
+                            );
+                          })()}
+                        </div>
+
+                        {/* Nút điều chỉnh lịch trực tiếp cho từng ca */}
+                        {onUpdateSubject && (
+                          <div className="flex items-center gap-1 shrink-0 pl-1 border-l border-border/60">
+                            {ses.isException ? (
+                              <>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => handleOpenEditExceptionSession(ses)}
+                                  className="min-h-[40px] min-w-[40px] h-10 w-10 sm:min-h-0 sm:min-w-0 sm:h-7 sm:w-7 rounded-md text-muted-foreground hover:text-[#7D39EB] hover:bg-[#7D39EB]/10 transition-colors cursor-pointer"
+                                  title="Chỉnh sửa buổi điều chỉnh"
+                                  aria-label="Chỉnh sửa buổi điều chỉnh"
+                                >
+                                  <Pencil className="h-3.5 w-3.5" />
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => handleDeleteExceptionSession(ses)}
+                                  className="min-h-[40px] min-w-[40px] h-10 w-10 sm:min-h-0 sm:min-w-0 sm:h-7 sm:w-7 rounded-md text-muted-foreground hover:text-rose-600 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                                  title={
+                                    ses.exceptionType === "extra"
+                                      ? "Xóa buổi học bù"
+                                      : "Hủy đổi lịch (về lịch cố định)"
+                                  }
+                                  aria-label={
+                                    ses.exceptionType === "extra"
+                                      ? "Xóa buổi học bù"
+                                      : "Hủy đổi lịch"
+                                  }
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              </>
+                            ) : (
+                              <>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => handleOpenRescheduleSession(ses)}
+                                  className="min-h-[40px] min-w-[40px] h-10 w-10 sm:min-h-0 sm:min-w-0 sm:h-7 sm:w-7 rounded-md text-muted-foreground hover:text-[#7D39EB] hover:bg-[#7D39EB]/10 transition-colors cursor-pointer"
+                                  title="Đổi ngày / ca / phòng buổi này"
+                                  aria-label="Đổi lịch buổi này"
+                                >
+                                  <ArrowLeftRight className="h-3.5 w-3.5" />
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => handleCancelFixedSession(ses)}
+                                  className="min-h-[40px] min-w-[40px] h-10 w-10 sm:min-h-0 sm:min-w-0 sm:h-7 sm:w-7 rounded-md text-muted-foreground hover:text-rose-600 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                                  title="Báo nghỉ buổi này"
+                                  aria-label="Báo nghỉ buổi này"
+                                >
+                                  <CalendarX2 className="h-3.5 w-3.5" />
+                                </Button>
+                              </>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : selectedRemovedExceptions.length === 0 ? (
+              <div className="py-2.5 px-3 rounded-lg border border-dashed border-border/60 text-center text-xs text-muted-foreground">
+                Trống lịch
+              </div>
+            ) : null}
+
+            {/* Các buổi cố định đã Báo nghỉ hoặc Đã dời lịch tại ngày đang chọn */}
+            {selectedRemovedExceptions.length > 0 && (
+              <div className="space-y-1.5 pt-1">
+                {selectedRemovedExceptions.map(({ subject, exception }) => {
+                  const isCancelled = exception.type === "cancel";
+                  return (
+                    <div
+                      key={exception.id}
+                      className="px-2.5 py-2 rounded-lg border border-dashed border-border/70 bg-muted/25 flex items-center justify-between gap-2 opacity-80"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className="w-14 h-5 inline-flex items-center justify-center text-center shrink-0 font-mono font-bold text-[10px] sm:text-[11px] rounded-xs text-white/90 opacity-60 truncate"
+                          style={{ backgroundColor: subject.color || "#7D39EB" }}
+                          title={subject.code}
+                        >
+                          {subject.code}
+                        </span>
+                        <div className="min-w-0 flex items-center gap-1.5">
+                          <p className="text-xs font-semibold text-muted-foreground line-through truncate">
+                            {subject.name}
+                          </p>
+                          <span
+                            className={cn(
+                              "text-[9px] font-mono font-bold px-1.5 py-0.2 rounded-xs border shrink-0",
+                              isCancelled
+                                ? "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30"
+                                : "bg-[#7D39EB]/15 text-[#7D39EB] border-[#7D39EB]/30"
+                            )}
+                            title={exception.note || undefined}
+                          >
+                            {isCancelled
+                              ? "Đã nghỉ"
+                              : `Đã dời → ${formatDateShortVi(exception.date)}`}
+                          </span>
+                        </div>
+                      </div>
+
+                      {onUpdateSubject && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleRestoreRemovedException(subject, exception)}
+                          className="min-h-[40px] min-w-[40px] h-10 w-10 sm:min-h-0 sm:min-w-0 sm:h-7 sm:w-7 rounded-md text-muted-foreground hover:text-emerald-600 hover:bg-emerald-500/15 transition-colors cursor-pointer shrink-0"
+                          title="Khôi phục về lịch cố định"
+                          aria-label="Khôi phục lịch cố định"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" />
+                        </Button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </CardContent>
       </Card>
 
@@ -1332,6 +1762,26 @@ export function ScheduleCalendar({
         isOpen={isGCalModalOpen}
         onClose={() => setIsGCalModalOpen(false)}
         subjects={subjects}
+      />
+
+      {/* Modal Điều chỉnh lịch học trực tiếp (Thêm buổi / Đổi lịch / Sửa ngoại lệ) */}
+      <ScheduleExceptionModal
+        open={exceptionModal.open}
+        onOpenChange={(open) =>
+          setExceptionModal((prev) => ({ ...prev, open }))
+        }
+        mode={exceptionModal.mode}
+        subjects={subjects}
+        initialDate={exceptionModal.initialDate || selectedDateStr || todayKey}
+        lockedSubject={exceptionModal.lockedSubject}
+        originalDate={exceptionModal.originalDate}
+        editingException={exceptionModal.editingException}
+        initialStartTime={exceptionModal.initialStartTime}
+        initialEndTime={exceptionModal.initialEndTime}
+        initialRoom={exceptionModal.initialRoom}
+        initialCampus={exceptionModal.initialCampus}
+        initialMapUrl={exceptionModal.initialMapUrl}
+        onSave={handleSaveScheduleException}
       />
     </>
   );

@@ -39,7 +39,7 @@ export function BrandLogo({
     content = (
       <div
         className={cn(
-          "relative overflow-hidden rounded-md shadow-xs transition-transform shrink-0 flex items-center justify-center bg-[#C6FF34]",
+          "relative overflow-hidden rounded-md shrink-0 flex items-center justify-center bg-[#C6FF34]",
           className
         )}
       >
@@ -94,7 +94,7 @@ export function BrandLogo({
     content = (
       <div
         className={cn(
-          "relative overflow-hidden rounded-md shadow-sm transition-transform group-hover:scale-[1.02] shrink-0 flex items-center justify-center bg-[#C6FF34]",
+          "relative overflow-hidden rounded-md shrink-0 flex items-center justify-center bg-[#C6FF34]",
           className
         )}
       >

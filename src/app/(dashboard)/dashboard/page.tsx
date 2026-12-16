@@ -7,17 +7,39 @@ import { useStudyPlans } from "@/hooks/useStudyPlans";
 import { useGroups } from "@/hooks/useGroups";
 import { useAttendance, BulkMakeupItem } from "@/hooks/useAttendance";
 import { useNotifications } from "@/hooks/useNotifications";
+import { useCourseGrades } from "@/hooks/useCourseGrades";
+import { useSessionsData } from "@/hooks/useSessionsData";
 import {
   ScheduleCalendar,
+  calculateAllSessions,
   toDateKey,
 } from "@/components/dashboard/ScheduleCalendar";
 import { DashboardTasksCard } from "@/components/dashboard/DashboardTasksCard";
+import { DashboardKpiStrip } from "@/components/dashboard/DashboardKpiStrip";
+import { DashboardFocusChart } from "@/components/dashboard/DashboardFocusChart";
+import { DashboardAttendanceProgress } from "@/components/dashboard/DashboardAttendanceProgress";
+import { AttendanceDetailModal } from "@/components/dashboard/AttendanceDetailModal";
 import { Subject } from "@/lib/types";
-import { calculateAttendedCount } from "@/lib/checkinUtils";
+import {
+  calculateAttendedCount,
+  getLocalDateKey,
+  hasValidAttendanceCheckin,
+} from "@/lib/checkinUtils";
 import { CURRENT_SEMESTER } from "@/lib/semesterUtils";
 
+function getCurrentWeekRange(base: Date): { start: string; end: string } {
+  const day = base.getDay();
+  const diffToMon = day === 0 ? -6 : 1 - day;
+  const mon = new Date(base.getFullYear(), base.getMonth(), base.getDate() + diffToMon);
+  const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
+  return {
+    start: getLocalDateKey(mon),
+    end: getLocalDateKey(sun),
+  };
+}
+
 export default function DashboardPage() {
-  const { subjects } = useSubjects();
+  const { subjects, updateSubject } = useSubjects();
   const {
     tasks: planTasks,
     addTask: addPlanTask,
@@ -26,16 +48,23 @@ export default function DashboardPage() {
     refreshTasks: refreshPlanTasks,
   } = useStudyPlans();
   const { groups, updateTaskStatus: updateGroupTaskStatus } = useGroups();
+  const { cumulativeGPA } = useCourseGrades();
+  const { sessions: studySessions } = useSessionsData();
 
   // Quản lý Điểm danh & Thông báo
   const {
     records: attendanceRecords,
+    subjectSummaries,
+    overallStats,
     checkinMultipleSubjectsForDate,
     bulkMakeupCheckin,
     cancelCheckinForDate,
+    editOrAddAttendanceRecord,
+    deleteAttendanceRecord,
   } = useAttendance(subjects);
   const { addNotification } = useNotifications();
   const [checkinToast, setCheckinToast] = useState<string | null>(null);
+  const [viewingAttendanceSubject, setViewingAttendanceSubject] = useState<Subject | null>(null);
 
   const today = useMemo(() => new Date(), []);
   const todayKey = useMemo(() => toDateKey(today), [today]);
@@ -44,6 +73,92 @@ export default function DashboardPage() {
   const [selectedDateStr, setSelectedDateStr] = useState<string>(() => {
     return toDateKey(today);
   });
+
+  // Tính toán các chỉ số tổng hợp cho KPI Strip
+  const kpiMetrics = useMemo(() => {
+    // 1. Số buổi quá khứ chưa điểm danh bù
+    const allSessionsMap = calculateAllSessions(subjects);
+    const missedKeys = new Set<string>();
+    allSessionsMap.forEach((sessions, dateStr) => {
+      if (dateStr >= todayKey) return;
+      sessions.forEach((ses) => {
+        const checked = attendanceRecords.some(
+          (r) =>
+            r.subjectId === ses.subject.id &&
+            r.date === dateStr &&
+            (r.status === "present" || r.status === "late") &&
+            hasValidAttendanceCheckin(r)
+        );
+        if (!checked) {
+          missedKeys.add(`${ses.subject.id}__${dateStr}`);
+        }
+      });
+    });
+
+    // 2. Tiến độ nhiệm vụ tuần này & số nhiệm vụ quá hạn
+    const week = getCurrentWeekRange(today);
+    let tasksTotalWeek = 0;
+    let tasksDoneWeek = 0;
+    let overdueTasksCount = 0;
+
+    planTasks.forEach((t) => {
+      const dateStr = t.deadline ? t.deadline.substring(0, 10) : t.date;
+      const done = t.status === "completed";
+      if (dateStr && dateStr >= week.start && dateStr <= week.end) {
+        tasksTotalWeek += 1;
+        if (done) tasksDoneWeek += 1;
+      }
+      if (!done && dateStr && dateStr < todayKey) {
+        overdueTasksCount += 1;
+      }
+    });
+
+    groups.forEach((g) => {
+      (g.tasks || []).forEach((gt) => {
+        const dateStr = gt.dueDate ? gt.dueDate.substring(0, 10) : undefined;
+        const done = gt.status === "done";
+        if (dateStr && dateStr >= week.start && dateStr <= week.end) {
+          tasksTotalWeek += 1;
+          if (done) tasksDoneWeek += 1;
+        }
+        if (!done && dateStr && dateStr < todayKey) {
+          overdueTasksCount += 1;
+        }
+      });
+    });
+
+    // 3. Thời gian tập trung Pomodoro 7 ngày gần nhất & hôm nay
+    const sevenDaysAgo = new Date(
+      today.getFullYear(),
+      today.getMonth(),
+      today.getDate() - 6
+    );
+    const sevenDaysAgoKey = getLocalDateKey(sevenDaysAgo);
+
+    let focusMinutesWeek = 0;
+    let focusMinutesToday = 0;
+    studySessions.forEach((s) => {
+      if (s.mode !== "focus") return;
+      const d = new Date(s.createdAt);
+      if (isNaN(d.getTime())) return;
+      const key = getLocalDateKey(d);
+      if (key >= sevenDaysAgoKey && key <= todayKey) {
+        focusMinutesWeek += s.durationMinutes || 0;
+      }
+      if (key === todayKey) {
+        focusMinutesToday += s.durationMinutes || 0;
+      }
+    });
+
+    return {
+      missedPastCount: missedKeys.size,
+      tasksDoneWeek,
+      tasksTotalWeek,
+      overdueTasksCount,
+      focusMinutesWeek,
+      focusMinutesToday,
+    };
+  }, [subjects, attendanceRecords, planTasks, groups, studySessions, today, todayKey]);
 
   // Xử lý điểm danh / điểm danh bù thẳng từ Lịch học
   const handleCheckinDate = async (dateStr: string, subjectsToMark: Subject[]) => {
@@ -81,7 +196,7 @@ export default function DashboardPage() {
         ? `Điểm danh bù: [${codes}] ngày ${dateVi}`
         : `Điểm danh thành công: [${codes}] ngày ${dateVi}`;
 
-      const message = `Đã ghi nhận điểm danh môn [${codes}] ngày ${dateVi} (Đã học ${attendedCount}/${totalWeeks} ngày).`;
+      const message = `Đã ghi nhận điểm danh môn [${codes}] ngày ${dateVi} (${attendedCount}/${totalWeeks} buổi)`;
 
       await addNotification({
         title,
@@ -93,8 +208,8 @@ export default function DashboardPage() {
 
       setCheckinToast(
         isPast
-          ? `Đã điểm danh bù ngày ${dateVi} cho môn [${codes}] (Đã học ${attendedCount}/${totalWeeks} ngày)`
-          : `Đã điểm danh môn [${codes}] ngày ${dateVi} (Đã học ${attendedCount}/${totalWeeks} ngày)`
+          ? `Đã điểm danh bù ngày ${dateVi} · [${codes}] (${attendedCount}/${totalWeeks})`
+          : `Đã điểm danh ngày ${dateVi} · [${codes}] (${attendedCount}/${totalWeeks})`
       );
       setTimeout(() => setCheckinToast(null), 4000);
     }
@@ -128,7 +243,7 @@ export default function DashboardPage() {
 
       await addNotification({
         title: `Điểm danh bù hàng loạt: ${res.count} buổi học`,
-        message: `Đã ghi nhận điểm danh bù thành công ${res.count} buổi cho các môn [${codesSummary}].`,
+        message: `Đã ghi nhận điểm danh bù ${res.count} buổi cho [${codesSummary}]`,
         type: "success",
         category: "attendance",
         link: "/dashboard",
@@ -140,67 +255,126 @@ export default function DashboardPage() {
     return res;
   };
 
+  // Xử lý thông báo khi điều chỉnh lịch học trực tiếp trên Dashboard
+  const handleNotifyScheduleChange = (message: string) => {
+    setCheckinToast(message);
+    setTimeout(() => setCheckinToast(null), 4000);
+  };
+
   return (
-    <div className="space-y-6 sm:space-y-7 animate-in fade-in-50 duration-300">
-      {/* Toast thông báo điểm danh */}
+    <div className="space-y-5 animate-in fade-in-50 duration-200">
+      {/* Toast thông báo */}
       {checkinToast && (
-        <div className="p-3.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-semibold flex items-center justify-between gap-3 shadow-md animate-in fade-in-50 duration-200">
-          <div className="flex items-center gap-2">
+        <div className="px-3.5 py-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-medium flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 min-w-0">
             <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
-            <span>{checkinToast}</span>
+            <span className="truncate">{checkinToast}</span>
           </div>
           <button
             type="button"
             onClick={() => setCheckinToast(null)}
-            className="text-xs text-muted-foreground hover:text-foreground cursor-pointer font-bold"
+            className="text-xs text-muted-foreground hover:text-foreground cursor-pointer font-medium shrink-0"
           >
             Đóng
           </button>
         </div>
       )}
 
-      {/* 1. Tiêu đề ngữ cảnh học kỳ (không greeting headline, không emoji) */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-baseline gap-3">
-          <h2 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
-            Tổng quan học tập
+      {/* Header ngữ cảnh học kỳ */}
+      <div className="flex items-baseline justify-between gap-3">
+        <div className="flex items-baseline gap-2.5">
+          <h2 className="text-xl sm:text-2xl font-semibold text-foreground tracking-tight">
+            Tổng quan
           </h2>
-          <span className="text-xs font-mono font-medium text-muted-foreground">
+          <span className="text-xs font-mono tabular-nums text-muted-foreground">
             {CURRENT_SEMESTER}
           </span>
         </div>
       </div>
 
-      {/* 2. BỐ CỤC DASHBOARD: LỊCH HỌC BÊN TRÁI, NHIỆM VỤ BÊN PHẢI */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
-        {/* Cột trái: Lịch học (tích hợp tính năng Điểm danh & Điểm danh bù) */}
-        <ScheduleCalendar
-          subjects={subjects}
-          selectedDateStr={selectedDateStr}
-          onSelectDate={setSelectedDateStr}
-          tasks={planTasks}
-          onAddTask={addPlanTask}
-          onUpdateTask={updatePlanTask}
-          onRefreshTasks={refreshPlanTasks}
-          attendanceRecords={attendanceRecords}
-          onCheckinDate={handleCheckinDate}
-          onCancelCheckinDate={handleCancelCheckinDate}
-          onBulkMakeupCheckin={handleBulkMakeupCheckin}
-        />
+      {/* Tầng 1: Thanh 4 chỉ số liền mạch (Hairline KPI Strip) */}
+      <DashboardKpiStrip
+        gpa4={cumulativeGPA.cumulativeGPA4}
+        gpa10={cumulativeGPA.cumulativeGPA10}
+        earnedCredits={cumulativeGPA.earnedCredits}
+        hasGrades={cumulativeGPA.totalCourses > 0 && cumulativeGPA.cumulativeGPA10 > 0}
+        attendanceRate={overallStats.overallRate}
+        hasAttendance={
+          overallStats.totalPresent +
+            overallStats.totalLate +
+            overallStats.totalExcused +
+            overallStats.totalAbsent >
+          0
+        }
+        missedPastCount={kpiMetrics.missedPastCount}
+        tasksDoneWeek={kpiMetrics.tasksDoneWeek}
+        tasksTotalWeek={kpiMetrics.tasksTotalWeek}
+        overdueTasksCount={kpiMetrics.overdueTasksCount}
+        focusMinutesWeek={kpiMetrics.focusMinutesWeek}
+        focusMinutesToday={kpiMetrics.focusMinutesToday}
+      />
 
-        {/* Cột phải: Nhiệm vụ (Lịch học, Nhiệm vụ cá nhân & Nhiệm vụ nhóm trong tuần) */}
-        <DashboardTasksCard
-          subjects={subjects}
-          personalTasks={planTasks}
-          groups={groups}
-          onTogglePersonalTask={async (taskId) => {
-            await toggleTaskComplete(taskId);
-          }}
-          onToggleGroupTask={async (groupId, taskId, completed) => {
-            await updateGroupTaskStatus(groupId, taskId, completed ? "done" : "in_progress");
-          }}
-        />
+      {/* Tầng 2: Lịch học (7/12) & Nhiệm vụ (5/12) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <div className="lg:col-span-7">
+          <ScheduleCalendar
+            subjects={subjects}
+            selectedDateStr={selectedDateStr}
+            onSelectDate={setSelectedDateStr}
+            tasks={planTasks}
+            onAddTask={addPlanTask}
+            onUpdateTask={updatePlanTask}
+            onRefreshTasks={refreshPlanTasks}
+            attendanceRecords={attendanceRecords}
+            onCheckinDate={handleCheckinDate}
+            onCancelCheckinDate={handleCancelCheckinDate}
+            onBulkMakeupCheckin={handleBulkMakeupCheckin}
+            onUpdateSubject={updateSubject}
+            onNotifyScheduleChange={handleNotifyScheduleChange}
+          />
+        </div>
+
+        <div className="lg:col-span-5">
+          <DashboardTasksCard
+            subjects={subjects}
+            personalTasks={planTasks}
+            groups={groups}
+            onTogglePersonalTask={async (taskId) => {
+              await toggleTaskComplete(taskId);
+            }}
+            onToggleGroupTask={async (groupId, taskId, completed) => {
+              await updateGroupTaskStatus(groupId, taskId, completed ? "done" : "in_progress");
+            }}
+          />
+        </div>
       </div>
+
+      {/* Tầng 3: Biểu đồ Tập trung 7 ngày (7/12) & Tiến độ chuyên cần môn đang học (5/12) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <div className="lg:col-span-7">
+          <DashboardFocusChart sessions={studySessions} />
+        </div>
+
+        <div className="lg:col-span-5">
+          <DashboardAttendanceProgress
+            subjects={subjects}
+            attendanceRecords={attendanceRecords}
+            subjectSummaries={subjectSummaries}
+            todayKey={todayKey}
+            onSelectSubject={setViewingAttendanceSubject}
+          />
+        </div>
+      </div>
+
+      {/* Modal chi tiết điểm danh khi bấm trực tiếp vào dòng môn học */}
+      <AttendanceDetailModal
+        isOpen={Boolean(viewingAttendanceSubject)}
+        onClose={() => setViewingAttendanceSubject(null)}
+        subject={viewingAttendanceSubject}
+        attendanceRecords={attendanceRecords}
+        onSave={editOrAddAttendanceRecord}
+        onDeleteRecord={deleteAttendanceRecord}
+      />
     </div>
   );
 }

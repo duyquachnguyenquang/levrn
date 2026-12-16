@@ -147,6 +147,14 @@ Khi tạo hoặc chỉnh sửa các nút thao tác:
   - Vùng bảng/danh sách: `flex-1 min-h-0 flex flex-col overflow-hidden`, phần danh sách dòng `flex-1 min-h-0 overflow-y-auto`, Header bảng `sticky top-0 z-20` (hoặc `shrink-0` ngay trên vùng cuộn).
   - Bảng Desktop dùng `w-full table-fixed` với độ rộng cột rõ ràng, tuyệt đối không lấn tràn viền khung.
 
+### 1.21. Chuẩn hóa Unslop × Swiss Tech Đồng Nhất Toàn Website
+Mọi trang trong LEVRN (Landing `/`, Đăng nhập `/login`, Khung vỏ `Sidebar`/`Topbar`/`MobileNav` và tất cả trang Dashboard con) **BẮT BUỘC** tuân thủ ngôn ngữ thiết kế **Swiss Tech / Instrument Precision**:
+- **Bề mặt tĩnh, viền mảnh (Quiet Chrome & Hairlines):** Nền trung tính sạch (`#F4F5F9` light / `#090A0E` dark), thẻ nền phẳng `bg-card border border-border/80 rounded-lg`. **CẤM** dùng gradient màu trên nền/chữ, bóng đổ màu (`shadow-[#...]`), hiệu ứng glow, `hover:shadow-md`, `hover:scale` trên thẻ, hoặc `animate-pulse`/`animate-ping` trang trí.
+- **Kỷ luật màu sắc (1 Accent + 1 Signal):** Tím `#7D39EB` chỉ dành cho hành động chính, trạng thái đang chọn, hoặc 1 cột dữ liệu trọng tâm; xanh chanh `#C6FF33` chỉ làm dấu hiệu "Hôm nay / Trạng thái sống". Không tô hộp nền màu (`bg-[#7D39EB]/15`) sau icon tiêu đề thẻ.
+- **Thanh chỉ số liền mạch (Hairline KPI Strip):** Các cụm chỉ số tóm tắt đầu trang ưu tiên đặt trong 1 khung viền phẳng chia ô bằng `divide-x`/`divide-y` — chỉ gồm nhãn ngắn 1–2 từ, số lớn `font-mono tabular-nums`, và tối đa 1 thông tin phụ gọn; không thêm icon nền màu hay sparkline trang trí.
+- **Chữ tối giản & Phân cấp sạch:** Giảm chữ đến mức tối thiểu, dùng Sentence case (không `UPPERCASE` giãn chữ rộng), không dấu chấm câu ở nhãn/tiêu đề/trạng thái ngắn, không dấu chấm than, trọng lượng chữ chủ yếu `font-normal` / `font-medium` / `font-semibold` (hạn chế `font-bold`/`font-black` tràn lan). Mọi con số dùng `tabular-nums`.
+- **Khung vỏ phẳng gọn:** `Topbar` tinh gọn không chứa ô tìm kiếm giả và không lặp lại tiêu đề dài dòng; `Sidebar` dùng surface step + vạch nhấn sắc nét, không bóng đổ màu.
+
 ---
 
 ## 2. QUY TẮC TÁC VỤ & PHẢN HỒI CỦA AI (AI OPERATIONAL RULES)

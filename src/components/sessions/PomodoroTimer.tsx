@@ -184,7 +184,7 @@ export function PomodoroTimer({
   return (
     <div className="space-y-6">
       {/* 1. Chọn chế độ Pomodoro (Tập trung / Nghỉ ngắn / Nghỉ dài) */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-card p-3 rounded-xl border border-border/70 shadow-xs">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-card p-3 rounded-lg border border-border/80">
         <div className="flex items-center gap-1.5 p-1 bg-muted/60 rounded-lg border border-border/50 w-full sm:w-auto">
           <Button
             type="button"
@@ -336,7 +336,7 @@ export function PomodoroTimer({
             variant="outline"
             size="icon"
             onClick={handleReset}
-            className="h-10 w-10 rounded-full border-border/80 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors active:scale-95"
+            className="h-10 w-10 rounded-md border-border/80 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
             title="Đặt lại đồng hồ"
           >
             <RotateCcw className="h-4 w-4" />
@@ -346,10 +346,10 @@ export function PomodoroTimer({
             type="button"
             onClick={handleTogglePlay}
             className={cn(
-              "h-14 px-8 rounded-full text-base font-bold gap-2 shadow-lg transition-colors duration-200 active:scale-95",
+              "h-12 px-7 rounded-md text-sm font-semibold gap-2 transition-colors duration-150 cursor-pointer",
               isRunning
-                ? "bg-amber-500 hover:bg-amber-600 text-black shadow-amber-500/25"
-                : "bg-[#C6FF33] hover:bg-[#B5F51B] text-black shadow-[#C6FF33]/25"
+                ? "bg-amber-500 hover:bg-amber-600 text-black"
+                : "bg-[#7D39EB] hover:bg-[#6826d4] text-white"
             )}
           >
             {isRunning ? (
@@ -370,7 +370,7 @@ export function PomodoroTimer({
             variant="outline"
             size="icon"
             onClick={handleSkip}
-            className="h-10 w-10 rounded-full border-border/80 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors active:scale-95"
+            className="h-10 w-10 rounded-md border-border/80 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
             title="Bỏ qua phiên hiện tại"
           >
             <SkipForward className="h-4 w-4" />
@@ -400,33 +400,23 @@ export function PomodoroTimer({
         )}
       </Card>
 
-      {/* 3. Thẻ thống kê nhanh hôm nay & ghi chú */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-        <div className="p-3.5 rounded-xl border border-border/70 bg-card flex items-center gap-3">
-          <div className="h-10 w-10 rounded-lg bg-[#7D39EB]/15 flex items-center justify-center text-[#7D39EB] shrink-0">
-            <Clock className="h-5 w-5" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-[11px] font-bold text-muted-foreground">Tập trung hôm nay</p>
-            <h4 className="text-xl font-bold text-foreground font-mono">
-              {todayFocusMinutes} <span className="text-xs font-bold text-muted-foreground">phút</span>
-            </h4>
-          </div>
+      {/* 3. Thanh thống kê nhanh hôm nay (Hairline KPI Strip) */}
+      <div className="rounded-lg border border-border/80 bg-card grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border/60 overflow-hidden">
+        <div className="p-3.5 sm:p-4">
+          <p className="text-xs font-medium text-muted-foreground">Tập trung hôm nay</p>
+          <h4 className="mt-1.5 text-xl font-semibold text-foreground font-mono tabular-nums">
+            {todayFocusMinutes} <span className="text-xs font-medium text-muted-foreground">phút</span>
+          </h4>
         </div>
 
-        <div className="p-3.5 rounded-xl border border-border/70 bg-card flex items-center gap-3">
-          <div className="h-10 w-10 rounded-lg bg-[#C6FF33]/15 flex items-center justify-center text-[#9ED811] dark:text-[#C6FF33] shrink-0">
-            <CheckCircle2 className="h-5 w-5" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-[11px] font-bold text-muted-foreground">Phiên hoàn thành</p>
-            <h4 className="text-xl font-bold text-foreground font-mono">
-              {todaySessionsCount} <span className="text-xs font-bold text-muted-foreground">phiên</span>
-            </h4>
-          </div>
+        <div className="p-3.5 sm:p-4">
+          <p className="text-xs font-medium text-muted-foreground">Phiên hoàn thành</p>
+          <h4 className="mt-1.5 text-xl font-semibold text-foreground font-mono tabular-nums">
+            {todaySessionsCount} <span className="text-xs font-medium text-muted-foreground">phiên</span>
+          </h4>
         </div>
 
-        <div className="p-3.5 rounded-lg border border-border/70 bg-card flex items-center gap-3">
+        <div className="p-3.5 sm:p-4 flex items-center gap-3">
           <div className="min-w-0">
             <p className="text-xs font-medium text-muted-foreground">Chuỗi học tập</p>
             <h4 className="text-lg font-bold text-foreground">

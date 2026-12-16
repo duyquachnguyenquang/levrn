@@ -141,15 +141,10 @@ export default function GroupsPage() {
   return (
     <div className="flex flex-col gap-4 h-[calc(100vh-4rem-2rem)] sm:h-[calc(100vh-4rem-3rem)] lg:h-[calc(100vh-4rem-4rem)] min-h-[480px] overflow-hidden">
       {/* 1. Header Trang (Ghim cố định phía trên) */}
-      <div className="shrink-0 flex flex-row items-center justify-between gap-2 sm:gap-4 pb-2 border-b border-border/50">
-        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-          <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-md bg-[#7D39EB]/15 flex items-center justify-center text-[#7D39EB] shrink-0">
-            <Users className="h-4 w-4 sm:h-5 sm:w-5" />
-          </div>
-          <h2 className="text-lg sm:text-2xl md:text-3xl font-bold text-foreground tracking-tight truncate">
-            Quản lý nhóm
-          </h2>
-        </div>
+      <div className="shrink-0 flex flex-row items-center justify-between gap-2 sm:gap-4 pb-2.5 border-b border-border/60">
+        <h2 className="text-xl sm:text-2xl font-semibold text-foreground tracking-tight truncate">
+          Nhóm
+        </h2>
 
         {/* Cụm 2 nút thao tác bên phải: Đồng bộ + Tạo nhóm mới (+) chỉ icon, luôn ngang hàng */}
         <div className="flex items-center gap-2 shrink-0">
@@ -171,7 +166,7 @@ export default function GroupsPage() {
               setGroupToEdit(null);
               setCreateModalOpen(true);
             }}
-            className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 bg-[#C6FF33] hover:bg-[#B5F51B] text-black font-bold rounded-md shadow-md transition-colors duration-200 active:scale-95 shrink-0"
+            className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 bg-[#7D39EB] hover:bg-[#6826d4] text-white rounded-md transition-colors duration-150 active:scale-95 shrink-0 cursor-pointer"
             title="Tạo nhóm mới"
             aria-label="Tạo nhóm mới"
           >

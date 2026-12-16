@@ -44,12 +44,15 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 const pageTitles: Record<string, string> = {
-  "/dashboard": "Dashboard Tổng quan",
-  "/subjects": "Quản lý môn học",
-  "/grades": "Quản lý điểm số & GPA",
-  "/groups": "Quản lý nhóm",
-  "/plans": "Kế hoạch học tập",
-  "/notifications": "Trung tâm thông báo",
+  "/dashboard": "Tổng quan",
+  "/subjects": "Môn học",
+  "/grades": "Điểm số",
+  "/groups": "Nhóm",
+  "/plans": "Kế hoạch",
+  "/notifications": "Thông báo",
+  "/sessions": "Tập trung",
+  "/goals": "Mục tiêu",
+  "/stats": "Thống kê",
 };
 
 
@@ -89,58 +92,49 @@ export function Topbar() {
   const currentTitle =
     pageTitles[pathname] ||
     (pathname.startsWith("/subjects")
-      ? "Quản lý môn học"
-      : "LEVRN Study");
+      ? "Môn học"
+      : pathname.startsWith("/plans")
+      ? "Kế hoạch"
+      : "LEVRN");
 
   return (
-    <header className="h-16 sticky top-0 z-40 w-full border-b border-border/70 dark:border-white/[0.08] bg-background/88 dark:bg-[#090A0E]/82 backdrop-blur-xl px-4 sm:px-8 flex items-center justify-between transition-colors">
+    <header className="h-14 sticky top-0 z-40 w-full border-b border-border/80 bg-background/95 backdrop-blur-sm px-4 sm:px-6 lg:px-8 flex items-center justify-between">
       {/* Cụm bên trái: Hamburger + Icon logo nhỏ (mobile) + Tiêu đề trang */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2.5 min-w-0">
         <div className="flex items-center gap-2 lg:hidden">
           <MobileNav />
           <BrandLogo
             variant="icon"
             asLink
-            className="h-8 w-8 rounded-lg shadow-xs"
+            className="h-7 w-7 rounded-md"
             alt="LEVRN"
           />
         </div>
-        <div>
-          <h1 className="text-base sm:text-lg font-bold text-foreground tracking-tight">
-            {currentTitle}
-          </h1>
-        </div>
+        <h1 className="text-sm sm:text-base font-semibold text-foreground tracking-tight truncate">
+          {currentTitle}
+        </h1>
       </div>
 
-      {/* Cụm bên phải: Search + Notification + Theme toggle + Avatar */}
-      <div className="flex items-center gap-2 sm:gap-3.5">
-        {/* Thanh tìm kiếm nhanh */}
-        <div className="relative hidden md:flex items-center w-60 lg:w-64">
-          <Search className="absolute left-3 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Tìm kiếm"
-            className="h-9 pl-9 pr-4 text-xs rounded-lg bg-card/80 border-border/70 focus-visible:ring-[#7D39EB] focus-visible:border-[#7D39EB] transition-colors"
-          />
-        </div>
-
+      {/* Cụm bên phải: Notification + Theme toggle + Avatar */}
+      <div className="flex items-center gap-2">
         {/* 1. Notifications Popover */}
         <Popover>
           <PopoverTrigger asChild>
             <Button
               variant="ghost"
               size="icon"
-              className="relative rounded-lg min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 text-muted-foreground hover:text-foreground bg-card/60 border border-border/60 hover:bg-card hover:border-border transition-colors duration-150 active:scale-95"
+              className="relative rounded-md min-h-[40px] min-w-[40px] h-10 w-10 sm:min-h-0 sm:min-w-0 sm:h-8 sm:w-8 text-muted-foreground hover:text-foreground bg-card border border-border/80 hover:bg-muted/50 transition-colors duration-150 cursor-pointer"
               aria-label="Xem thông báo"
             >
               <Bell className="h-4 w-4" />
               {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 h-4 min-w-4 px-1 rounded-full bg-[#C6FF33] text-black font-semibold font-mono text-[10px] flex items-center justify-center ring-2 ring-background">
+                <span className="absolute -top-1 -right-1 h-4 min-w-4 px-1 rounded-xs bg-[#C6FF33] text-black font-semibold font-mono tabular-nums text-[10px] flex items-center justify-center">
                   {unreadCount}
                 </span>
               )}
             </Button>
           </PopoverTrigger>
-          <PopoverContent align="end" className="w-80 p-3 rounded-lg border-border/80 shadow-xl">
+          <PopoverContent align="end" className="w-80 p-3 rounded-lg border-border/80 bg-card shadow-sm">
             <div className="flex items-center justify-between pb-2 border-b border-border/60">
               <span className="text-xs font-semibold text-foreground">
                 Thông báo {unreadCount > 0 ? `(${unreadCount} mới)` : ""}
@@ -211,13 +205,13 @@ export function Topbar() {
             variant="ghost"
             size="icon"
             onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-            className="rounded-lg min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 text-muted-foreground hover:text-foreground bg-card/60 border border-border/40 dark:border-white/[0.08] hover:bg-card hover:border-[#C6FF33]/40 transition-colors duration-200 active:scale-90"
+            className="rounded-md min-h-[40px] min-w-[40px] h-10 w-10 sm:min-h-0 sm:min-w-0 sm:h-8 sm:w-8 text-muted-foreground hover:text-foreground bg-card border border-border/80 hover:bg-muted/50 transition-colors duration-150 cursor-pointer"
             aria-label="Chuyển đổi chế độ sáng/tối"
           >
             {resolvedTheme === "dark" ? (
-              <Sun className="h-4.5 w-4.5 text-[#C6FF33] transition-transform rotate-0 hover:rotate-45 duration-300" />
+              <Sun className="h-4 w-4 text-foreground" />
             ) : (
-              <Moon className="h-4.5 w-4.5 text-[#7D39EB] transition-transform rotate-0 hover:-rotate-12 duration-300" />
+              <Moon className="h-4 w-4 text-foreground" />
             )}
           </Button>
         )}
@@ -227,12 +221,12 @@ export function Topbar() {
           <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"
-              className="relative min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 rounded-lg p-0 ring-2 ring-[#7D39EB]/30 hover:ring-[#7D39EB] transition-colors active:scale-95"
+              className="relative min-h-[40px] min-w-[40px] h-10 w-10 sm:min-h-0 sm:min-w-0 sm:h-8 sm:w-8 rounded-md p-0 border border-border/80 hover:border-[#7D39EB] transition-colors cursor-pointer"
               aria-label="Menu tài khoản cá nhân"
             >
-              <Avatar className="h-10 w-10 sm:h-9 sm:w-9 rounded-lg">
+              <Avatar className="h-full w-full rounded-md">
                 <AvatarFallback
-                  className="font-bold text-xs rounded-lg shadow-xs transition-colors"
+                  className="font-semibold text-xs rounded-md"
                   style={{
                     backgroundColor: avatarColor,
                     color: avatarColor === "#C6FF33" ? "#000000" : "#FFFFFF",
@@ -243,7 +237,7 @@ export function Topbar() {
               </Avatar>
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56 rounded-lg p-1.5 shadow-2xl animate-in fade-in-50 zoom-in-95 duration-150">
+          <DropdownMenuContent align="end" className="w-56 rounded-lg p-1.5 border-border/80 shadow-sm">
             <DropdownMenuLabel>
               <div className="flex flex-col space-y-1">
                 <p className="text-xs font-bold leading-none text-foreground truncate">
