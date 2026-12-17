@@ -51,6 +51,8 @@ import {
 } from "./BulkMakeupAttendanceModal";
 import { ScheduleExceptionModal } from "./ScheduleExceptionModal";
 import { GoogleCalendarModal } from "@/components/calendar/GoogleCalendarModal";
+import { motion, AnimatePresence } from "motion/react";
+import { EASE_OUT_EXPO } from "@/components/ui/motion";
 import { useStudyPlans } from "@/hooks/useStudyPlans";
 import { useAttendance, BulkMakeupItem } from "@/hooks/useAttendance";
 import { cn } from "@/lib/utils";
@@ -840,13 +842,13 @@ export function ScheduleCalendar({
 
   return (
     <>
-      <Card className="rounded-lg border border-border/80 bg-card overflow-hidden">
-        <CardContent className="p-4 sm:p-5 space-y-4">
+      <Card className="rounded-lg border border-border/80 bg-card overflow-hidden h-full flex flex-col">
+        <CardContent className="p-3.5 sm:p-4 flex-1 min-h-0 flex flex-col gap-3 overflow-hidden">
           {/* Header Widget Lịch học: Ngang hàng trên cả PC & Mobile, căn phải cụm nút tính năng */}
-          <div className="flex flex-row items-center justify-between gap-3 pb-3 border-b border-border/60">
+          <div className="shrink-0 flex flex-row items-center justify-between gap-2 pb-2.5 border-b border-border/60">
             {/* Bên trái: Header phẳng + tháng hiện tại */}
             <div className="flex items-baseline gap-2 min-w-0">
-              <h3 className="font-semibold text-sm sm:text-base text-foreground tracking-tight truncate">
+              <h3 className="font-semibold text-sm text-foreground tracking-tight truncate">
                 Lịch học
               </h3>
               <span className="text-xs font-mono tabular-nums text-muted-foreground shrink-0">
@@ -1101,16 +1103,16 @@ export function ScheduleCalendar({
             </div>
           </div>
 
-          {/* NỘI DUNG 1: CHẾ ĐỘ XEM THÁNG (MONTH VIEW) */}
+          {/* NỘI DUNG 1: CHẾ ĐỘ XEM THÁNG (MONTH VIEW - NÉN GỌN KHÍT 1 MÀN HÌNH) */}
           {viewMode === "month" && (
-            <div className="space-y-3 animate-in fade-in-50 duration-200">
+            <div className="shrink-0 space-y-1.5">
               {/* Header các thứ trong tuần */}
               <div className="grid grid-cols-7 gap-1 text-center">
                 {weekdayHeaders.map((d, idx) => (
                   <div
                     key={d}
                     className={cn(
-                      "text-xs font-bold py-1.5 select-none",
+                      "text-[11px] font-medium py-0.5 select-none",
                       idx >= 5 ? "text-amber-500/80 dark:text-amber-400/80" : "text-muted-foreground"
                     )}
                   >
@@ -1120,7 +1122,7 @@ export function ScheduleCalendar({
               </div>
 
               {/* Lưới các ngày trong tháng */}
-              <div className="grid grid-cols-7 gap-1.5 sm:gap-2 text-center">
+              <div className="grid grid-cols-7 gap-1 text-center">
                 {monthCells.map((cell, idx) => {
                   const hasSessions = cell.sessions.length > 0;
                   const hasTasks = cell.tasks.length > 0;
@@ -1134,7 +1136,7 @@ export function ScheduleCalendar({
                       type="button"
                       onClick={() => onSelectDate(cell.dateKey)}
                       className={cn(
-                        "relative h-13 sm:h-14 w-full rounded-lg flex flex-col items-center justify-between p-1.5 transition-colors duration-200 cursor-pointer text-xs font-semibold select-none group border",
+                        "relative h-9 sm:h-10 w-full rounded-md flex flex-col items-center justify-between p-1 transition-colors duration-150 cursor-pointer text-xs font-medium select-none group border",
                         cell.isSelected
                           ? "bg-[#7D39EB] text-white border-[#7D39EB] font-semibold z-10"
                           : cell.isToday
@@ -1216,39 +1218,13 @@ export function ScheduleCalendar({
                   );
                 })}
               </div>
-
-              {/* Chú thích màu nhỏ bên dưới */}
-              <div className="pt-3 border-t border-border/50 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
-                <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-                  <span className="flex items-center gap-1">
-                    <span className="h-2 w-2 rounded-full border border-[#C6FF33] bg-[#C6FF33]/40" />
-                    Hôm nay
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <span className="h-2 w-2 rounded-full bg-[#7D39EB]" />
-                    Lịch học
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                    Đã điểm danh
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <span className="h-2 w-2 rounded-full bg-rose-500" />
-                    Chưa bù
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <span className="h-2 w-2 rounded-full bg-amber-500" />
-                    Hạn chót
-                  </span>
-                </div>
-              </div>
             </div>
           )}
 
-          {/* NỘI DUNG 2: CHẾ ĐỘ XEM TUẦN (WEEK VIEW - HIỂN THỊ THEO GIỜ & HẠN CHÓT) */}
+          {/* NỘI DUNG 2: CHẾ ĐỘ XEM TUẦN (WEEK VIEW - CUỘN NỘI BỘ GỌN) */}
           {viewMode === "week" && (
-            <div className="space-y-3 animate-in fade-in-50 duration-200">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3">
+            <div className="shrink-0 max-h-[260px] overflow-y-auto pr-0.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2">
                 {weekDays.map((wDay) => {
                   return (
                     <div
@@ -1450,9 +1426,9 @@ export function ScheduleCalendar({
             </div>
           )}
 
-          {/* CHI TIẾT CA HỌC & ĐIỀU CHỈNH LỊCH CỦA NGÀY ĐANG CHỌN (Dùng chung cho cả Xem Tháng & Xem Tuần) */}
-          <div className="pt-3 border-t border-border/60 space-y-2">
-            <div className="flex items-center justify-between gap-2 text-xs font-semibold text-foreground">
+          {/* CHI TIẾT CA HỌC & ĐIỀU CHỈNH LỊCH CỦA NGÀY ĐANG CHỌN (Cuộn nội bộ, dùng chung Tháng & Tuần) */}
+          <div className="pt-2.5 border-t border-border/60 flex-1 min-h-0 flex flex-col gap-2 overflow-hidden">
+            <div className="shrink-0 flex items-center justify-between gap-2 text-xs font-semibold text-foreground">
               <div className="flex items-baseline gap-2 min-w-0">
                 <span className="truncate">{formatDateVi(selectedDateStr)}</span>
                 {selectedSessions.length > 0 && (
@@ -1485,8 +1461,18 @@ export function ScheduleCalendar({
               </div>
             </div>
 
-            {selectedSessions.length > 0 ? (
-              <div className="space-y-1.5">
+            <div className="flex-1 min-h-0 overflow-y-auto pr-0.5">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={selectedDateStr}
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -3 }}
+                  transition={{ duration: 0.15, ease: EASE_OUT_EXPO }}
+                  className="space-y-1.5"
+                >
+              {selectedSessions.length > 0 ? (
+                <div className="space-y-1.5">
                 {selectedSessions.map((ses, idx) => {
                   const isCheckedIn = isSessionCheckedIn(ses);
                   const attendedCount = getSubjectAttendedCount(ses.subject.id);
@@ -1730,6 +1716,9 @@ export function ScheduleCalendar({
                 })}
               </div>
             )}
+                </motion.div>
+              </AnimatePresence>
+            </div>
           </div>
         </CardContent>
       </Card>

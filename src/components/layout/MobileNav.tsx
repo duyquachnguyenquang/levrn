@@ -11,6 +11,8 @@ import { BrandLogo } from "@/components/ui/brand-logo";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { ProfileModal } from "@/components/profile/ProfileModal";
 import { cn } from "@/lib/utils";
+import { motion } from "motion/react";
+import { LAYOUT_SPRING } from "@/components/ui/motion";
 
 /**
  * MobileNav Drawer phong cách Eduplex: nền tối #13151B, active item Lime #C6FF33
@@ -71,7 +73,9 @@ export function MobileNav() {
                   )}
                 >
                   {isActive && (
-                    <span
+                    <motion.span
+                      layoutId="mobile-nav-active-bar"
+                      transition={LAYOUT_SPRING}
                       className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-r-xs bg-[#7D39EB]"
                       aria-hidden="true"
                     />

@@ -2,6 +2,8 @@
 
 import React, { useState, useMemo } from "react";
 import { CheckCircle2 } from "lucide-react";
+import { motion, AnimatePresence } from "motion/react";
+import { EASE_OUT_EXPO } from "@/components/ui/motion";
 import { useSubjects } from "@/hooks/useSubjects";
 import { useStudyPlans } from "@/hooks/useStudyPlans";
 import { useGroups } from "@/hooks/useGroups";
@@ -25,7 +27,6 @@ import {
   getLocalDateKey,
   hasValidAttendanceCheckin,
 } from "@/lib/checkinUtils";
-import { CURRENT_SEMESTER } from "@/lib/semesterUtils";
 
 function getCurrentWeekRange(base: Date): { start: string; end: string } {
   const day = base.getDay();
@@ -262,61 +263,59 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="space-y-5 animate-in fade-in-50 duration-200">
-      {/* Toast thông báo */}
-      {checkinToast && (
-        <div className="px-3.5 py-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-medium flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 min-w-0">
-            <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
-            <span className="truncate">{checkinToast}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setCheckinToast(null)}
-            className="text-xs text-muted-foreground hover:text-foreground cursor-pointer font-medium shrink-0"
+    <div className="flex flex-col gap-3.5 lg:h-[calc(100vh-3.5rem-2.5rem)] lg:min-h-[540px] lg:overflow-hidden">
+      {/* Toast thông báo nổi góc dưới phải (AnimatePresence mượt, không đẩy bố cục) */}
+      <AnimatePresence>
+        {checkinToast && (
+          <motion.div
+            initial={{ opacity: 0, y: 10, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, scale: 0.98 }}
+            transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
+            className="fixed bottom-4 right-4 z-50 max-w-md px-3.5 py-2.5 rounded-lg bg-card border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 text-xs font-medium flex items-center justify-between gap-3 shadow-sm"
           >
-            Đóng
-          </button>
-        </div>
-      )}
-
-      {/* Header ngữ cảnh học kỳ */}
-      <div className="flex items-baseline justify-between gap-3">
-        <div className="flex items-baseline gap-2.5">
-          <h2 className="text-xl sm:text-2xl font-semibold text-foreground tracking-tight">
-            Tổng quan
-          </h2>
-          <span className="text-xs font-mono tabular-nums text-muted-foreground">
-            {CURRENT_SEMESTER}
-          </span>
-        </div>
-      </div>
+            <div className="flex items-center gap-2 min-w-0">
+              <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+              <span className="truncate">{checkinToast}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCheckinToast(null)}
+              className="text-xs text-muted-foreground hover:text-foreground cursor-pointer font-medium shrink-0"
+            >
+              Đóng
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Tầng 1: Thanh 4 chỉ số liền mạch (Hairline KPI Strip) */}
-      <DashboardKpiStrip
-        gpa4={cumulativeGPA.cumulativeGPA4}
-        gpa10={cumulativeGPA.cumulativeGPA10}
-        earnedCredits={cumulativeGPA.earnedCredits}
-        hasGrades={cumulativeGPA.totalCourses > 0 && cumulativeGPA.cumulativeGPA10 > 0}
-        attendanceRate={overallStats.overallRate}
-        hasAttendance={
-          overallStats.totalPresent +
-            overallStats.totalLate +
-            overallStats.totalExcused +
-            overallStats.totalAbsent >
-          0
-        }
-        missedPastCount={kpiMetrics.missedPastCount}
-        tasksDoneWeek={kpiMetrics.tasksDoneWeek}
-        tasksTotalWeek={kpiMetrics.tasksTotalWeek}
-        overdueTasksCount={kpiMetrics.overdueTasksCount}
-        focusMinutesWeek={kpiMetrics.focusMinutesWeek}
-        focusMinutesToday={kpiMetrics.focusMinutesToday}
-      />
+      <div className="shrink-0">
+        <DashboardKpiStrip
+          gpa4={cumulativeGPA.cumulativeGPA4}
+          gpa10={cumulativeGPA.cumulativeGPA10}
+          earnedCredits={cumulativeGPA.earnedCredits}
+          hasGrades={cumulativeGPA.totalCourses > 0 && cumulativeGPA.cumulativeGPA10 > 0}
+          attendanceRate={overallStats.overallRate}
+          hasAttendance={
+            overallStats.totalPresent +
+              overallStats.totalLate +
+              overallStats.totalExcused +
+              overallStats.totalAbsent >
+            0
+          }
+          missedPastCount={kpiMetrics.missedPastCount}
+          tasksDoneWeek={kpiMetrics.tasksDoneWeek}
+          tasksTotalWeek={kpiMetrics.tasksTotalWeek}
+          overdueTasksCount={kpiMetrics.overdueTasksCount}
+          focusMinutesWeek={kpiMetrics.focusMinutesWeek}
+          focusMinutesToday={kpiMetrics.focusMinutesToday}
+        />
+      </div>
 
-      {/* Tầng 2: Lịch học (7/12) & Nhiệm vụ (5/12) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        <div className="lg:col-span-7">
+      {/* Tầng 2: Bố cục 3 cột khít 1 màn hình — Lịch học (5/12) · Nhiệm vụ (4/12) · Tập trung + Chuyên cần (3/12) */}
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+        <div className="lg:col-span-5 min-h-0 flex flex-col">
           <ScheduleCalendar
             subjects={subjects}
             selectedDateStr={selectedDateStr}
@@ -334,7 +333,7 @@ export default function DashboardPage() {
           />
         </div>
 
-        <div className="lg:col-span-5">
+        <div className="lg:col-span-4 min-h-0 flex flex-col">
           <DashboardTasksCard
             subjects={subjects}
             personalTasks={planTasks}
@@ -347,22 +346,20 @@ export default function DashboardPage() {
             }}
           />
         </div>
-      </div>
 
-      {/* Tầng 3: Biểu đồ Tập trung 7 ngày (7/12) & Tiến độ chuyên cần môn đang học (5/12) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        <div className="lg:col-span-7">
-          <DashboardFocusChart sessions={studySessions} />
-        </div>
-
-        <div className="lg:col-span-5">
-          <DashboardAttendanceProgress
-            subjects={subjects}
-            attendanceRecords={attendanceRecords}
-            subjectSummaries={subjectSummaries}
-            todayKey={todayKey}
-            onSelectSubject={setViewingAttendanceSubject}
-          />
+        <div className="lg:col-span-3 min-h-0 flex flex-col gap-3.5">
+          <div className="lg:h-[44%] shrink-0 min-h-0">
+            <DashboardFocusChart sessions={studySessions} />
+          </div>
+          <div className="flex-1 min-h-0">
+            <DashboardAttendanceProgress
+              subjects={subjects}
+              attendanceRecords={attendanceRecords}
+              subjectSummaries={subjectSummaries}
+              todayKey={todayKey}
+              onSelectSubject={setViewingAttendanceSubject}
+            />
+          </div>
         </div>
       </div>
 

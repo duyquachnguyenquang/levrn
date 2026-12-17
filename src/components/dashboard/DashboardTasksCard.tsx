@@ -37,6 +37,8 @@ import { MarqueeText } from "@/components/ui/marquee-text";
 import { getLocalDateKey } from "@/lib/checkinUtils";
 import { GoogleTasksModal } from "@/components/tasks/GoogleTasksModal";
 import { cn } from "@/lib/utils";
+import { motion, AnimatePresence } from "motion/react";
+import { EASE_OUT_EXPO, LAYOUT_SPRING } from "@/components/ui/motion";
 
 export type DashboardTaskItem = {
   id: string;
@@ -285,12 +287,12 @@ export function DashboardTasksCard({
   }, [allWeekItems]);
 
   return (
-    <Card className="rounded-lg border border-border/80 bg-card p-4 sm:p-5 flex flex-col h-full min-h-[380px]">
+    <Card className="rounded-lg border border-border/80 bg-card p-3.5 sm:p-4 flex flex-col h-full min-h-[340px] lg:min-h-0 overflow-hidden">
       {/* 1. Header Tinh gọn - Ngang hàng trên cả PC & Mobile, căn phải cụm nút */}
-      <div className="flex flex-row items-center justify-between gap-2 sm:gap-3 pb-3 border-b border-border/60 shrink-0">
+      <div className="flex flex-row items-center justify-between gap-2 sm:gap-3 pb-2.5 border-b border-border/60 shrink-0">
         {/* Tiêu đề card phẳng */}
         <div className="flex items-baseline gap-2 min-w-0">
-          <h3 className="font-semibold text-sm sm:text-base text-foreground tracking-tight leading-tight truncate">
+          <h3 className="font-semibold text-sm text-foreground tracking-tight leading-tight truncate">
             Nhiệm vụ
           </h3>
           <span className="text-xs font-mono tabular-nums text-muted-foreground shrink-0">
@@ -489,124 +491,131 @@ export function DashboardTasksCard({
         </div>
       </div>
 
-      {/* 2. Danh sách nhiệm vụ trong tuần - Bắt đầu ngay dưới Header */}
-      <div className="pt-3 space-y-2 flex-1 overflow-y-auto pr-1">
+      {/* 2. Danh sách nhiệm vụ trong tuần - Cuộn nội bộ + layout/AnimatePresence mượt */}
+      <div className="pt-2.5 space-y-1.5 flex-1 min-h-0 overflow-y-auto pr-0.5">
         {displayedTasks.length > 0 ? (
-          displayedTasks.map((task) => {
-            const isToday = task.date === todayKey;
-            const isOverdue = !task.completed && !!task.date && task.date < todayKey;
+          <AnimatePresence initial={false} mode="popLayout">
+            {displayedTasks.map((task) => {
+              const isToday = task.date === todayKey;
+              const isOverdue = !task.completed && !!task.date && task.date < todayKey;
 
-            return (
-              <div
-                key={task.id}
-                className={cn(
-                  "h-11 px-2.5 sm:px-3 rounded-md border flex items-center justify-between gap-2 overflow-hidden transition-colors text-left",
+              return (
+                <motion.div
+                  key={task.id}
+                  layout="position"
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.98 }}
+                  transition={{
+                    opacity: { duration: 0.16, ease: EASE_OUT_EXPO },
+                    y: { duration: 0.18, ease: EASE_OUT_EXPO },
+                    layout: LAYOUT_SPRING,
+                  }}
+                  className={cn(
+                  "px-2.5 py-2 rounded-md border flex items-center justify-between gap-2 overflow-hidden transition-colors text-left",
                   task.completed
                     ? "bg-muted/20 border-border/40 opacity-70"
                     : isToday
-                    ? "bg-[#7D39EB]/5 border-[#7D39EB]/30 hover:border-[#7D39EB]/60"
+                    ? "bg-[#7D39EB]/5 border-[#7D39EB]/30 hover:border-[#7D39EB]/55"
                     : isOverdue
                     ? "bg-rose-500/5 border-rose-500/25 hover:border-rose-500/50"
-                    : "bg-muted/30 border border-border/60 hover:border-border/90"
+                    : "bg-muted/25 border-border/60 hover:border-border"
                 )}
               >
-                {/* Trái: Vạch nhận diện, Badge phân loại, Tên nhiệm vụ */}
-                <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
-                  {/* Badge phân loại trực quan (Cố định w-14 theo Rule 1.17) */}
-                  {task.type === "schedule" ? (
-                    <span className="w-14 h-5 inline-flex items-center justify-center rounded-xs text-[9.5px] font-bold bg-[#7D39EB]/15 text-[#7D39EB] shrink-0 font-mono text-center truncate shadow-2xs">
-                      Lịch học
-                    </span>
-                  ) : task.type === "personal" ? (
-                    <span className="w-14 h-5 inline-flex items-center justify-center rounded-xs text-[9.5px] font-bold bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 shrink-0 font-mono text-center truncate shadow-2xs">
-                      Cá nhân
-                    </span>
-                  ) : (
-                    <span className="w-14 h-5 inline-flex items-center justify-center rounded-xs text-[9.5px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-400 shrink-0 font-mono text-center truncate shadow-2xs">
-                      Nhóm
-                    </span>
-                  )}
-
-                  {/* Mã môn nếu có */}
-                  {task.code && (
-                    <span className="w-12 h-5 inline-flex items-center justify-center font-mono font-bold text-[10px] text-muted-foreground shrink-0 hidden sm:inline-flex text-center truncate px-0.5" title={task.code}>
-                      [{task.code}]
-                    </span>
-                  )}
-
-                  {/* Tên nhiệm vụ với Marquee */}
-                  <div className="flex-1 min-w-0 overflow-hidden">
-                    <MarqueeText
-                      text={task.title}
-                      className={cn(
-                        "font-bold text-xs truncate",
-                        task.completed ? "line-through text-muted-foreground" : "text-foreground"
-                      )}
-                    />
-                  </div>
-                </div>
-
-                {/* Phải: Badge Ngày/Giờ nổi bật & Thao tác check hoàn thành */}
-                <div className="flex items-center gap-2 shrink-0">
-                  {/* Badge Ngày & Thời gian nổi bật */}
-                  <div
-                    className={cn(
-                      "px-2 py-0.5 rounded-md font-mono text-[10px] sm:text-[10.5px] font-bold flex items-center gap-1 shrink-0 border shadow-2xs transition-colors",
-                      task.completed
-                        ? "bg-muted/40 text-muted-foreground/60 border-border/40"
-                        : isOverdue
-                        ? "bg-rose-500/15 text-rose-500 border-rose-500/30"
-                        : isToday
-                        ? "bg-[#7D39EB]/15 text-[#7D39EB] dark:bg-[#C6FF33]/20 dark:text-[#C6FF33] border-[#7D39EB]/30 dark:border-[#C6FF33]/40"
-                        : "bg-muted/70 text-foreground border-border/80"
-                    )}
-                    title={task.date ? `Hạn: ${task.date}${task.time ? ` • ${task.time}` : ""}` : undefined}
-                  >
-                    <Clock className="h-3 w-3 shrink-0" />
-                    <span>{formatTaskDate(task.date, todayKey)}</span>
-                    {task.time && <span className="font-semibold">{task.time.includes("-") ? task.time : `• ${task.time}`}</span>}
-                  </div>
-
-                  {/* Checkbox hoàn thành nhanh cho task cá nhân & nhóm */}
-                  {task.type === "personal" && onTogglePersonalTask ? (
-                    <button
-                      type="button"
-                      onClick={() => onTogglePersonalTask(task.id, !task.completed)}
-                      className="h-8 w-8 rounded-md hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer transition-colors active:scale-95 shrink-0"
-                      title={task.completed ? "Đánh dấu chưa hoàn thành" : "Hoàn thành nhiệm vụ"}
-                      aria-label={task.completed ? "Đánh dấu chưa hoàn thành" : "Hoàn thành nhiệm vụ"}
-                    >
-                      {task.completed ? (
-                        <CheckCircle2 className="h-4.5 w-4.5 text-emerald-500" />
-                      ) : (
-                        <Circle className="h-4.5 w-4.5" />
-                      )}
-                    </button>
-                  ) : task.type === "group" && onToggleGroupTask && task.groupId ? (
-                    <button
-                      type="button"
-                      onClick={() => onToggleGroupTask(task.groupId!, task.id, !task.completed)}
-                      className="h-8 w-8 rounded-md hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer transition-colors active:scale-95 shrink-0"
-                      title={task.completed ? "Đánh dấu chưa xong" : "Hoàn thành nhiệm vụ nhóm"}
-                      aria-label={task.completed ? "Đánh dấu chưa xong" : "Hoàn thành nhiệm vụ nhóm"}
-                    >
-                      {task.completed ? (
-                        <CheckCircle2 className="h-4.5 w-4.5 text-amber-500" />
-                      ) : (
-                        <Circle className="h-4.5 w-4.5" />
-                      )}
-                    </button>
-                  ) : task.type === "schedule" ? (
-                    task.room ? (
-                      <span className="text-[10px] font-mono font-semibold text-muted-foreground px-1.5 py-0.5 rounded bg-muted/50 border border-border/40 shrink-0 hidden sm:inline">
-                        P.{task.room}
+                {/* Trái: 2 dòng gọn (Dòng 1: Badge cố định w-14 + Tiêu đề rộng rãi; Dòng 2: Mã môn · Ngày giờ · Phòng) */}
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex items-center gap-2 min-w-0">
+                    {/* Badge phân loại cố định w-14 theo Rule 1.17 */}
+                    {task.type === "schedule" ? (
+                      <span className="w-14 h-5 inline-flex items-center justify-center rounded-xs text-[9.5px] font-semibold bg-[#7D39EB]/15 text-[#7D39EB] shrink-0 font-mono text-center truncate">
+                        Lịch học
                       </span>
-                    ) : null
-                  ) : null}
+                    ) : task.type === "personal" ? (
+                      <span className="w-14 h-5 inline-flex items-center justify-center rounded-xs text-[9.5px] font-semibold bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 shrink-0 font-mono text-center truncate">
+                        Cá nhân
+                      </span>
+                    ) : (
+                      <span className="w-14 h-5 inline-flex items-center justify-center rounded-xs text-[9.5px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-400 shrink-0 font-mono text-center truncate">
+                        Nhóm
+                      </span>
+                    )}
+
+                    <div className="flex-1 min-w-0 overflow-hidden">
+                      <MarqueeText
+                        text={task.title}
+                        className={cn(
+                          "font-semibold text-xs",
+                          task.completed ? "line-through text-muted-foreground" : "text-foreground"
+                        )}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Dòng 2: Metadata yên tĩnh thẳng trục dưới tiêu đề */}
+                  <div className="flex items-center gap-2 pl-16 text-[10.5px] font-mono tabular-nums min-w-0">
+                    {task.code && (
+                      <span className="text-muted-foreground font-semibold shrink-0">
+                        {task.code}
+                      </span>
+                    )}
+                    <span
+                      className={cn(
+                        "truncate",
+                        task.completed
+                          ? "text-muted-foreground/60"
+                          : isOverdue
+                          ? "text-rose-600 dark:text-rose-400 font-medium"
+                          : isToday
+                          ? "text-[#7D39EB] dark:text-[#C6FF33] font-medium"
+                          : "text-muted-foreground"
+                      )}
+                      title={task.date ? `Hạn: ${task.date}${task.time ? ` • ${task.time}` : ""}` : undefined}
+                    >
+                      {formatTaskDate(task.date, todayKey)}
+                      {task.time ? ` · ${task.time}` : ""}
+                    </span>
+                    {task.type === "schedule" && task.room && (
+                      <span className="text-muted-foreground/80 shrink-0">
+                        · P.{task.room}
+                      </span>
+                    )}
+                  </div>
                 </div>
-              </div>
-            );
-          })
+
+                {/* Phải: Checkbox hoàn thành nhanh cho task cá nhân & nhóm */}
+                {task.type === "personal" && onTogglePersonalTask ? (
+                  <button
+                    type="button"
+                    onClick={() => onTogglePersonalTask(task.id, !task.completed)}
+                    className="h-8 w-8 rounded-md hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer transition-colors shrink-0"
+                    title={task.completed ? "Đánh dấu chưa hoàn thành" : "Hoàn thành nhiệm vụ"}
+                    aria-label={task.completed ? "Đánh dấu chưa hoàn thành" : "Hoàn thành nhiệm vụ"}
+                  >
+                    {task.completed ? (
+                      <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                    ) : (
+                      <Circle className="h-4 w-4" />
+                    )}
+                  </button>
+                ) : task.type === "group" && onToggleGroupTask && task.groupId ? (
+                  <button
+                    type="button"
+                    onClick={() => onToggleGroupTask(task.groupId!, task.id, !task.completed)}
+                    className="h-8 w-8 rounded-md hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer transition-colors shrink-0"
+                    title={task.completed ? "Đánh dấu chưa xong" : "Hoàn thành nhiệm vụ nhóm"}
+                    aria-label={task.completed ? "Đánh dấu chưa xong" : "Hoàn thành nhiệm vụ nhóm"}
+                  >
+                    {task.completed ? (
+                      <CheckCircle2 className="h-4 w-4 text-amber-500" />
+                    ) : (
+                      <Circle className="h-4 w-4" />
+                    )}
+                  </button>
+                ) : null}
+              </motion.div>
+              );
+            })}
+          </AnimatePresence>
         ) : (
           <div className="py-10 flex flex-col items-center justify-center text-center text-muted-foreground">
             <CheckSquare className="h-7 w-7 text-muted-foreground/40 mb-1" />

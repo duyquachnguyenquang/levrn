@@ -1,7 +1,11 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { motion } from "motion/react";
 import { BrandLogo } from "@/components/ui/brand-logo";
+import { FadeRise, EASE_OUT_EXPO } from "@/components/ui/motion";
 
 const PREVIEW_DAYS = [
   { label: "T2", mins: 45, pct: 38, isToday: false },
@@ -68,38 +72,46 @@ export default function HomePage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
             {/* Left Copy Block (5/12) */}
             <div className="lg:col-span-5 space-y-6">
-              <div className="inline-flex items-center gap-2 text-xs font-mono text-zinc-400">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#C6FF33]" />
-                <span>LEVRN · HK1 2026-2027</span>
-              </div>
+              <FadeRise delay={0}>
+                <div className="inline-flex items-center gap-2 text-xs font-mono text-zinc-400">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#C6FF33]" />
+                  <span>LEVRN · HK1 2026-2027</span>
+                </div>
+              </FadeRise>
 
-              <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-semibold tracking-tight leading-[1.1] text-white">
-                Quản lý đại học trên một màn hình
-              </h1>
+              <FadeRise delay={0.04}>
+                <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-semibold tracking-tight leading-[1.1] text-white">
+                  Quản lý đại học trên một màn hình
+                </h1>
+              </FadeRise>
 
-              <p className="text-sm text-zinc-400 leading-relaxed max-w-md">
-                Lịch học, điểm danh, GPA hệ 4, nhiệm vụ nhóm và phiên tập trung — đồng bộ trực tiếp với Google Calendar và Google Tasks.
-              </p>
+              <FadeRise delay={0.08}>
+                <p className="text-sm text-zinc-400 leading-relaxed max-w-md">
+                  Lịch học, điểm danh, GPA hệ 4, nhiệm vụ nhóm và phiên tập trung — đồng bộ trực tiếp với Google Calendar và Google Tasks.
+                </p>
+              </FadeRise>
 
-              <div className="flex items-center gap-3 pt-1">
-                <Link
-                  href="/login?mode=signup"
-                  className="h-10 px-5 rounded-md bg-[#7D39EB] hover:bg-[#6826d4] text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors"
-                >
-                  <span>Bắt đầu sử dụng</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-                <Link
-                  href="/login?mode=signin"
-                  className="h-10 px-4 rounded-md border border-white/[0.12] hover:border-white/[0.24] hover:bg-white/[0.04] text-zinc-200 text-xs font-medium inline-flex items-center transition-colors"
-                >
-                  Đăng nhập
-                </Link>
-              </div>
+              <FadeRise delay={0.12}>
+                <div className="flex items-center gap-3 pt-1">
+                  <Link
+                    href="/login?mode=signup"
+                    className="h-10 px-5 rounded-md bg-[#7D39EB] hover:bg-[#6826d4] active:scale-[0.97] text-white text-xs font-semibold inline-flex items-center gap-2 transition-[background-color,transform] duration-150"
+                  >
+                    <span>Bắt đầu sử dụng</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                  <Link
+                    href="/login?mode=signin"
+                    className="h-10 px-4 rounded-md border border-white/[0.12] hover:border-white/[0.24] hover:bg-white/[0.04] active:scale-[0.97] text-zinc-200 text-xs font-medium inline-flex items-center transition-[border-color,background-color,transform] duration-150"
+                  >
+                    Đăng nhập
+                  </Link>
+                </div>
+              </FadeRise>
             </div>
 
             {/* Right Real Product Preview (7/12) */}
-            <div className="lg:col-span-7">
+            <FadeRise delay={0.1} y={10} className="lg:col-span-7">
               <div className="rounded-lg border border-white/[0.1] bg-[#14151B] overflow-hidden">
                 {/* Preview Window Bar */}
                 <div className="h-9 px-4 border-b border-white/[0.08] flex items-center justify-between text-[11px] font-mono text-zinc-400">
@@ -149,14 +161,21 @@ export default function HomePage() {
                       </div>
 
                       <div className="pt-4 grid grid-cols-7 gap-2 items-end h-[112px]">
-                        {PREVIEW_DAYS.map((d) => (
+                        {PREVIEW_DAYS.map((d, i) => (
                           <div key={d.label} className="flex flex-col items-center justify-end h-full">
                             <div className="w-full max-w-[22px] flex-1 flex items-end">
-                              <div
+                              <motion.div
+                                initial={{ scaleY: 0 }}
+                                animate={{ scaleY: 1 }}
+                                transition={{
+                                  duration: 0.36,
+                                  delay: 0.18 + i * 0.04,
+                                  ease: EASE_OUT_EXPO,
+                                }}
                                 className={`w-full rounded-t-xs ${
                                   d.isToday ? "bg-[#7D39EB]" : "bg-white/15"
                                 }`}
-                                style={{ height: `${d.pct}%` }}
+                                style={{ height: `${d.pct}%`, transformOrigin: "bottom" }}
                               />
                             </div>
                             <span
@@ -180,7 +199,7 @@ export default function HomePage() {
                       </div>
 
                       <div className="pt-2.5 space-y-2.5">
-                        {PREVIEW_SUBJECTS.map((s) => (
+                        {PREVIEW_SUBJECTS.map((s, i) => (
                           <div key={s.code} className="flex items-center gap-2">
                             <span
                               className="w-12 h-4 inline-flex items-center justify-center rounded-xs font-mono font-bold text-[9px] text-white shrink-0"
@@ -196,9 +215,16 @@ export default function HomePage() {
                                 </span>
                               </div>
                               <div className="h-1 w-full rounded-xs bg-white/[0.08] overflow-hidden">
-                                <div
+                                <motion.div
+                                  initial={{ scaleX: 0 }}
+                                  animate={{ scaleX: 1 }}
+                                  transition={{
+                                    duration: 0.38,
+                                    delay: 0.24 + i * 0.05,
+                                    ease: EASE_OUT_EXPO,
+                                  }}
                                   className="h-full bg-[#7D39EB]"
-                                  style={{ width: `${s.pct}%` }}
+                                  style={{ width: `${s.pct}%`, transformOrigin: "left" }}
                                 />
                               </div>
                             </div>
@@ -209,21 +235,23 @@ export default function HomePage() {
                   </div>
                 </div>
               </div>
-            </div>
+            </FadeRise>
           </div>
 
           {/* 3-Column Hairline Feature Strip */}
-          <div className="mt-12 sm:mt-16 rounded-lg border border-white/[0.08] bg-[#14151B]/60 grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-white/[0.08]">
-            {FEATURES.map((f) => (
-              <div key={f.index} className="p-5 space-y-1.5">
-                <div className="text-[11px] font-mono tabular-nums text-zinc-500">
-                  {f.index}
+          <FadeRise delay={0.18}>
+            <div className="mt-12 sm:mt-16 rounded-lg border border-white/[0.08] bg-[#14151B]/60 grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-white/[0.08]">
+              {FEATURES.map((f) => (
+                <div key={f.index} className="p-5 space-y-1.5">
+                  <div className="text-[11px] font-mono tabular-nums text-zinc-500">
+                    {f.index}
+                  </div>
+                  <h2 className="text-sm font-semibold text-white">{f.title}</h2>
+                  <p className="text-xs text-zinc-400 leading-relaxed">{f.desc}</p>
                 </div>
-                <h2 className="text-sm font-semibold text-white">{f.title}</h2>
-                <p className="text-xs text-zinc-400 leading-relaxed">{f.desc}</p>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          </FadeRise>
         </section>
       </main>
 

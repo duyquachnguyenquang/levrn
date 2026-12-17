@@ -40,6 +40,7 @@ import { BrandLogo } from "@/components/ui/brand-logo";
 import { useNotifications } from "@/hooks/useNotifications";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { ProfileModal } from "@/components/profile/ProfileModal";
+import { CURRENT_SEMESTER } from "@/lib/semesterUtils";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
@@ -110,9 +111,16 @@ export function Topbar() {
             alt="LEVRN"
           />
         </div>
-        <h1 className="text-sm sm:text-base font-semibold text-foreground tracking-tight truncate">
-          {currentTitle}
-        </h1>
+        <div className="flex items-baseline gap-2.5 min-w-0">
+          <h1 className="text-sm sm:text-base font-semibold text-foreground tracking-tight truncate">
+            {currentTitle}
+          </h1>
+          {pathname === "/dashboard" && (
+            <span className="hidden sm:inline text-xs font-mono tabular-nums text-muted-foreground shrink-0">
+              {CURRENT_SEMESTER}
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Cụm bên phải: Notification + Theme toggle + Avatar */}

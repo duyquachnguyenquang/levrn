@@ -4,6 +4,7 @@ import { SidebarSpacer } from "@/components/layout/SidebarSpacer";
 import { Topbar } from "@/components/layout/Topbar";
 import { SidebarProvider } from "@/components/layout/SidebarContext";
 import { AuthGuard } from "@/components/auth/AuthGuard";
+import { PageTransition } from "@/components/ui/motion";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -30,8 +31,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             <Topbar />
 
             {/* Khu vực nội dung hiển thị của từng trang */}
-            <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
-              {children}
+            <main className="flex-1 p-3.5 sm:p-4 lg:p-5 max-w-[1600px] w-full mx-auto">
+              <PageTransition>{children}</PageTransition>
             </main>
           </div>
         </div>

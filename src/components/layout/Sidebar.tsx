@@ -18,6 +18,8 @@ import {
 import { cn } from "@/lib/utils";
 import { BrandLogo } from "@/components/ui/brand-logo";
 import { useSidebar } from "./SidebarContext";
+import { motion } from "motion/react";
+import { LAYOUT_SPRING } from "@/components/ui/motion";
 
 // Danh sách menu điều hướng chính
 export const navigationItems = [
@@ -145,7 +147,9 @@ export function Sidebar({ className }: SidebarProps) {
                   )}
                 >
                   {isActive && (
-                    <span
+                    <motion.span
+                      layoutId="sidebar-active-bar"
+                      transition={LAYOUT_SPRING}
                       className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-r-xs bg-[#7D39EB]"
                       aria-hidden="true"
                     />

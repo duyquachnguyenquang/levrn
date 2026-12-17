@@ -3,6 +3,7 @@ import { Be_Vietnam_Pro } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { MotionProvider } from "@/components/ui/motion";
 
 // Cấu hình font Be Vietnam Pro: Chuẩn học thuật, tối giản, hỗ trợ 100% tiếng Việt không lỗi dấu, cả chữ và số dùng chung font
 const beVietnamPro = Be_Vietnam_Pro({
@@ -39,7 +40,9 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <AuthProvider>
-            {children}
+            <MotionProvider>
+              {children}
+            </MotionProvider>
           </AuthProvider>
         </ThemeProvider>
       </body>

@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useMemo } from "react";
+import { motion } from "motion/react";
+import { EASE_OUT_EXPO } from "@/components/ui/motion";
 import { Subject, AttendanceRecord, SubjectAttendanceSummary } from "@/lib/types";
 import { calculateAttendedCount, isSubjectEnded } from "@/lib/checkinUtils";
 import { cn } from "@/lib/utils";
@@ -57,11 +59,11 @@ export function DashboardAttendanceProgress({
   );
 
   return (
-    <div className="rounded-lg border border-border/80 bg-card p-4 sm:p-5 flex flex-col h-full">
+    <div className="rounded-lg border border-border/80 bg-card p-3.5 sm:p-4 flex flex-col h-full min-h-0 overflow-hidden">
       {/* Header tinh gọn */}
-      <div className="flex items-baseline justify-between gap-2 pb-3 border-b border-border/60 shrink-0">
+      <div className="flex items-baseline justify-between gap-2 pb-2.5 border-b border-border/60 shrink-0">
         <div className="flex items-baseline gap-2 min-w-0">
-          <h3 className="text-sm sm:text-base font-semibold text-foreground tracking-tight truncate">
+          <h3 className="text-sm font-semibold text-foreground tracking-tight truncate">
             Chuyên cần môn
           </h3>
           <span className="text-xs font-mono tabular-nums text-muted-foreground shrink-0">
@@ -76,15 +78,15 @@ export function DashboardAttendanceProgress({
         )}
       </div>
 
-      {/* Danh sách môn đang học (click trực tiếp mở chi tiết, không icon con mắt) */}
-      <div className="pt-2.5 flex-1 overflow-y-auto max-h-[210px] space-y-1">
+      {/* Danh sách môn đang học (cuộn nội bộ, click trực tiếp mở chi tiết) */}
+      <div className="pt-2 flex-1 min-h-0 overflow-y-auto space-y-1 pr-0.5">
         {rows.length > 0 ? (
-          rows.map((row) => (
+          rows.map((row, idx) => (
             <button
               key={row.subject.id}
               type="button"
               onClick={() => onSelectSubject(row.subject)}
-              className="w-full text-left px-2 py-2 rounded-md hover:bg-muted/45 transition-colors cursor-pointer flex items-center gap-2.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB]"
+              className="w-full text-left px-2 py-2 rounded-md hover:bg-muted/45 active:scale-[0.99] transition-[background-color,transform] duration-150 cursor-pointer flex items-center gap-2.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB]"
             >
               {/* Mã môn cố định w-14 theo Rule 1.17 */}
               <span
@@ -95,7 +97,7 @@ export function DashboardAttendanceProgress({
                 {row.subject.code}
               </span>
 
-              {/* Tên môn + thanh tiến độ mảnh */}
+              {/* Tên môn + thanh tiến độ mảnh quét mượt */}
               <div className="min-w-0 flex-1 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-medium text-foreground truncate group-hover:text-[#7D39EB] transition-colors">
@@ -115,16 +117,23 @@ export function DashboardAttendanceProgress({
                   </span>
                 </div>
                 <div className="h-1.5 w-full rounded-xs bg-muted overflow-hidden">
-                  <div
+                  <motion.div
+                    initial={{ scaleX: 0 }}
+                    animate={{ scaleX: 1 }}
+                    transition={{
+                      duration: 0.36,
+                      delay: Math.min(idx, 7) * 0.03,
+                      ease: EASE_OUT_EXPO,
+                    }}
                     className={cn(
-                      "h-full rounded-xs transition-colors",
+                      "h-full rounded-xs",
                       row.isBarred
                         ? "bg-rose-500"
                         : row.isAtRisk
                         ? "bg-amber-500"
                         : "bg-[#7D39EB]"
                     )}
-                    style={{ width: `${row.pct}%` }}
+                    style={{ width: `${row.pct}%`, transformOrigin: "left" }}
                   />
                 </div>
               </div>

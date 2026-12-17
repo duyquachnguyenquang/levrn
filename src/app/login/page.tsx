@@ -9,6 +9,8 @@ import { BrandLogo } from "@/components/ui/brand-logo";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { motion, AnimatePresence } from "motion/react";
+import { EASE_OUT_EXPO } from "@/components/ui/motion";
 import {
   User,
   Mail,
@@ -176,7 +178,12 @@ function AuthPageContent() {
   return (
     <div className="relative min-h-screen w-full flex items-center justify-center p-4 sm:p-6 lg:p-8 bg-[#050507] text-[#F2F3F7] overflow-hidden">
       {/* Container Swiss Tech phẳng bo góc 5-10% (rounded-lg) */}
-      <div className="relative z-10 w-full max-w-4xl rounded-lg border border-white/[0.1] bg-[#14151B] overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[540px]">
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
+        className="relative z-10 w-full max-w-4xl rounded-lg border border-white/[0.1] bg-[#14151B] overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[540px]"
+      >
         {/* ================= CỘT TRÁI: PANEL ĐỊNH VỊ ================= */}
         <div className="relative lg:col-span-5 p-7 sm:p-9 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-white/[0.08] bg-[#111218]">
           <div className="space-y-8">
@@ -255,6 +262,15 @@ function AuthPageContent() {
             )}
 
             <form onSubmit={handleSubmit} className="space-y-4">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={mode}
+                  initial={{ opacity: 0, y: 5 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
+                  className="space-y-4"
+                >
               {mode === "signup" && (
                 <>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -437,6 +453,8 @@ function AuthPageContent() {
                   </div>
                 </div>
               )}
+                </motion.div>
+              </AnimatePresence>
 
               {/* Nút chính đồng bộ Swiss Tech (#7D39EB) */}
               <div className="pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -526,7 +544,7 @@ function AuthPageContent() {
             </Button>
           </div>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

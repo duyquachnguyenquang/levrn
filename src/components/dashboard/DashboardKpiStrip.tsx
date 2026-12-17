@@ -2,6 +2,8 @@
 
 import React from "react";
 import Link from "next/link";
+import { motion } from "motion/react";
+import { AnimatedNumber, EASE_OUT_EXPO } from "@/components/ui/motion";
 import { cn } from "@/lib/utils";
 
 export interface DashboardKpiStripProps {
@@ -46,7 +48,11 @@ export function DashboardKpiStrip({
     {
       href: "/grades",
       label: "GPA",
-      value: hasGrades ? gpa4.toFixed(2) : "--",
+      valueNode: hasGrades ? (
+        <AnimatedNumber value={gpa4} decimals={2} />
+      ) : (
+        "--"
+      ),
       meta: hasGrades ? `${gpa10.toFixed(1)}/10 · ${earnedCredits} TC` : "Chưa có điểm",
       metaTone: "muted" as const,
       accentValue: false,
@@ -54,7 +60,11 @@ export function DashboardKpiStrip({
     {
       href: "/subjects",
       label: "Chuyên cần",
-      value: hasAttendance ? `${Math.round(attendanceRate)}%` : "--",
+      valueNode: hasAttendance ? (
+        <AnimatedNumber value={Math.round(attendanceRate)} formatter={(n) => `${Math.round(n)}%`} />
+      ) : (
+        "--"
+      ),
       meta:
         missedPastCount > 0
           ? `${missedPastCount} chưa bù`
@@ -67,7 +77,11 @@ export function DashboardKpiStrip({
     {
       href: "/plans",
       label: "Nhiệm vụ",
-      value: `${tasksDoneWeek}/${tasksTotalWeek}`,
+      valueNode: (
+        <>
+          <AnimatedNumber value={tasksDoneWeek} />/{tasksTotalWeek}
+        </>
+      ),
       meta: overdueTasksCount > 0 ? `${overdueTasksCount} quá hạn` : "Tuần này",
       metaTone: overdueTasksCount > 0 ? ("danger" as const) : ("muted" as const),
       accentValue: false,
@@ -75,7 +89,12 @@ export function DashboardKpiStrip({
     {
       href: "/sessions",
       label: "Tập trung",
-      value: formatDurationCompact(focusMinutesWeek),
+      valueNode: (
+        <AnimatedNumber
+          value={focusMinutesWeek}
+          formatter={(n) => formatDurationCompact(Math.round(n))}
+        />
+      ),
       meta:
         focusMinutesToday > 0
           ? `+${formatDurationCompact(focusMinutesToday)} hôm nay`
@@ -89,42 +108,48 @@ export function DashboardKpiStrip({
     <div className="rounded-lg border border-border/80 bg-card overflow-hidden">
       <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-border/60">
         {items.map((item, idx) => (
-          <Link
+          <motion.div
             key={item.label}
-            href={item.href}
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.22, delay: idx * 0.035, ease: EASE_OUT_EXPO }}
             className={cn(
-              "group block px-4 py-3.5 sm:px-5 sm:py-4 transition-colors hover:bg-muted/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7D39EB]",
               idx % 2 === 0 && "border-r lg:border-r-0 border-border/60"
             )}
           >
-            <div className="text-xs font-medium text-muted-foreground leading-none">
-              {item.label}
-            </div>
-            <div className="mt-2 flex items-baseline justify-between gap-2">
-              <span
-                className={cn(
-                  "text-2xl sm:text-[26px] font-semibold tracking-tight font-mono tabular-nums leading-none",
-                  item.accentValue ? "text-[#7D39EB]" : "text-foreground"
-                )}
-              >
-                {item.value}
-              </span>
-              <span
-                className={cn(
-                  "text-[11px] font-mono tabular-nums truncate",
-                  item.metaTone === "danger"
-                    ? "text-rose-600 dark:text-rose-400 font-medium"
-                    : item.metaTone === "warn"
-                    ? "text-amber-600 dark:text-amber-400 font-medium"
-                    : item.metaTone === "accent"
-                    ? "text-[#7D39EB] font-medium"
-                    : "text-muted-foreground"
-                )}
-              >
-                {item.meta}
-              </span>
-            </div>
-          </Link>
+            <Link
+              href={item.href}
+              className="group block px-3.5 py-2.5 sm:px-4 sm:py-3 transition-colors duration-150 hover:bg-muted/35 active:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7D39EB]"
+            >
+              <div className="text-[11px] font-medium text-muted-foreground leading-none">
+                {item.label}
+              </div>
+              <div className="mt-1.5 flex items-baseline justify-between gap-2">
+                <span
+                  className={cn(
+                    "text-xl sm:text-2xl font-semibold tracking-tight font-mono tabular-nums leading-none",
+                    item.accentValue ? "text-[#7D39EB]" : "text-foreground"
+                  )}
+                >
+                  {item.valueNode}
+                </span>
+                <span
+                  className={cn(
+                    "text-[11px] font-mono tabular-nums truncate",
+                    item.metaTone === "danger"
+                      ? "text-rose-600 dark:text-rose-400 font-medium"
+                      : item.metaTone === "warn"
+                      ? "text-amber-600 dark:text-amber-400 font-medium"
+                      : item.metaTone === "accent"
+                      ? "text-[#7D39EB] font-medium"
+                      : "text-muted-foreground"
+                  )}
+                >
+                  {item.meta}
+                </span>
+              </div>
+            </Link>
+          </motion.div>
         ))}
       </div>
     </div>

@@ -2,6 +2,8 @@
 
 import React, { useMemo } from "react";
 import Link from "next/link";
+import { motion } from "motion/react";
+import { EASE_OUT_EXPO } from "@/components/ui/motion";
 import { StudySession } from "@/lib/types";
 import { getLocalDateKey } from "@/lib/checkinUtils";
 import { cn } from "@/lib/utils";
@@ -76,16 +78,16 @@ export function DashboardFocusChart({ sessions }: DashboardFocusChartProps) {
   }, [sessions]);
 
   return (
-    <div className="rounded-lg border border-border/80 bg-card p-4 sm:p-5 flex flex-col justify-between h-full">
+    <div className="rounded-lg border border-border/80 bg-card p-3.5 sm:p-4 flex flex-col justify-between h-full min-h-0 overflow-hidden">
       {/* Header tinh gọn */}
-      <div className="flex items-baseline justify-between gap-3 pb-3 border-b border-border/60">
+      <div className="flex items-baseline justify-between gap-2 pb-2.5 border-b border-border/60 shrink-0">
         <Link
           href="/sessions"
-          className="text-sm sm:text-base font-semibold text-foreground tracking-tight hover:text-[#7D39EB] transition-colors"
+          className="text-sm font-semibold text-foreground tracking-tight hover:text-[#7D39EB] transition-colors truncate"
         >
           Tập trung 7 ngày
         </Link>
-        <div className="text-xs font-mono tabular-nums text-muted-foreground flex items-center gap-2 shrink-0">
+        <div className="text-[11px] font-mono tabular-nums text-muted-foreground flex items-center gap-1.5 shrink-0">
           <span className="font-semibold text-foreground">
             {formatMinutesTotal(totalMinutes)}
           </span>
@@ -95,16 +97,16 @@ export function DashboardFocusChart({ sessions }: DashboardFocusChartProps) {
       </div>
 
       {/* Vùng biểu đồ cột đơn sắc, 1 accent duy nhất cho Hôm nay */}
-      <div className="pt-5 pb-1 relative">
+      <div className="pt-3.5 pb-0.5 relative flex-1 min-h-[120px] flex flex-col justify-end">
         {/* Đường lưới ngang mảnh */}
-        <div className="absolute inset-x-0 top-5 bottom-9 flex flex-col justify-between pointer-events-none">
+        <div className="absolute inset-x-0 top-3.5 bottom-6 flex flex-col justify-between pointer-events-none">
           <div className="border-t border-dashed border-border/40 w-full" />
           <div className="border-t border-dashed border-border/40 w-full" />
           <div className="border-t border-border/60 w-full" />
         </div>
 
-        <div className="relative grid grid-cols-7 gap-2 sm:gap-3 items-end h-[148px]">
-          {days.map((day) => {
+        <div className="relative grid grid-cols-7 gap-1.5 items-end flex-1 min-h-0">
+          {days.map((day, idx) => {
             const pct = day.minutes > 0 ? Math.max(8, Math.round((day.minutes / maxMinutes) * 100)) : 0;
 
             return (
@@ -127,41 +129,45 @@ export function DashboardFocusChart({ sessions }: DashboardFocusChartProps) {
                   {day.minutes > 0 ? formatMinutesShort(day.minutes) : "0"}
                 </span>
 
-                {/* Khung cột */}
-                <div className="w-full max-w-[34px] flex-1 flex items-end justify-center">
+                {/* Khung cột mọc mượt từ đáy */}
+                <div className="w-full max-w-[26px] flex-1 flex items-end justify-center">
                   {day.minutes > 0 ? (
-                    <div
+                    <motion.div
+                      initial={{ scaleY: 0, opacity: 0.4 }}
+                      animate={{ scaleY: 1, opacity: 1 }}
+                      transition={{
+                        duration: 0.34,
+                        delay: idx * 0.035,
+                        ease: EASE_OUT_EXPO,
+                      }}
                       className={cn(
-                        "w-full rounded-t-sm transition-colors",
+                        "w-full rounded-t-sm transition-colors duration-150",
                         day.isToday
                           ? "bg-[#7D39EB]"
                           : "bg-foreground/15 group-hover:bg-foreground/30"
                       )}
-                      style={{ height: `${pct}%` }}
+                      style={{ height: `${pct}%`, transformOrigin: "bottom" }}
                     />
                   ) : (
                     <div className="w-full h-[2px] rounded-xs bg-border/60" />
                   )}
                 </div>
 
-                {/* Nhãn thứ & ngày */}
-                <div className="mt-2.5 flex flex-col items-center gap-0.5 leading-none">
+                {/* Nhãn thứ */}
+                <div className="mt-1.5 flex flex-col items-center leading-none">
                   <span
                     className={cn(
-                      "text-[11px] font-medium flex items-center gap-1",
+                      "text-[10px] font-medium flex items-center gap-0.5",
                       day.isToday ? "text-foreground font-semibold" : "text-muted-foreground"
                     )}
                   >
                     {day.dayLabel}
                     {day.isToday && (
                       <span
-                        className="h-1.5 w-1.5 rounded-full bg-[#C6FF33]"
+                        className="h-1 w-1 rounded-full bg-[#C6FF33]"
                         aria-hidden="true"
                       />
                     )}
-                  </span>
-                  <span className="text-[10px] font-mono tabular-nums text-muted-foreground/70 hidden sm:inline">
-                    {day.dateLabel}
                   </span>
                 </div>
               </div>
