@@ -25,7 +25,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { StudyTask, GroupProject, Subject } from "@/lib/types";
+import { StudyTask, GroupProject, Subject, ExternalActivity } from "@/lib/types";
 import { useGoogleTasks } from "@/hooks/useGoogleTasks";
 import { cn } from "@/lib/utils";
 
@@ -34,6 +34,7 @@ interface GoogleTasksModalProps {
   onClose: () => void;
   personalTasks?: StudyTask[];
   groups?: GroupProject[];
+  externalActivities?: ExternalActivity[];
   subjects?: Subject[];
 }
 
@@ -42,6 +43,7 @@ export function GoogleTasksModal({
   onClose,
   personalTasks = [],
   groups = [],
+  externalActivities = [],
   subjects = [],
 }: GoogleTasksModalProps) {
   const {
@@ -77,13 +79,15 @@ export function GoogleTasksModal({
 
   const handleSyncAll = async () => {
     setMessage(null);
-    const res = await syncAll({ personalTasks, groups, subjects });
+    const res = await syncAll({ personalTasks, groups, externalActivities, subjects });
     if (res.success) {
       setNeedsReauth(false);
       setApiDisabledUrl(null);
       setMessage({
         type: "success",
-        text: `Đã đồng bộ ${res.total || 0} nhiệm vụ lên Google Tasks (My Tasks: ${res.personalSynced || 0}, Groupworks: ${res.groupSynced || 0})!`,
+        text: `Đã đồng bộ ${res.total || 0} nhiệm vụ (My Tasks: ${res.personalSynced || 0}, Groupworks: ${res.groupSynced || 0}, Activities: ${res.externalSynced || 0})${
+          res.totalDeleted ? ` và dọn sạch ${res.totalDeleted} nhiệm vụ cũ/mẫu` : ""
+        }`,
       });
     } else {
       if (res.needsReauth) setNeedsReauth(true);
@@ -103,7 +107,9 @@ export function GoogleTasksModal({
       setApiDisabledUrl(null);
       setMessage({
         type: "success",
-        text: `Đã đồng bộ ${res.synced || 0} nhiệm vụ cá nhân vào danh sách "My Tasks"!`,
+        text: `Đã đồng bộ ${res.synced || 0} nhiệm vụ cá nhân vào "My Tasks"${
+          res.deleted ? ` và dọn sạch ${res.deleted} nhiệm vụ cũ` : ""
+        }`,
       });
     } else {
       if (res.needsReauth) setNeedsReauth(true);
@@ -123,7 +129,9 @@ export function GoogleTasksModal({
       setApiDisabledUrl(null);
       setMessage({
         type: "success",
-        text: `Đã đồng bộ ${res.synced || 0} nhiệm vụ nhóm vào danh sách "Groupworks"!`,
+        text: `Đã đồng bộ ${res.synced || 0} nhiệm vụ nhóm vào "Groupworks"${
+          res.deleted ? ` và dọn sạch ${res.deleted} nhiệm vụ cũ/mẫu` : ""
+        }`,
       });
     } else {
       if (res.needsReauth) setNeedsReauth(true);

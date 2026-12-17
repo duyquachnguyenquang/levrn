@@ -39,8 +39,8 @@ import { MobileNav } from "./MobileNav";
 import { BrandLogo } from "@/components/ui/brand-logo";
 import { useNotifications } from "@/hooks/useNotifications";
 import { useUserProfile } from "@/hooks/useUserProfile";
+import { useAppSettings } from "@/hooks/useAppSettings";
 import { ProfileModal } from "@/components/profile/ProfileModal";
-import { CURRENT_SEMESTER } from "@/lib/semesterUtils";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
@@ -65,6 +65,7 @@ export function Topbar() {
   const router = useRouter();
   const { user, signOut } = useAuth();
   const { profile } = useUserProfile();
+  const { settings } = useAppSettings();
   const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
@@ -117,7 +118,7 @@ export function Topbar() {
           </h1>
           {pathname === "/dashboard" && (
             <span className="hidden sm:inline text-xs font-mono tabular-nums text-muted-foreground shrink-0">
-              {CURRENT_SEMESTER}
+              {settings.currentSemester}
             </span>
           )}
         </div>

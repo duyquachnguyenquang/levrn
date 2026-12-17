@@ -5,10 +5,17 @@ import {
   syncAllTasksToGoogle,
   syncPersonalTasksToGoogle,
   syncGroupTasksToGoogle,
+  syncExternalTasksToGoogle,
 } from "@/lib/googleTasks";
 import { mapRowToSubject } from "@/lib/supabase";
 import { getAuthenticatedSupabase } from "@/lib/supabaseServer";
-import { GoogleCalendarIntegration, StudyTask, GroupProject, Subject } from "@/lib/types";
+import {
+  GoogleCalendarIntegration,
+  StudyTask,
+  GroupProject,
+  Subject,
+  ExternalActivity,
+} from "@/lib/types";
 
 // Lấy thông tin integration của đúng user đang đăng nhập từ Supabase
 async function getUserIntegration(
@@ -107,9 +114,9 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Lấy dữ liệu personalTasks của user hiện tại
-    let personalTasks: StudyTask[] = body.personalTasks || [];
-    if (personalTasks.length === 0) {
+    // Lấy dữ liệu personalTasks của user hiện tại (chỉ fallback DB khi client không truyền)
+    let personalTasks: StudyTask[] = Array.isArray(body.personalTasks) ? body.personalTasks : [];
+    if (!Array.isArray(body.personalTasks)) {
       const { data: taskData } = await supabase.from("study_tasks").select("*");
       if (taskData) {
         personalTasks = taskData.map((row: any) => ({
@@ -131,9 +138,9 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Lấy dữ liệu groups của user hiện tại
-    let groups: GroupProject[] = body.groups || [];
-    if (groups.length === 0) {
+    // Lấy dữ liệu groups của user hiện tại (chỉ fallback DB khi client không truyền; luôn lọc bỏ nhóm mẫu cũ)
+    let groups: GroupProject[] = Array.isArray(body.groups) ? body.groups : [];
+    if (!Array.isArray(body.groups)) {
       const { data: groupData } = await supabase.from("group_projects").select("*");
       if (groupData) {
         groups = groupData.map((row: any) => ({
@@ -158,6 +165,19 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Luôn lọc bỏ nhóm mẫu / nhiệm vụ mẫu cũ (Logistics Warriors, AI Thinkers, grp-demo, gt-initial)
+    groups = groups
+      .filter(
+        (g) =>
+          !String(g.id).startsWith("grp-demo") &&
+          !String(g.name || "").includes("Logistics Warriors") &&
+          !String(g.name || "").includes("AI Thinkers")
+      )
+      .map((g) => ({
+        ...g,
+        tasks: (g.tasks || []).filter((t) => !String(t.id).startsWith("gt-initial")),
+      }));
+
     if (action === "sync-personal") {
       const result = await syncPersonalTasksToGoogle(accessToken, personalTasks, subjects);
       return NextResponse.json({
@@ -167,6 +187,7 @@ export async function POST(request: NextRequest) {
         synced: result.synced,
         created: result.created,
         updated: result.updated,
+        deleted: result.deleted,
       });
     }
 
@@ -179,10 +200,54 @@ export async function POST(request: NextRequest) {
         synced: result.synced,
         created: result.created,
         updated: result.updated,
+        deleted: result.deleted,
       });
     }
 
-    const result = await syncAllTasksToGoogle(accessToken, personalTasks, groups, subjects);
+    // Lấy dữ liệu externalActivities của user hiện tại (chỉ fallback DB khi client không truyền)
+    let externalActivities: ExternalActivity[] = Array.isArray(body.externalActivities)
+      ? body.externalActivities
+      : [];
+    if (!Array.isArray(body.externalActivities)) {
+      const { data: extData } = await supabase.from("external_activities").select("*");
+      if (extData) {
+        externalActivities = extData.map((row: any) => ({
+          id: String(row.id),
+          code: String(row.code || "NGOÀI").toUpperCase(),
+          name: row.name || "",
+          category: row.category || "research",
+          status: row.status || "active",
+          deadline: row.deadline || undefined,
+          organizer: row.organizer || undefined,
+          driveUrl: row.drive_url || undefined,
+          referenceUrl: row.reference_url || undefined,
+          notes: row.notes || undefined,
+          tasks: Array.isArray(row.tasks) ? row.tasks : [],
+          createdAt: row.created_at || new Date().toISOString(),
+        }));
+      }
+    }
+
+    if (action === "sync-external") {
+      const result = await syncExternalTasksToGoogle(accessToken, externalActivities);
+      return NextResponse.json({
+        success: true,
+        type: "external",
+        targetList: "Activities",
+        synced: result.synced,
+        created: result.created,
+        updated: result.updated,
+        deleted: result.deleted,
+      });
+    }
+
+    const result = await syncAllTasksToGoogle(
+      accessToken,
+      personalTasks,
+      groups,
+      subjects,
+      externalActivities
+    );
 
     return NextResponse.json({
       success: true,
@@ -195,7 +260,12 @@ export async function POST(request: NextRequest) {
         targetList: "Groupworks",
         ...result.group,
       },
+      external: {
+        targetList: "Activities",
+        ...result.external,
+      },
       total: result.total,
+      totalDeleted: result.totalDeleted,
     });
   } catch (error: any) {
     console.error("Lỗi thực thi API Google Tasks Sync:", error);

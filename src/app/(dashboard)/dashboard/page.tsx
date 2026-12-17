@@ -1,16 +1,17 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { CheckCircle2 } from "lucide-react";
-import { motion, AnimatePresence } from "motion/react";
-import { EASE_OUT_EXPO } from "@/components/ui/motion";
+import { toast } from "sonner";
+import { celebrateMilestone } from "@/lib/confetti";
 import { useSubjects } from "@/hooks/useSubjects";
 import { useStudyPlans } from "@/hooks/useStudyPlans";
 import { useGroups } from "@/hooks/useGroups";
+import { useExternalActivities } from "@/hooks/useExternalActivities";
 import { useAttendance, BulkMakeupItem } from "@/hooks/useAttendance";
 import { useNotifications } from "@/hooks/useNotifications";
 import { useCourseGrades } from "@/hooks/useCourseGrades";
 import { useSessionsData } from "@/hooks/useSessionsData";
+import { useDailyUsageTime } from "@/hooks/useActiveUsageTime";
 import {
   ScheduleCalendar,
   calculateAllSessions,
@@ -49,8 +50,13 @@ export default function DashboardPage() {
     refreshTasks: refreshPlanTasks,
   } = useStudyPlans();
   const { groups, updateTaskStatus: updateGroupTaskStatus } = useGroups();
+  const {
+    activities: externalActivities,
+    toggleActivityTaskStatus,
+  } = useExternalActivities();
   const { cumulativeGPA } = useCourseGrades();
   const { sessions: studySessions } = useSessionsData();
+  const { usageByDate } = useDailyUsageTime();
 
   // Quản lý Điểm danh & Thông báo
   const {
@@ -64,7 +70,6 @@ export default function DashboardPage() {
     deleteAttendanceRecord,
   } = useAttendance(subjects);
   const { addNotification } = useNotifications();
-  const [checkinToast, setCheckinToast] = useState<string | null>(null);
   const [viewingAttendanceSubject, setViewingAttendanceSubject] = useState<Subject | null>(null);
 
   const today = useMemo(() => new Date(), []);
@@ -128,28 +133,44 @@ export default function DashboardPage() {
       });
     });
 
-    // 3. Thời gian tập trung Pomodoro 7 ngày gần nhất & hôm nay
-    const sevenDaysAgo = new Date(
-      today.getFullYear(),
-      today.getMonth(),
-      today.getDate() - 6
-    );
-    const sevenDaysAgoKey = getLocalDateKey(sevenDaysAgo);
+    externalActivities.forEach((act) => {
+      (act.tasks || []).forEach((et) => {
+        const dateStr = et.deadline ? et.deadline.substring(0, 10) : undefined;
+        const done = et.status === "done";
+        if (dateStr && dateStr >= week.start && dateStr <= week.end) {
+          tasksTotalWeek += 1;
+          if (done) tasksDoneWeek += 1;
+        }
+        if (!done && dateStr && dateStr < todayKey) {
+          overdueTasksCount += 1;
+        }
+      });
+    });
 
-    let focusMinutesWeek = 0;
-    let focusMinutesToday = 0;
+    // 3. Thời gian tập trung 7 ngày gần nhất & hôm nay (tự động đếm thời gian sử dụng app + Pomodoro)
+    const pomodoroByDate = new Map<string, number>();
     studySessions.forEach((s) => {
       if (s.mode !== "focus") return;
       const d = new Date(s.createdAt);
       if (isNaN(d.getTime())) return;
       const key = getLocalDateKey(d);
-      if (key >= sevenDaysAgoKey && key <= todayKey) {
-        focusMinutesWeek += s.durationMinutes || 0;
-      }
-      if (key === todayKey) {
-        focusMinutesToday += s.durationMinutes || 0;
-      }
+      pomodoroByDate.set(key, (pomodoroByDate.get(key) || 0) + (s.durationMinutes || 0));
     });
+
+    let focusMinutesWeek = 0;
+    let focusMinutesToday = 0;
+    for (let offset = 0; offset < 7; offset++) {
+      const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - offset);
+      const key = getLocalDateKey(d);
+      const usageSecs = usageByDate[key] || 0;
+      const usageMins = usageSecs > 0 ? Math.max(1, Math.round(usageSecs / 60)) : 0;
+      const pomMins = pomodoroByDate.get(key) || 0;
+      const dayMins = Math.max(usageMins, pomMins);
+      focusMinutesWeek += dayMins;
+      if (key === todayKey) {
+        focusMinutesToday = dayMins;
+      }
+    }
 
     return {
       missedPastCount: missedKeys.size,
@@ -159,20 +180,18 @@ export default function DashboardPage() {
       focusMinutesWeek,
       focusMinutesToday,
     };
-  }, [subjects, attendanceRecords, planTasks, groups, studySessions, today, todayKey]);
+  }, [subjects, attendanceRecords, planTasks, groups, externalActivities, studySessions, usageByDate, today, todayKey]);
 
   // Xử lý điểm danh / điểm danh bù thẳng từ Lịch học
   const handleCheckinDate = async (dateStr: string, subjectsToMark: Subject[]) => {
     if (dateStr > todayKey) {
-      setCheckinToast("Chưa đến ngày học, không thể điểm danh trước");
-      setTimeout(() => setCheckinToast(null), 3000);
+      toast.error("Chưa đến ngày học, không thể điểm danh trước");
       return { success: false, message: "Chưa đến ngày học" };
     }
 
     const res = await checkinMultipleSubjectsForDate(dateStr, subjectsToMark);
     if (!res.success && res.message) {
-      setCheckinToast(res.message);
-      setTimeout(() => setCheckinToast(null), 3000);
+      toast.error(res.message);
       return res;
     }
     if (res.success) {
@@ -207,12 +226,12 @@ export default function DashboardPage() {
         link: "/dashboard",
       });
 
-      setCheckinToast(
+      toast.success(
         isPast
-          ? `Đã điểm danh bù ngày ${dateVi} · [${codes}] (${attendedCount}/${totalWeeks})`
-          : `Đã điểm danh ngày ${dateVi} · [${codes}] (${attendedCount}/${totalWeeks})`
+          ? `Điểm danh bù ${dateVi} · [${codes}] (${attendedCount}/${totalWeeks})`
+          : `Điểm danh ${dateVi} · [${codes}] (${attendedCount}/${totalWeeks})`
       );
-      setTimeout(() => setCheckinToast(null), 4000);
+      celebrateMilestone();
     }
     return res;
   };
@@ -226,8 +245,7 @@ export default function DashboardPage() {
     if (res.success) {
       const parts = dateStr.split("-");
       const dateVi = parts.length === 3 ? `${parts[2]}/${parts[1]}` : dateStr;
-      setCheckinToast(`Đã hủy điểm danh ngày ${dateVi}`);
-      setTimeout(() => setCheckinToast(null), 3000);
+      toast(`Đã hủy điểm danh ngày ${dateVi}`);
     }
     return res;
   };
@@ -250,45 +268,19 @@ export default function DashboardPage() {
         link: "/dashboard",
       });
 
-      setCheckinToast(`Đã điểm danh bù ${res.count} buổi học`);
-      setTimeout(() => setCheckinToast(null), 4000);
+      toast.success(`Đã điểm danh bù ${res.count} buổi học`);
+      celebrateMilestone();
     }
     return res;
   };
 
   // Xử lý thông báo khi điều chỉnh lịch học trực tiếp trên Dashboard
   const handleNotifyScheduleChange = (message: string) => {
-    setCheckinToast(message);
-    setTimeout(() => setCheckinToast(null), 4000);
+    toast.success(message);
   };
 
   return (
     <div className="flex flex-col gap-3.5 lg:h-[calc(100vh-3.5rem-2.5rem)] lg:min-h-[540px] lg:overflow-hidden">
-      {/* Toast thông báo nổi góc dưới phải (AnimatePresence mượt, không đẩy bố cục) */}
-      <AnimatePresence>
-        {checkinToast && (
-          <motion.div
-            initial={{ opacity: 0, y: 10, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.98 }}
-            transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
-            className="fixed bottom-4 right-4 z-50 max-w-md px-3.5 py-2.5 rounded-lg bg-card border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 text-xs font-medium flex items-center justify-between gap-3 shadow-sm"
-          >
-            <div className="flex items-center gap-2 min-w-0">
-              <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
-              <span className="truncate">{checkinToast}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setCheckinToast(null)}
-              className="text-xs text-muted-foreground hover:text-foreground cursor-pointer font-medium shrink-0"
-            >
-              Đóng
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
       {/* Tầng 1: Thanh 4 chỉ số liền mạch (Hairline KPI Strip) */}
       <div className="shrink-0">
         <DashboardKpiStrip
@@ -338,18 +330,22 @@ export default function DashboardPage() {
             subjects={subjects}
             personalTasks={planTasks}
             groups={groups}
+            externalActivities={externalActivities}
             onTogglePersonalTask={async (taskId) => {
               await toggleTaskComplete(taskId);
             }}
             onToggleGroupTask={async (groupId, taskId, completed) => {
               await updateGroupTaskStatus(groupId, taskId, completed ? "done" : "in_progress");
             }}
+            onToggleExternalTask={async (activityId, taskId, completed) => {
+              await toggleActivityTaskStatus(activityId, taskId, completed ? "done" : "todo");
+            }}
           />
         </div>
 
         <div className="lg:col-span-3 min-h-0 flex flex-col gap-3.5">
           <div className="lg:h-[44%] shrink-0 min-h-0">
-            <DashboardFocusChart sessions={studySessions} />
+            <DashboardFocusChart sessions={studySessions} usageByDate={usageByDate} />
           </div>
           <div className="flex-1 min-h-0">
             <DashboardAttendanceProgress

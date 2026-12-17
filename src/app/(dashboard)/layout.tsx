@@ -5,6 +5,7 @@ import { Topbar } from "@/components/layout/Topbar";
 import { SidebarProvider } from "@/components/layout/SidebarContext";
 import { AuthGuard } from "@/components/auth/AuthGuard";
 import { PageTransition } from "@/components/ui/motion";
+import { UsageTimeTracker } from "@/hooks/useActiveUsageTime";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -18,6 +19,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   return (
     <AuthGuard>
       <SidebarProvider>
+        <UsageTimeTracker />
         <div className="relative min-h-screen bg-background text-foreground flex flex-row overflow-x-clip">
           {/* 1. Sidebar dọc bên trái cố định (fixed) cho desktop */}
           <Sidebar />

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { StudyTask, GroupProject, Subject } from "@/lib/types";
+import { StudyTask, GroupProject, Subject, ExternalActivity } from "@/lib/types";
 import { getSupabaseAuthHeaders, prepareGoogleOAuthCookie } from "@/lib/authHeaders";
 
 export interface GoogleTasksStatus {
@@ -58,12 +58,15 @@ export function useGoogleTasks() {
     async (params?: {
       personalTasks?: StudyTask[];
       groups?: GroupProject[];
+      externalActivities?: ExternalActivity[];
       subjects?: Subject[];
     }): Promise<{
       success: boolean;
       total?: number;
+      totalDeleted?: number;
       personalSynced?: number;
       groupSynced?: number;
+      externalSynced?: number;
       error?: string;
       needsReauth?: boolean;
       isApiDisabled?: boolean;
@@ -79,6 +82,7 @@ export function useGoogleTasks() {
             action: "sync-all",
             personalTasks: params?.personalTasks,
             groups: params?.groups,
+            externalActivities: params?.externalActivities,
             subjects: params?.subjects,
           }),
         });
@@ -88,8 +92,10 @@ export function useGoogleTasks() {
           return {
             success: true,
             total: data.total,
+            totalDeleted: data.totalDeleted,
             personalSynced: data.personal?.synced,
             groupSynced: data.group?.synced,
+            externalSynced: data.external?.synced,
           };
         }
         return {
@@ -116,6 +122,7 @@ export function useGoogleTasks() {
     }): Promise<{
       success: boolean;
       synced?: number;
+      deleted?: number;
       error?: string;
       needsReauth?: boolean;
       isApiDisabled?: boolean;
@@ -136,7 +143,7 @@ export function useGoogleTasks() {
 
         const data = await res.json();
         if (res.ok && data.success) {
-          return { success: true, synced: data.synced };
+          return { success: true, synced: data.synced, deleted: data.deleted };
         }
         return {
           success: false,
@@ -162,6 +169,7 @@ export function useGoogleTasks() {
     }): Promise<{
       success: boolean;
       synced?: number;
+      deleted?: number;
       error?: string;
       needsReauth?: boolean;
       isApiDisabled?: boolean;
@@ -182,7 +190,7 @@ export function useGoogleTasks() {
 
         const data = await res.json();
         if (res.ok && data.success) {
-          return { success: true, synced: data.synced };
+          return { success: true, synced: data.synced, deleted: data.deleted };
         }
         return {
           success: false,

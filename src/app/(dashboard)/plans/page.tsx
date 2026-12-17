@@ -4,15 +4,21 @@ import React, { useState, useMemo, useCallback } from "react";
 import { useSubjects } from "@/hooks/useSubjects";
 import { useStudyPlans } from "@/hooks/useStudyPlans";
 import { useGroups } from "@/hooks/useGroups";
-import { PlanHeader } from "@/components/plans/PlanHeader";
-import { PlanToolbar } from "@/components/plans/PlanToolbar";
+import { useExternalActivities } from "@/hooks/useExternalActivities";
+import { PlanHeader, PlanSectionTab } from "@/components/plans/PlanHeader";
+import { PlanToolbar, PlanSortKey } from "@/components/plans/PlanToolbar";
 import { TaskListView } from "@/components/plans/TaskListView";
 import { TaskFormDialog } from "@/components/plans/TaskFormDialog";
+import { ExternalActivitiesSection } from "@/components/plans/ExternalActivitiesSection";
+import { ExternalActivityModal } from "@/components/plans/ExternalActivityModal";
+import { ExternalActivityDetailDialog } from "@/components/plans/ExternalActivityDetailDialog";
 import { GoogleTasksModal } from "@/components/tasks/GoogleTasksModal";
 import {
   StudyTask,
   StudyTaskFormData,
   StudyTaskStatus,
+  ExternalActivity,
+  ExternalActivityFormData,
 } from "@/lib/types";
 
 // Helper lấy ngày YYYY-MM-DD
@@ -37,6 +43,27 @@ export default function PlansPage() {
   const { subjects } = useSubjects();
   const { groups } = useGroups();
   const {
+    activities: externalActivities,
+    stats: externalStats,
+    addActivity,
+    updateActivity,
+    deleteActivity,
+    addTaskToActivity,
+    toggleActivityTaskStatus,
+    deleteActivityTask,
+    refreshActivities,
+  } = useExternalActivities();
+
+  const [activeSection, setActiveSection] = useState<PlanSectionTab>("subjects");
+  const [activityModalOpen, setActivityModalOpen] = useState(false);
+  const [editingActivity, setEditingActivity] = useState<ExternalActivity | null>(null);
+  const [detailActivityId, setDetailActivityId] = useState<string | null>(null);
+
+  const currentDetailActivity = useMemo(
+    () => externalActivities.find((a) => a.id === detailActivityId) || null,
+    [externalActivities, detailActivityId]
+  );
+  const {
     tasks,
     isLoading,
     isSupabaseActive,
@@ -54,8 +81,9 @@ export default function PlansPage() {
   // Google Tasks modal
   const [isGoogleTasksOpen, setIsGoogleTasksOpen] = useState(false);
 
-  // Bộ lọc
+  // Bộ lọc & Sắp xếp
   const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState<PlanSortKey>("deadline_asc");
   const [selectedSubjectId, setSelectedSubjectId] = useState("ALL");
   const [selectedClassification, setSelectedClassification] = useState("ALL");
   const [selectedTimeFilter, setSelectedTimeFilter] = useState("ALL");
@@ -161,17 +189,26 @@ export default function PlansPage() {
       return true;
     });
 
-    // Sắp xếp từ ngày gần nhất đến ngày xa nhất (task quá hạn / gần hạn nhất nằm đầu)
+    const priorityRank: Record<string, number> = { urgent: 4, high: 3, medium: 2, low: 1 };
     return [...filtered].sort((a, b) => {
+      if (sortBy === "name_asc") {
+        return a.title.localeCompare(b.title, "vi");
+      }
+      if (sortBy === "priority_desc") {
+        const pA = priorityRank[a.priority || "medium"] || 2;
+        const pB = priorityRank[b.priority || "medium"] || 2;
+        if (pA !== pB) return pB - pA;
+      }
       const tsA = getTaskSortTimestamp(a);
       const tsB = getTaskSortTimestamp(b);
-      if (tsA !== tsB) return tsA - tsB;
+      if (tsA !== tsB) return sortBy === "deadline_desc" ? tsB - tsA : tsA - tsB;
       if (a.status !== b.status) return a.status === "completed" ? 1 : -1;
       return a.title.localeCompare(b.title, "vi");
     });
   }, [
     tasks,
     searchQuery,
+    sortBy,
     selectedSubjectId,
     selectedClassification,
     selectedPriority,
@@ -182,15 +219,27 @@ export default function PlansPage() {
   // Làm mới dữ liệu
   const handleRefresh = async () => {
     setIsRefreshing(true);
-    await refreshTasks();
+    await Promise.all([refreshTasks(), refreshActivities()]);
     setIsRefreshing(false);
   };
 
-  // Mở Dialog thêm mới
+  // Mở Dialog thêm mới theo phân khu đang mở
   const handleAddNew = () => {
+    if (activeSection === "external") {
+      setEditingActivity(null);
+      setActivityModalOpen(true);
+      return;
+    }
     setEditingTask(null);
     setDialogStatus("todo");
     setTaskDialogOpen(true);
+  };
+
+  const handleActivitySubmit = async (formData: ExternalActivityFormData) => {
+    if (editingActivity) {
+      return await updateActivity(editingActivity.id, formData);
+    }
+    return await addActivity(formData);
   };
 
   // Mở Dialog thêm mới với trạng thái chỉ định từ cột Kanban
@@ -222,11 +271,14 @@ export default function PlansPage() {
   };
 
   return (
-    <div className="flex flex-col gap-4 h-[calc(100vh-4rem-2rem)] sm:h-[calc(100vh-4rem-3rem)] lg:h-[calc(100vh-4rem-4rem)] min-h-[480px] overflow-hidden animate-in fade-in-50 duration-300">
+    <div className="flex flex-col gap-3.5 h-[calc(100vh-3.5rem-1.75rem)] sm:h-[calc(100vh-3.5rem-2rem)] lg:h-[calc(100vh-3.5rem-2.5rem)] min-h-[480px] overflow-hidden">
       {/* 1. Header Trang + Thanh công cụ (Ghim cố định phía trên) */}
       <div className="shrink-0 space-y-4">
         <PlanHeader
           stats={stats}
+          activeSection={activeSection}
+          onChangeSection={setActiveSection}
+          externalCount={externalActivities.length}
           isRefreshing={isRefreshing}
           onRefresh={handleRefresh}
           onAddNew={handleAddNew}
@@ -235,24 +287,34 @@ export default function PlansPage() {
           errorMessage={errorMessage}
         />
 
-        <PlanToolbar
-          searchQuery={searchQuery}
-          onSearchQueryChange={setSearchQuery}
-          selectedSubjectId={selectedSubjectId}
-          onSelectSubjectId={setSelectedSubjectId}
-          selectedClassification={selectedClassification}
-          onSelectClassification={setSelectedClassification}
-          selectedTimeFilter={selectedTimeFilter}
-          onSelectTimeFilter={setSelectedTimeFilter}
-          selectedPriority={selectedPriority}
-          onSelectPriority={setSelectedPriority}
-          onResetFilters={handleResetFilters}
-          subjects={subjects}
-        />
+        {activeSection === "subjects" && (
+          <PlanToolbar
+            searchQuery={searchQuery}
+            onSearchQueryChange={setSearchQuery}
+            sortBy={sortBy}
+            onSortByChange={setSortBy}
+            selectedSubjectId={selectedSubjectId}
+            onSelectSubjectId={setSelectedSubjectId}
+            selectedClassification={selectedClassification}
+            onSelectClassification={setSelectedClassification}
+            selectedTimeFilter={selectedTimeFilter}
+            onSelectTimeFilter={setSelectedTimeFilter}
+            selectedPriority={selectedPriority}
+            onSelectPriority={setSelectedPriority}
+            onResetFilters={handleResetFilters}
+            subjects={subjects}
+          />
+        )}
       </div>
 
-      {/* 3. Khu vực hiển thị danh sách nhiệm vụ (Chỉ dạng List, chỉ cuộn phần thân) */}
-      {isLoading ? (
+      {/* 3. Khu vực hiển thị danh sách theo phân khu đang chọn */}
+      {activeSection === "external" ? (
+        <ExternalActivitiesSection
+          activities={externalActivities}
+          stats={externalStats}
+          onSelectActivity={(act) => setDetailActivityId(act.id)}
+        />
+      ) : isLoading ? (
         <div className="flex-1 flex flex-col items-center justify-center space-y-3">
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#7D39EB] border-t-transparent" />
           <p className="text-xs text-muted-foreground font-medium">Đang tải kế hoạch học tập...</p>
@@ -268,7 +330,7 @@ export default function PlansPage() {
         />
       )}
 
-      {/* 4. Dialog Thêm / Sửa Nhiệm vụ */}
+      {/* 4. Dialog Thêm / Sửa Nhiệm vụ Môn học */}
       <TaskFormDialog
         open={taskDialogOpen}
         onOpenChange={setTaskDialogOpen}
@@ -279,12 +341,44 @@ export default function PlansPage() {
         subjects={subjects}
       />
 
+      {/* 5. Dialog Tạo / Sửa Hoạt động ngoài */}
+      <ExternalActivityModal
+        open={activityModalOpen}
+        onOpenChange={setActivityModalOpen}
+        initialData={editingActivity}
+        onSubmit={handleActivitySubmit}
+      />
+
+      {/* 6. Dialog Chi tiết Hoạt động ngoài & Quản lý Đầu việc / Mốc */}
+      <ExternalActivityDetailDialog
+        open={Boolean(currentDetailActivity)}
+        onOpenChange={(open) => {
+          if (!open) setDetailActivityId(null);
+        }}
+        activity={currentDetailActivity}
+        onEditActivity={(act) => {
+          setEditingActivity(act);
+          setActivityModalOpen(true);
+        }}
+        onDeleteActivity={async (id) => {
+          await deleteActivity(id);
+        }}
+        onAddTask={addTaskToActivity}
+        onToggleTask={async (actId, taskId) => {
+          await toggleActivityTaskStatus(actId, taskId);
+        }}
+        onDeleteTask={async (actId, taskId) => {
+          await deleteActivityTask(actId, taskId);
+        }}
+      />
+
       {/* Google Tasks Sync Modal */}
       <GoogleTasksModal
         isOpen={isGoogleTasksOpen}
         onClose={() => setIsGoogleTasksOpen(false)}
         personalTasks={tasks}
         groups={groups}
+        externalActivities={externalActivities}
         subjects={subjects}
       />
     </div>

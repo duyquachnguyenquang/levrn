@@ -39,3 +39,13 @@ Mọi màn hình, component, modal, bảng dữ liệu và trang mới trong d�
 ## 5. Stat Cards tinh gọn
 - Thẻ thống kê chỉ hiển thị **nhãn gọn (Sentence case) + chỉ số lớn + thông tin ngữ cảnh phụ**.
 - **KHÔNG** thêm ô icon màu trang trí (filler icon box) ở góc phải của từng stat card.
+
+## 6. Thanh Tìm kiếm, Sắp xếp & Bộ lọc đồng nhất (Unified List Toolbar)
+Áp dụng **BẮT BUỘC** cho tất cả trang/phân khu danh sách hiện có và mọi tính năng mới phát triển sau này:
+- **Vị trí cố định:** Luôn đặt **ngay bên dưới bộ các box thông tin (`<KpiStrip />`)** và phía trên bảng/danh sách dữ liệu.
+- **Không box bao quanh:** **TUYỆT ĐỐI KHÔNG** bọc cả thanh công cụ trong khung viền / nền xám nhạt (`bg-card p-2 border shadow-xs`).
+- **Bộ 3 công cụ trải dài hết chiều ngang (`w-full flex flex-row items-center gap-2`):**
+  1. **Thanh tìm kiếm (`flex-1 min-w-0`):** Ô `<Input>` giãn đầy hết chiều ngang còn lại, `bg-card border-border/80 rounded-md min-h-[40px] h-10 sm:h-9`, có icon `<Search />` trái và nút `<X />` xóa nhanh bên phải khi có từ khóa.
+  2. **Nút Sắp xếp (Icon-only `<ArrowUpDown />`):** `min-h-[40px] min-w-[40px] h-10 w-10 sm:min-h-0 sm:min-w-0 sm:h-9 sm:w-9 rounded-md border border-border/80 bg-card shrink-0`, mở `Popover` chọn tiêu chí sắp xếp; nhấn màu `#7D39EB` khi đang sắp xếp khác mặc định.
+  3. **Nút Bộ lọc (Icon-only `<Filter />`):** `min-h-[40px] min-w-[40px] h-10 w-10 sm:min-h-0 sm:min-w-0 sm:h-9 sm:w-9 rounded-md border border-border/80 bg-card shrink-0`, mở `Popover` chọn điều kiện lọc; hiện badge số lượng nhỏ ở góc khi đang bật bộ lọc.
+- **Ưu tiên tái sử dụng component chuẩn `<ListToolbar />`** tại `src/components/ui/list-toolbar.tsx`.

@@ -9,9 +9,12 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { LedTicker } from "@/components/ui/led-ticker";
+import { KpiStrip } from "@/components/ui/kpi-strip";
+import { AnimatedNumber, LAYOUT_SPRING } from "@/components/ui/motion";
 import { cn } from "@/lib/utils";
+import { motion } from "motion/react";
+
+export type PlanSectionTab = "subjects" | "external";
 
 interface PlanHeaderProps {
   stats: {
@@ -22,6 +25,9 @@ interface PlanHeaderProps {
     totalCount: number;
     weekProgressPercent: number;
   };
+  activeSection?: PlanSectionTab;
+  onChangeSection?: (section: PlanSectionTab) => void;
+  externalCount?: number;
   isRefreshing: boolean;
   onRefresh: () => void;
   onAddNew: () => void;
@@ -32,6 +38,9 @@ interface PlanHeaderProps {
 
 export function PlanHeader({
   stats,
+  activeSection = "subjects",
+  onChangeSection,
+  externalCount = 0,
   isRefreshing,
   onRefresh,
   onAddNew,
@@ -40,12 +49,56 @@ export function PlanHeader({
   errorMessage,
 }: PlanHeaderProps) {
   return (
-    <div className="space-y-4 animate-in fade-in-50 duration-300">
-      {/* 1. Header Trang phẳng chuẩn Swiss Tech */}
+    <div className="space-y-4">
+      {/* 1. Header Trang phẳng chuẩn Swiss Tech + Chuyển phân khu Môn học / Hoạt động ngoài */}
       <div className="flex flex-row items-center justify-between gap-2 sm:gap-4 pb-2.5 border-b border-border/60">
-        <h2 className="text-xl sm:text-2xl font-semibold text-foreground tracking-tight truncate">
-          Kế hoạch
-        </h2>
+        <div className="flex items-center gap-3 min-w-0">
+          <h2 className="text-xl sm:text-2xl font-semibold text-foreground tracking-tight truncate">
+            Kế hoạch
+          </h2>
+
+          {onChangeSection && (
+            <div className="inline-flex items-center p-0.5 rounded-md bg-muted/60 border border-border/70 shrink-0">
+              {(
+                [
+                  { key: "subjects", label: "Môn học", count: stats.totalCount },
+                  { key: "external", label: "Hoạt động ngoài", count: externalCount },
+                ] as const
+              ).map((tab) => {
+                const isActive = activeSection === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => onChangeSection(tab.key)}
+                    className={cn(
+                      "relative px-2.5 sm:px-3 h-7 rounded-sm text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5",
+                      isActive ? "text-white font-semibold" : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="plans-section-tab"
+                        transition={LAYOUT_SPRING}
+                        className="absolute inset-0 rounded-sm bg-[#7D39EB]"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="relative z-10">{tab.label}</span>
+                    <span
+                      className={cn(
+                        "relative z-10 text-[10px] font-mono tabular-nums",
+                        isActive ? "text-white/80" : "text-muted-foreground"
+                      )}
+                    >
+                      {tab.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
 
         {/* Cụm nút thao tác bên phải: Google Tasks + Làm mới + Thêm (+) */}
         <div className="flex items-center gap-2 shrink-0">
@@ -79,8 +132,8 @@ export function PlanHeader({
             size="icon"
             onClick={onAddNew}
             className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 bg-[#7D39EB] hover:bg-[#6826d4] text-white rounded-md transition-colors duration-150 active:scale-95 shrink-0 cursor-pointer"
-            title="Thêm nhiệm vụ"
-            aria-label="Thêm nhiệm vụ"
+            title={activeSection === "external" ? "Thêm hoạt động ngoài" : "Thêm nhiệm vụ"}
+            aria-label={activeSection === "external" ? "Thêm hoạt động ngoài" : "Thêm nhiệm vụ"}
           >
             <Plus className="h-4.5 w-4.5 stroke-[3]" />
           </Button>
@@ -110,99 +163,45 @@ export function PlanHeader({
         </div>
       )}
 
-      {/* 2. 4 Box chỉ số tinh gọn (Unslop: tập trung số liệu, không ô icon màu filler) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-3.5">
-        {/* Box 1: Số nhiệm vụ Quá hạn */}
-        <Card
-          className={cn(
-            "rounded-lg border bg-card p-3.5 sm:p-4 transition-colors",
-            stats.overdueCount > 0
-              ? "border-destructive/50 bg-destructive/[0.04]"
-              : "border-border/80 hover:border-border"
-          )}
-        >
-          <span
-            className={cn(
-              "text-xs font-medium block truncate",
-              stats.overdueCount > 0 ? "text-destructive" : "text-muted-foreground"
-            )}
-          >
-            Quá hạn
-          </span>
-          <LedTicker className="mt-1.5">
-            <div className="flex items-baseline gap-1.5">
-              <span
-                className={cn(
-                  "text-xl sm:text-2xl font-bold font-mono",
-                  stats.overdueCount > 0 ? "text-destructive" : "text-foreground"
-                )}
-              >
-                {stats.overdueCount}
-              </span>
-              <span className="text-xs font-medium text-muted-foreground">
-                nhiệm vụ
-              </span>
-            </div>
-          </LedTicker>
-        </Card>
-
-        {/* Box 2: Số nhiệm vụ trong tuần */}
-        <Card className="rounded-lg border border-border/80 bg-card p-3.5 sm:p-4 transition-colors hover:border-border">
-          <span className="text-xs font-medium text-muted-foreground block truncate">
-            Trong tuần
-          </span>
-          <LedTicker className="mt-1.5">
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-xl sm:text-2xl font-bold font-mono text-foreground">
-                {stats.weekCount}
-              </span>
-              <span className="text-xs font-medium text-muted-foreground">nhiệm vụ</span>
-            </div>
-          </LedTicker>
-        </Card>
-
-        {/* Box 3: Số nhiệm vụ đã hoàn thành */}
-        <Card className="rounded-lg border border-border/80 bg-card p-3.5 sm:p-4 transition-colors hover:border-border">
-          <span className="text-xs font-medium text-muted-foreground block truncate">
-            Đã hoàn thành
-          </span>
-          <LedTicker className="mt-1.5">
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-xl sm:text-2xl font-bold font-mono text-[#10B981] dark:text-[#C6FF33]">
-                {stats.totalCompleted}
-              </span>
-              <span className="text-xs font-medium text-muted-foreground font-mono">
-                /{stats.totalCount}
-              </span>
-            </div>
-          </LedTicker>
-        </Card>
-
-        {/* Box 4: Tiến độ theo tuần */}
-        <Card className="rounded-lg border border-border/80 bg-card p-3.5 sm:p-4 flex flex-col justify-between transition-colors hover:border-border">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">
-              Tiến độ tuần
-            </span>
-            <span className="text-xs font-bold font-mono text-foreground">
-              {stats.weekProgressPercent}%
-            </span>
-          </div>
-
-          <div className="mt-2.5">
-            <div className="w-full bg-muted rounded-sm h-1.5 overflow-hidden">
-              <div
-                className="bg-[#C6FF33] h-full rounded-sm transition-colors duration-300"
-                style={{ width: `${stats.weekProgressPercent}%` }}
-              />
-            </div>
-            <div className="flex justify-between items-center text-[11px] text-muted-foreground mt-1.5 font-medium font-mono">
-              <span>{stats.weekCompletedCount} xong</span>
-              <span>{stats.weekCount - stats.weekCompletedCount} còn lại</span>
-            </div>
-          </div>
-        </Card>
-      </div>
+      {/* 2. Thanh KPI Strip hairline đồng bộ Dashboard — chỉ hiển thị cho phân khu Môn học */}
+      {activeSection === "subjects" && (
+        <KpiStrip
+          items={[
+            {
+              label: "Quá hạn",
+              value: <AnimatedNumber value={stats.overdueCount} />,
+              meta: stats.overdueCount > 0 ? "Cần xử lý" : "Ổn định",
+              valueTone: stats.overdueCount > 0 ? "danger" : "default",
+              metaTone: stats.overdueCount > 0 ? "danger" : "default",
+            },
+            {
+              label: "Trong tuần",
+              value: <AnimatedNumber value={stats.weekCount} />,
+              meta: `${stats.weekCount - stats.weekCompletedCount} còn lại`,
+            },
+            {
+              label: "Đã hoàn thành",
+              value: (
+                <>
+                  <AnimatedNumber value={stats.totalCompleted} />/{stats.totalCount}
+                </>
+              ),
+              meta: "Tổng",
+            },
+            {
+              label: "Tiến độ tuần",
+              value: (
+                <AnimatedNumber
+                  value={stats.weekProgressPercent}
+                  suffix="%"
+                />
+              ),
+              meta: `${stats.weekCompletedCount} xong`,
+              valueTone: stats.weekProgressPercent > 0 ? "accent" : "default",
+            },
+          ]}
+        />
+      )}
     </div>
   );
 }

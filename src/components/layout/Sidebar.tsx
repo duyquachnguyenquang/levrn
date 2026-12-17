@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -8,16 +8,14 @@ import {
   BookOpen,
   GraduationCap,
   CalendarRange,
-  ArrowUpRight,
-  ChevronLeft,
-  ChevronRight,
   Users,
   Bell,
-  Timer,
+  Settings,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { BrandLogo } from "@/components/ui/brand-logo";
 import { useSidebar } from "./SidebarContext";
+import { SettingsModal } from "@/components/settings/SettingsModal";
 import { motion } from "motion/react";
 import { LAYOUT_SPRING } from "@/components/ui/motion";
 
@@ -69,9 +67,12 @@ interface SidebarProps {
  */
 export function Sidebar({ className }: SidebarProps) {
   const pathname = usePathname();
-  const { isCollapsed, toggleSidebar } = useSidebar();
+  const { isCollapsed } = useSidebar();
+  const [hoveredHref, setHoveredHref] = useState<string | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   return (
+    <>
     <aside
       className={cn(
         "hidden lg:flex flex-col bg-[#0D0F14] text-white h-screen fixed left-0 top-0 bottom-0 z-30 select-none border-r border-white/[0.08] justify-between group/sidebar overflow-y-auto overflow-x-hidden",
@@ -79,23 +80,6 @@ export function Sidebar({ className }: SidebarProps) {
         className
       )}
     >
-      {/* Nút mũi tên chuyển đổi giữa rút gọn và đầy đủ */}
-      <button
-        onClick={toggleSidebar}
-        aria-label={isCollapsed ? "Mở rộng thanh menu" : "Thu gọn thanh menu"}
-        title={isCollapsed ? "Mở rộng thanh menu" : "Thu gọn thanh menu"}
-        className={cn(
-          "absolute -right-3 top-4 z-40 h-6 w-6 rounded-md bg-[#161820] border border-white/15 flex items-center justify-center text-zinc-400 hover:text-white hover:border-white/30 transition-colors duration-150 cursor-pointer active:scale-95",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB]"
-        )}
-      >
-        {isCollapsed ? (
-          <ChevronRight className="h-3.5 w-3.5" />
-        ) : (
-          <ChevronLeft className="h-3.5 w-3.5" />
-        )}
-      </button>
-
       <div>
         {/* Header Logo */}
         <div
@@ -126,24 +110,40 @@ export function Sidebar({ className }: SidebarProps) {
         </div>
 
         {/* Navigation Menu Links */}
-        <nav className={cn("py-3 space-y-1", isCollapsed ? "px-2" : "px-2.5")}>
+        <nav
+          onMouseLeave={() => setHoveredHref(null)}
+          className={cn("py-3 space-y-1", isCollapsed ? "px-2" : "px-2.5")}
+        >
           {navigationItems.map((item) => {
             const isActive =
               pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const isHovered = hoveredHref === item.href;
             const Icon = item.icon;
 
             return (
-              <div key={item.href} className="relative group/nav">
+              <div
+                key={item.href}
+                onMouseEnter={() => setHoveredHref(item.href)}
+                className="relative group/nav"
+              >
+                {isHovered && !isActive && (
+                  <motion.span
+                    layoutId="sidebar-hover-pill"
+                    transition={LAYOUT_SPRING}
+                    className="absolute inset-0 rounded-md bg-white/[0.05] pointer-events-none"
+                    aria-hidden="true"
+                  />
+                )}
                 <Link
                   href={item.href}
                   className={cn(
-                    "flex items-center rounded-md text-sm font-medium transition-colors duration-150 relative group",
+                    "flex items-center rounded-md text-sm font-medium transition-colors duration-150 relative z-10 group",
                     isCollapsed
                       ? "justify-center h-9 w-full"
                       : "gap-3 px-3 h-9",
                     isActive
                       ? "bg-white/[0.08] text-white font-semibold"
-                      : "text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]"
+                      : "text-zinc-400 hover:text-zinc-100"
                   )}
                 >
                   {isActive && (
@@ -182,30 +182,25 @@ export function Sidebar({ className }: SidebarProps) {
         </nav>
       </div>
 
-      {/* Chân Sidebar: Lối tắt Phiên tập trung (phẳng hairline) */}
+      {/* Chân Sidebar: Khu vực Cài đặt (SettingsModal) */}
       <div className={cn("p-2.5 border-t border-white/[0.06]", isCollapsed && "px-2")}>
-        <Link
-          href="/sessions"
+        <button
+          type="button"
+          onClick={() => setSettingsOpen(true)}
           className={cn(
-            "flex items-center rounded-md text-xs font-medium transition-colors duration-150",
-            isCollapsed
-              ? "justify-center h-9 w-full"
-              : "justify-between px-3 h-9",
-            pathname.startsWith("/sessions")
-              ? "bg-white/[0.08] text-white font-semibold"
-              : "text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]"
+            "w-full flex items-center rounded-md text-xs font-medium transition-colors duration-150 cursor-pointer text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.06]",
+            isCollapsed ? "justify-center h-9" : "gap-2.5 px-3 h-9"
           )}
-          title="Phiên tập trung"
+          title="Cài đặt"
+          aria-label="Cài đặt"
         >
-          <span className="flex items-center gap-2.5 min-w-0">
-            <Timer className="h-4 w-4 shrink-0" />
-            {!isCollapsed && <span className="truncate">Tập trung</span>}
-          </span>
-          {!isCollapsed && (
-            <ArrowUpRight className="h-3.5 w-3.5 text-zinc-500 shrink-0" />
-          )}
-        </Link>
+          <Settings className="h-4 w-4 shrink-0" />
+          {!isCollapsed && <span className="truncate">Cài đặt</span>}
+        </button>
       </div>
     </aside>
+
+    <SettingsModal open={settingsOpen} onOpenChange={setSettingsOpen} />
+    </>
   );
 }

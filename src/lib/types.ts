@@ -634,3 +634,86 @@ export interface AppNotification {
 
 export type AppNotificationFormData = Omit<AppNotification, "id" | "read" | "createdAt">;
 
+// ============================================================================
+// HOẠT ĐỘNG NGOÀI (NGHIÊN CỨU KHOA HỌC, CUỘC THI, CHỨNG CHỈ, DỰ ÁN...)
+// ============================================================================
+
+export type ExternalActivityCategory =
+  | "research"    // Nghiên cứu khoa học
+  | "competition" // Cuộc thi học thuật
+  | "certificate" // Chứng chỉ
+  | "project"     // Dự án cá nhân
+  | "other";      // Khác
+
+export type ExternalActivityStatus = "active" | "paused" | "completed";
+export type ExternalTaskStatus = "todo" | "in_progress" | "done";
+
+export const EXTERNAL_ACTIVITY_CATEGORIES: Record<
+  ExternalActivityCategory,
+  { key: ExternalActivityCategory; label: string; color: string; badgeClass: string }
+> = {
+  research: {
+    key: "research",
+    label: "Nghiên cứu",
+    color: "#7D39EB",
+    badgeClass: "bg-[#7D39EB]/15 text-[#7D39EB] border-[#7D39EB]/30",
+  },
+  competition: {
+    key: "competition",
+    label: "Cuộc thi",
+    color: "#F59E0B",
+    badgeClass: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30",
+  },
+  certificate: {
+    key: "certificate",
+    label: "Chứng chỉ",
+    color: "#06B6D4",
+    badgeClass: "bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border-cyan-500/30",
+  },
+  project: {
+    key: "project",
+    label: "Dự án",
+    color: "#10B981",
+    badgeClass: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30",
+  },
+  other: {
+    key: "other",
+    label: "Khác",
+    color: "#EC4899",
+    badgeClass: "bg-pink-500/15 text-pink-600 dark:text-pink-400 border-pink-500/30",
+  },
+};
+
+export interface ExternalActivityTask {
+  id: string;
+  activityId: string;
+  title: string;
+  milestone?: string;       // Giai đoạn / Mốc (VD: "Đề cương", "Vòng loại", "Chung kết")
+  deadline?: string;        // YYYY-MM-DD hoặc YYYY-MM-DDTHH:mm
+  priority: StudyPriority;
+  status: ExternalTaskStatus;
+  materialUrl?: string;     // Link tài liệu
+  submissionUrl?: string;   // Link nộp bài
+  notes?: string;
+  createdAt: string;
+}
+
+export interface ExternalActivity {
+  id: string;
+  code: string;             // Mã ngắn hiển thị cố định w-14 (VD: "NCKH", "CASE", "IELTS")
+  name: string;             // Tên hoạt động / cuộc thi / đề tài
+  category: ExternalActivityCategory;
+  status: ExternalActivityStatus;
+  deadline?: string;        // Hạn chót tổng (YYYY-MM-DD hoặc YYYY-MM-DDTHH:mm)
+  organizer?: string;       // GV hướng dẫn / Đơn vị tổ chức
+  driveUrl?: string;        // Link Google Drive tài liệu
+  referenceUrl?: string;    // Link thể lệ cuộc thi / cổng nộp bài
+  notes?: string;
+  tasks: ExternalActivityTask[];
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export type ExternalActivityFormData = Omit<ExternalActivity, "id" | "createdAt" | "updatedAt">;
+
+

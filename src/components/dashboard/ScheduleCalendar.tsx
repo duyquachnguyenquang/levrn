@@ -52,7 +52,7 @@ import {
 import { ScheduleExceptionModal } from "./ScheduleExceptionModal";
 import { GoogleCalendarModal } from "@/components/calendar/GoogleCalendarModal";
 import { motion, AnimatePresence } from "motion/react";
-import { EASE_OUT_EXPO } from "@/components/ui/motion";
+import { EASE_OUT_EXPO, LAYOUT_SPRING } from "@/components/ui/motion";
 import { useStudyPlans } from "@/hooks/useStudyPlans";
 import { useAttendance, BulkMakeupItem } from "@/hooks/useAttendance";
 import { cn } from "@/lib/utils";
@@ -1138,7 +1138,7 @@ export function ScheduleCalendar({
                       className={cn(
                         "relative h-9 sm:h-10 w-full rounded-md flex flex-col items-center justify-between p-1 transition-colors duration-150 cursor-pointer text-xs font-medium select-none group border",
                         cell.isSelected
-                          ? "bg-[#7D39EB] text-white border-[#7D39EB] font-semibold z-10"
+                          ? "text-white border-[#7D39EB] font-semibold z-10"
                           : cell.isToday
                           ? "border-[#C6FF33] text-foreground font-semibold bg-[#C6FF33]/10"
                           : isCellPastUnchecked
@@ -1148,6 +1148,14 @@ export function ScheduleCalendar({
                           : "bg-muted/10 border-transparent text-muted-foreground/30 hover:bg-muted/30"
                       )}
                     >
+                      {cell.isSelected && (
+                        <motion.span
+                          layoutId="calendar-selected-day"
+                          transition={LAYOUT_SPRING}
+                          className="absolute inset-0 rounded-[5px] bg-[#7D39EB] -z-10"
+                          aria-hidden="true"
+                        />
+                      )}
                       {/* Hàng trên: Số ngày, Dấu hiệu chưa điểm danh & Huy hiệu hạn chót */}
                       <div className="w-full flex items-center justify-between px-0.5">
                         <span className="text-xs sm:text-sm leading-none font-bold flex items-center gap-1">

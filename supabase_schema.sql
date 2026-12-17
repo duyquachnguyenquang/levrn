@@ -582,3 +582,47 @@ CREATE TRIGGER on_auth_user_created
     AFTER INSERT ON auth.users
     FOR EACH ROW
     EXECUTE FUNCTION public.handle_new_user();
+
+-- ====================================================================
+-- 13. Bảng external_activities (Lập kế hoạch Hoạt động ngoài: NCKH, Cuộc thi, Chứng chỉ...)
+-- ====================================================================
+CREATE TABLE IF NOT EXISTS public.external_activities (
+    id TEXT PRIMARY KEY,
+    user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE DEFAULT auth.uid(),
+    code VARCHAR(16) NOT NULL,
+    name TEXT NOT NULL,
+    category VARCHAR(30) NOT NULL DEFAULT 'research',
+    status VARCHAR(30) NOT NULL DEFAULT 'active',
+    deadline TEXT,
+    organizer TEXT,
+    drive_url TEXT,
+    reference_url TEXT,
+    notes TEXT,
+    tasks JSONB NOT NULL DEFAULT '[]'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.external_activities
+    ALTER COLUMN user_id SET DEFAULT auth.uid();
+
+CREATE INDEX IF NOT EXISTS idx_external_activities_user_id
+    ON public.external_activities (user_id);
+
+ALTER TABLE public.external_activities ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Users can read own external_activities" ON public.external_activities;
+CREATE POLICY "Users can read own external_activities" ON public.external_activities
+    FOR SELECT USING (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users can insert own external_activities" ON public.external_activities;
+CREATE POLICY "Users can insert own external_activities" ON public.external_activities
+    FOR INSERT WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users can update own external_activities" ON public.external_activities;
+CREATE POLICY "Users can update own external_activities" ON public.external_activities
+    FOR UPDATE USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users can delete own external_activities" ON public.external_activities;
+CREATE POLICY "Users can delete own external_activities" ON public.external_activities
+    FOR DELETE USING (auth.uid() = user_id);

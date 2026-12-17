@@ -14,6 +14,7 @@ import {
   Subject,
   StudyTask,
   GroupProject,
+  ExternalActivity,
 } from "@/lib/types";
 import {
   CheckSquare,
@@ -32,17 +33,18 @@ import {
   CalendarDays,
   ListTodo,
   ExternalLink,
+  Compass,
 } from "lucide-react";
 import { MarqueeText } from "@/components/ui/marquee-text";
 import { getLocalDateKey } from "@/lib/checkinUtils";
 import { GoogleTasksModal } from "@/components/tasks/GoogleTasksModal";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "motion/react";
-import { EASE_OUT_EXPO, LAYOUT_SPRING } from "@/components/ui/motion";
+import { EASE_OUT_EXPO, LAYOUT_SPRING, AnimatedCheckbox } from "@/components/ui/motion";
 
 export type DashboardTaskItem = {
   id: string;
-  type: "schedule" | "personal" | "group";
+  type: "schedule" | "personal" | "group" | "external";
   title: string;
   code?: string;
   date?: string; // YYYY-MM-DD
@@ -55,17 +57,20 @@ export type DashboardTaskItem = {
   groupName?: string;
   assigneeName?: string;
   groupId?: string;
+  activityId?: string;
 };
 
 interface DashboardTasksCardProps {
   subjects: Subject[];
   personalTasks?: StudyTask[];
   groups?: GroupProject[];
+  externalActivities?: ExternalActivity[];
   onTogglePersonalTask?: (taskId: string, completed: boolean) => Promise<any>;
   onToggleGroupTask?: (groupId: string, taskId: string, completed: boolean) => Promise<any>;
+  onToggleExternalTask?: (activityId: string, taskId: string, completed: boolean) => Promise<any>;
 }
 
-type TaskFilterType = "all" | "schedule" | "personal" | "group";
+type TaskFilterType = "all" | "schedule" | "personal" | "group" | "external";
 type TaskSortType = "date" | "priority" | "name";
 type TaskSortDirection = "asc" | "desc";
 
@@ -104,8 +109,10 @@ export function DashboardTasksCard({
   subjects,
   personalTasks = [],
   groups = [],
+  externalActivities = [],
   onTogglePersonalTask,
   onToggleGroupTask,
+  onToggleExternalTask,
 }: DashboardTasksCardProps) {
   const todayKey = useMemo(() => getLocalDateKey(new Date()), []);
   const weekRange = useMemo(() => getCurrentWeekRange(), []);
@@ -210,8 +217,30 @@ export function DashboardTasksCard({
       });
     });
 
+    // D. Đầu việc Hoạt động ngoài trong tuần (NCKH, Cuộc thi, Chứng chỉ...)
+    externalActivities.forEach((act) => {
+      (act.tasks || []).forEach((et) => {
+        const dueDateStr = et.deadline ? et.deadline.split("T")[0] : undefined;
+        if (!dueDateStr || dueDateStr < weekRange.start || dueDateStr > weekRange.end) return;
+
+        items.push({
+          id: et.id,
+          type: "external",
+          title: et.milestone ? `[${et.milestone}] ${et.title}` : et.title,
+          code: act.code || "NGOÀI",
+          groupName: act.name,
+          date: dueDateStr,
+          time: et.deadline && et.deadline.includes("T") ? et.deadline.split("T")[1]?.slice(0, 5) : undefined,
+          completed: et.status === "done",
+          priority: et.priority || "medium",
+          activityId: act.id,
+          color: "#10B981",
+        });
+      });
+    });
+
     return items;
-  }, [subjects, personalTasks, groups, weekRange, todayKey]);
+  }, [subjects, personalTasks, groups, externalActivities, weekRange, todayKey]);
 
   // 3. Lọc và sắp xếp danh sách nhiệm vụ
   const displayedTasks = useMemo(() => {
@@ -283,6 +312,7 @@ export function DashboardTasksCard({
       schedule: allWeekItems.filter((i) => i.type === "schedule").length,
       personal: allWeekItems.filter((i) => i.type === "personal").length,
       group: allWeekItems.filter((i) => i.type === "group").length,
+      external: allWeekItems.filter((i) => i.type === "external").length,
     };
   }, [allWeekItems]);
 
@@ -344,6 +374,7 @@ export function DashboardTasksCard({
                 { key: "schedule", label: "Lịch học", count: counts.schedule, icon: Calendar },
                 { key: "personal", label: "Cá nhân", count: counts.personal, icon: User },
                 { key: "group", label: "Nhóm", count: counts.group, icon: Users },
+                { key: "external", label: "Hoạt động ngoài", count: counts.external, icon: Compass },
               ].map((item) => {
                 const IconComponent = item.icon;
                 const isSelected = filterType === item.key;
@@ -534,9 +565,13 @@ export function DashboardTasksCard({
                       <span className="w-14 h-5 inline-flex items-center justify-center rounded-xs text-[9.5px] font-semibold bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 shrink-0 font-mono text-center truncate">
                         Cá nhân
                       </span>
-                    ) : (
+                    ) : task.type === "group" ? (
                       <span className="w-14 h-5 inline-flex items-center justify-center rounded-xs text-[9.5px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-400 shrink-0 font-mono text-center truncate">
                         Nhóm
+                      </span>
+                    ) : (
+                      <span className="w-14 h-5 inline-flex items-center justify-center rounded-xs text-[9.5px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 shrink-0 font-mono text-center truncate">
+                        Ngoài
                       </span>
                     )}
 
@@ -582,35 +617,28 @@ export function DashboardTasksCard({
                   </div>
                 </div>
 
-                {/* Phải: Checkbox hoàn thành nhanh cho task cá nhân & nhóm */}
+                {/* Phải: AnimatedCheckbox vẽ nét SVG cho task cá nhân, nhóm & hoạt động ngoài */}
                 {task.type === "personal" && onTogglePersonalTask ? (
-                  <button
-                    type="button"
+                  <AnimatedCheckbox
+                    checked={Boolean(task.completed)}
                     onClick={() => onTogglePersonalTask(task.id, !task.completed)}
-                    className="h-8 w-8 rounded-md hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer transition-colors shrink-0"
+                    tone="emerald"
                     title={task.completed ? "Đánh dấu chưa hoàn thành" : "Hoàn thành nhiệm vụ"}
-                    aria-label={task.completed ? "Đánh dấu chưa hoàn thành" : "Hoàn thành nhiệm vụ"}
-                  >
-                    {task.completed ? (
-                      <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-                    ) : (
-                      <Circle className="h-4 w-4" />
-                    )}
-                  </button>
+                  />
                 ) : task.type === "group" && onToggleGroupTask && task.groupId ? (
-                  <button
-                    type="button"
+                  <AnimatedCheckbox
+                    checked={Boolean(task.completed)}
                     onClick={() => onToggleGroupTask(task.groupId!, task.id, !task.completed)}
-                    className="h-8 w-8 rounded-md hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer transition-colors shrink-0"
+                    tone="amber"
                     title={task.completed ? "Đánh dấu chưa xong" : "Hoàn thành nhiệm vụ nhóm"}
-                    aria-label={task.completed ? "Đánh dấu chưa xong" : "Hoàn thành nhiệm vụ nhóm"}
-                  >
-                    {task.completed ? (
-                      <CheckCircle2 className="h-4 w-4 text-amber-500" />
-                    ) : (
-                      <Circle className="h-4 w-4" />
-                    )}
-                  </button>
+                  />
+                ) : task.type === "external" && onToggleExternalTask && task.activityId ? (
+                  <AnimatedCheckbox
+                    checked={Boolean(task.completed)}
+                    onClick={() => onToggleExternalTask(task.activityId!, task.id, !task.completed)}
+                    tone="violet"
+                    title={task.completed ? "Đánh dấu chưa xong" : "Hoàn thành đầu việc"}
+                  />
                 ) : null}
               </motion.div>
               );
@@ -641,6 +669,7 @@ export function DashboardTasksCard({
         onClose={() => setIsGoogleTasksOpen(false)}
         personalTasks={personalTasks}
         groups={groups}
+        externalActivities={externalActivities}
         subjects={subjects}
       />
     </Card>

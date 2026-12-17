@@ -6,7 +6,7 @@ import { NotificationCard } from "@/components/notifications/NotificationCard";
 import { CreateNotificationModal } from "@/components/notifications/CreateNotificationModal";
 import { AppNotificationFormData } from "@/lib/types";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { ListToolbar } from "@/components/ui/list-toolbar";
 import {
   Bell,
   CheckCheck,
@@ -18,6 +18,8 @@ import {
   Filter,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { motion } from "motion/react";
+import { LAYOUT_SPRING } from "@/components/ui/motion";
 
 export default function NotificationsPage() {
   const {
@@ -32,6 +34,7 @@ export default function NotificationsPage() {
   } = useNotifications();
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState<"newest" | "oldest" | "unread_first">("newest");
   const [activeTab, setActiveTab] = useState<
     "all" | "unread" | "alerts" | "attendance" | "groups" | "system"
   >("all");
@@ -63,14 +66,26 @@ export default function NotificationsPage() {
     });
   }, [notifications, searchQuery, activeTab]);
 
+  const sortedNotifications = useMemo(() => {
+    return [...filteredNotifications].sort((a, b) => {
+      if (sortBy === "unread_first" && a.read !== b.read) {
+        return a.read ? 1 : -1;
+      }
+      if (sortBy === "oldest") {
+        return (a.createdAt || "").localeCompare(b.createdAt || "");
+      }
+      return (b.createdAt || "").localeCompare(a.createdAt || "");
+    });
+  }, [filteredNotifications, sortBy]);
+
   const handleCreateNotification = (data: AppNotificationFormData) => {
     addNotification(data);
   };
 
   return (
-    <div className="space-y-6 pb-12">
+    <div className="flex flex-col gap-3.5 h-[calc(100vh-3.5rem-1.75rem)] sm:h-[calc(100vh-3.5rem-2rem)] lg:h-[calc(100vh-3.5rem-2.5rem)] min-h-[480px] overflow-hidden">
       {/* Header trang phẳng chuẩn Swiss Tech */}
-      <div className="flex flex-row items-center justify-between gap-2 sm:gap-4 pb-2.5 border-b border-border/60">
+      <div className="shrink-0 flex flex-row items-center justify-between gap-2 sm:gap-4 pb-2.5 border-b border-border/60">
         <div className="flex items-baseline gap-2.5 min-w-0">
           <h2 className="text-xl sm:text-2xl font-semibold text-foreground tracking-tight truncate">
             Thông báo
@@ -109,84 +124,90 @@ export default function NotificationsPage() {
           </Button>
 
           <Button
+            size="icon"
             onClick={() => setCreateModalOpen(true)}
-            className="min-h-[40px] min-w-[40px] h-10 sm:h-9 px-3 sm:px-3.5 text-xs font-bold rounded-lg bg-[#7D39EB] hover:bg-[#6D28D9] text-white shadow-xs gap-1.5 shrink-0 flex items-center justify-center transition-colors active:scale-95"
+            className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 rounded-md bg-[#7D39EB] hover:bg-[#6826d4] text-white shrink-0 flex items-center justify-center transition-colors cursor-pointer"
             title="Tạo nhắc nhở"
             aria-label="Tạo nhắc nhở"
           >
             <Plus className="h-4.5 w-4.5" />
-            <span className="hidden sm:inline">Tạo nhắc nhở</span>
           </Button>
         </div>
       </div>
 
-      {/* Tabs phân loại & Search Toolbar */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 pt-2">
-        {/* Tab pills: luôn cùng hàng, không rớt dòng, căn trái */}
-        <div className="flex flex-row items-center justify-start gap-1.5 overflow-x-auto pb-1 max-w-full no-scrollbar flex-nowrap shrink-0">
-          {[
-            { key: "all", label: `Tất cả (${notifications.length})` },
-            { key: "unread", label: `Chưa đọc (${unreadCount})` },
-            { key: "alerts", label: "Cảnh báo & Hạn nộp" },
-            { key: "attendance", label: "Điểm danh" },
-            { key: "groups", label: "Đồ án nhóm" },
-            { key: "system", label: "Hệ thống" },
-          ].map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => setActiveTab(tab.key as any)}
-              className={cn(
-                "min-h-[40px] px-3.5 sm:px-3 sm:py-1.5 sm:min-h-0 rounded-lg text-xs font-bold whitespace-nowrap transition-colors shrink-0 cursor-pointer",
-                activeTab === tab.key
-                  ? "bg-[#7D39EB] text-white shadow-xs"
-                  : "bg-muted/60 text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+      {/* Bộ 3 công cụ chuẩn LEVRN: Tìm kiếm · Sắp xếp · Bộ lọc */}
+      <ListToolbar
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder="Tìm thông báo"
+        sortValue={sortBy}
+        defaultSortValue="newest"
+        onSortChange={(v) => setSortBy(v as any)}
+        sortTitle="Sắp xếp thông báo"
+        sortOptions={[
+          { value: "newest", label: "Mới nhất trước" },
+          { value: "oldest", label: "Cũ nhất trước" },
+          { value: "unread_first", label: "Chưa đọc lên đầu" },
+        ]}
+        activeFilterCount={activeTab !== "all" ? 1 : 0}
+        onResetFilters={() => setActiveTab("all")}
+        filterTitle="Lọc thông báo"
+        filterContent={
+          <div className="space-y-1">
+            {[
+              { key: "all", label: `Tất cả (${notifications.length})` },
+              { key: "unread", label: `Chưa đọc (${unreadCount})` },
+              { key: "alerts", label: "Cảnh báo & Hạn nộp" },
+              { key: "attendance", label: "Điểm danh" },
+              { key: "groups", label: "Đồ án nhóm" },
+              { key: "system", label: "Hệ thống" },
+            ].map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => setActiveTab(item.key as any)}
+                className={cn(
+                  "w-full px-2.5 py-2 rounded-md text-xs font-medium text-left transition-colors cursor-pointer",
+                  activeTab === item.key
+                    ? "bg-[#7D39EB]/15 text-[#7D39EB] font-semibold"
+                    : "text-foreground/85 hover:bg-muted"
+                )}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        }
+      />
 
-        {/* Thanh tìm kiếm */}
-        <div className="relative w-full md:w-64">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-          <Input
-            placeholder="Tìm thông báo..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="h-9 pl-9 pr-4 text-xs rounded-lg bg-card border-border/80"
-          />
-        </div>
+      {/* Danh sách thông báo (cuộn nội bộ) */}
+      <div className="flex-1 min-h-0 overflow-y-auto pr-0.5">
+        {isLoading ? (
+          <div className="py-16 text-center text-xs text-muted-foreground">
+            Đang tải...
+          </div>
+        ) : sortedNotifications.length > 0 ? (
+          <div className="space-y-2.5">
+            {sortedNotifications.map((notif) => (
+              <NotificationCard
+                key={notif.id}
+                notification={notif}
+                onMarkAsRead={markAsRead}
+                onDelete={deleteNotification}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-14 border border-dashed border-border/80 rounded-lg">
+            <Inbox className="h-7 w-7 mx-auto text-muted-foreground/50 mb-2" />
+            <p className="text-xs font-medium text-muted-foreground">
+              {searchQuery || activeTab !== "all"
+                ? "Không có thông báo phù hợp"
+                : "Chưa có thông báo mới"}
+            </p>
+          </div>
+        )}
       </div>
-
-      {/* Danh sách thông báo */}
-      {isLoading ? (
-        <div className="py-16 text-center text-sm text-muted-foreground">
-          Đang tải thông báo...
-        </div>
-      ) : filteredNotifications.length > 0 ? (
-        <div className="space-y-3">
-          {filteredNotifications.map((notif) => (
-            <NotificationCard
-              key={notif.id}
-              notification={notif}
-              onMarkAsRead={markAsRead}
-              onDelete={deleteNotification}
-            />
-          ))}
-        </div>
-      ) : (
-        <div className="text-center py-16 border border-dashed border-border/80 rounded-lg p-8">
-          <Inbox className="h-9 w-9 mx-auto text-muted-foreground/60 mb-2" />
-          <h3 className="text-sm font-bold text-foreground">Không có thông báo nào</h3>
-          <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-            {searchQuery || activeTab !== "all"
-              ? "Không có thông báo nào phù hợp với bộ lọc hiện tại."
-              : "Hộp thư thông báo của bạn đang trống. Mọi thông báo điểm danh và đồ án mới sẽ hiển thị tại đây."}
-          </p>
-        </div>
-      )}
 
       {/* Modal tạo thông báo mới */}
       <CreateNotificationModal

@@ -3,6 +3,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { motion, MotionConfig } from "motion/react";
+import NumberFlow from "@number-flow/react";
+import { cn } from "@/lib/utils";
+import { useAppSettings } from "@/hooks/useAppSettings";
 
 /**
  * LEVRN Instrument Motion Tokens (Unslop × Swiss Tech)
@@ -19,9 +22,10 @@ export const LAYOUT_SPRING = {
 };
 
 export function MotionProvider({ children }: { children: React.ReactNode }) {
+  const { settings } = useAppSettings();
   return (
     <MotionConfig
-      reducedMotion="user"
+      reducedMotion={settings.reduceMotion ? "always" : "user"}
       transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
     >
       {children}
@@ -80,19 +84,67 @@ export function FadeRise({
 }
 
 /**
- * Tween số mượt (tabular-nums) khi dữ liệu thay đổi hoặc tải lên lần đầu
+ * Hiển thị số liệu cuộn từng chữ số mượt kiểu đồng hồ cơ (@number-flow/react)
+ * Tự động fallback rAF tween khi truyền custom formatter (VD: "4h 30m")
  */
 export function AnimatedNumber({
   value,
   decimals = 0,
+  suffix,
+  prefix,
   duration = 380,
   formatter,
   className,
 }: {
   value: number;
   decimals?: number;
+  suffix?: string;
+  prefix?: string;
   duration?: number;
   formatter?: (n: number) => string;
+  className?: string;
+}) {
+  const safeVal = Number.isFinite(value) ? value : 0;
+
+  // Nếu không có custom formatter -> dùng NumberFlow cuộn từng chữ số cực mượt
+  if (!formatter) {
+    return (
+      <NumberFlow
+        value={safeVal}
+        prefix={prefix}
+        suffix={suffix}
+        format={
+          decimals > 0
+            ? { minimumFractionDigits: decimals, maximumFractionDigits: decimals }
+            : { maximumFractionDigits: 0 }
+        }
+        transformTiming={{ duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }}
+        spinTiming={{ duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }}
+        opacityTiming={{ duration: 220, easing: "ease-out" }}
+        className={className}
+      />
+    );
+  }
+
+  return (
+    <CustomFormattedTween
+      value={safeVal}
+      duration={duration}
+      formatter={formatter}
+      className={className}
+    />
+  );
+}
+
+function CustomFormattedTween({
+  value,
+  duration,
+  formatter,
+  className,
+}: {
+  value: number;
+  duration: number;
+  formatter: (n: number) => string;
   className?: string;
 }) {
   const [display, setDisplay] = useState<number>(value);
@@ -100,47 +152,102 @@ export function AnimatedNumber({
   const rafRef = useRef<number | null>(null);
 
   useEffect(() => {
-    const target = Number.isFinite(value) ? value : 0;
     const startVal = Number.isFinite(fromRef.current) ? fromRef.current : 0;
-
     if (
       typeof window === "undefined" ||
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ||
-      Math.abs(target - startVal) < 0.0001
+      Math.abs(value - startVal) < 0.0001
     ) {
-      fromRef.current = target;
-      setDisplay(target);
+      fromRef.current = value;
+      setDisplay(value);
       return;
     }
 
     const startTime = performance.now();
     const step = (now: number) => {
-      const elapsed = now - startTime;
-      const progress = Math.min(1, elapsed / duration);
-      // Ease-out cubic
+      const progress = Math.min(1, (now - startTime) / duration);
       const eased = 1 - Math.pow(1 - progress, 3);
-      const current = startVal + (target - startVal) * eased;
-      setDisplay(current);
+      setDisplay(startVal + (value - startVal) * eased);
       if (progress < 1) {
         rafRef.current = requestAnimationFrame(step);
       } else {
-        fromRef.current = target;
-        setDisplay(target);
+        fromRef.current = value;
+        setDisplay(value);
       }
     };
 
     rafRef.current = requestAnimationFrame(step);
     return () => {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
-      fromRef.current = target;
+      fromRef.current = value;
     };
   }, [value, duration]);
 
-  const text = formatter
-    ? formatter(display)
-    : decimals > 0
-    ? display.toFixed(decimals)
-    : String(Math.round(display));
+  return <span className={className}>{formatter(display)}</span>;
+}
 
-  return <span className={className}>{text}</span>;
+/**
+ * Checkbox vẽ nét dấu tick SVG mượt mà + phản hồi xúc giác (Swiss Tech)
+ */
+export function AnimatedCheckbox({
+  checked,
+  onClick,
+  tone = "emerald",
+  title,
+  ariaLabel,
+  className,
+}: {
+  checked: boolean;
+  onClick: () => void;
+  tone?: "emerald" | "amber" | "violet";
+  title?: string;
+  ariaLabel?: string;
+  className?: string;
+}) {
+  const checkedBg =
+    tone === "amber"
+      ? "bg-amber-500 border-amber-500 text-black"
+      : tone === "violet"
+      ? "bg-[#7D39EB] border-[#7D39EB] text-white"
+      : "bg-emerald-500 border-emerald-500 text-white";
+
+  return (
+    <motion.button
+      type="button"
+      onClick={onClick}
+      whileTap={{ scale: 0.88 }}
+      title={title}
+      aria-label={ariaLabel || title}
+      aria-pressed={checked}
+      className={cn(
+        "h-7 w-7 rounded-md flex items-center justify-center cursor-pointer transition-colors hover:bg-muted shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB]",
+        className
+      )}
+    >
+      <motion.span
+        animate={{ scale: checked ? [1, 1.14, 1] : 1 }}
+        transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+        className={cn(
+          "h-4 w-4 rounded-xs border flex items-center justify-center transition-colors duration-150",
+          checked ? checkedBg : "border-muted-foreground/50 bg-transparent"
+        )}
+      >
+        <svg viewBox="0 0 14 14" className="h-3 w-3 overflow-visible" fill="none">
+          <motion.path
+            d="M2.5 7.2L5.5 10.2L11.5 3.8"
+            stroke="currentColor"
+            strokeWidth={2.2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            initial={false}
+            animate={{
+              pathLength: checked ? 1 : 0,
+              opacity: checked ? 1 : 0,
+            }}
+            transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+          />
+        </svg>
+      </motion.span>
+    </motion.button>
+  );
 }

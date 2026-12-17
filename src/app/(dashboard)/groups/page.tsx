@@ -17,8 +17,9 @@ const GROUP_STATUS_META: Record<GroupProjectStatus, { label: string; color: stri
   submitted: { label: "Đã nộp bài", color: "#06B6D4" },
   completed: { label: "Hoàn thành", color: "#10B981" },
 };
-import { Card } from "@/components/ui/card";
-import { LedTicker } from "@/components/ui/led-ticker";
+import { KpiStrip } from "@/components/ui/kpi-strip";
+import { ListToolbar } from "@/components/ui/list-toolbar";
+import { AnimatedNumber } from "@/components/ui/motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MarqueeText } from "@/components/ui/marquee-text";
@@ -66,11 +67,11 @@ export default function GroupsPage() {
     refreshGroups,
   } = useGroups();
 
-  // Search & Filter state
+  // Search, Sort & Filter state
   const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState<"deadline" | "progress_desc" | "name_asc">("deadline");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [semesterFilter, setSemesterFilter] = useState<string>("");
-  const [filterOpen, setFilterOpen] = useState(false);
 
   // Danh sách học kỳ duy nhất từ các nhóm
   const allSemesters = useMemo(() => {
@@ -90,9 +91,9 @@ export default function GroupsPage() {
   const [detailOpen, setDetailOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Lọc danh sách nhóm
+  // Lọc & Sắp xếp danh sách nhóm
   const filteredGroups = useMemo(() => {
-    return groups.filter((g) => {
+    const list = groups.filter((g) => {
       const q = searchQuery.toLowerCase().trim();
       const matchQuery =
         !q ||
@@ -106,7 +107,19 @@ export default function GroupsPage() {
 
       return matchQuery && matchStatus && matchSemester;
     });
-  }, [groups, searchQuery, statusFilter, semesterFilter]);
+
+    return [...list].sort((a, b) => {
+      if (sortBy === "name_asc") {
+        return a.name.localeCompare(b.name, "vi");
+      }
+      if (sortBy === "progress_desc") {
+        const pA = a.tasks?.length ? a.tasks.filter((t) => t.status === "done").length / a.tasks.length : 0;
+        const pB = b.tasks?.length ? b.tasks.filter((t) => t.status === "done").length / b.tasks.length : 0;
+        return pB - pA;
+      }
+      return (a.deadline || "9999").localeCompare(b.deadline || "9999");
+    });
+  }, [groups, searchQuery, statusFilter, semesterFilter, sortBy]);
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
@@ -139,7 +152,7 @@ export default function GroupsPage() {
   }, [groups, detailGroup]);
 
   return (
-    <div className="flex flex-col gap-4 h-[calc(100vh-4rem-2rem)] sm:h-[calc(100vh-4rem-3rem)] lg:h-[calc(100vh-4rem-4rem)] min-h-[480px] overflow-hidden">
+    <div className="flex flex-col gap-3.5 h-[calc(100vh-3.5rem-1.75rem)] sm:h-[calc(100vh-3.5rem-2rem)] lg:h-[calc(100vh-3.5rem-2.5rem)] min-h-[480px] overflow-hidden">
       {/* 1. Header Trang (Ghim cố định phía trên) */}
       <div className="shrink-0 flex flex-row items-center justify-between gap-2 sm:gap-4 pb-2.5 border-b border-border/60">
         <h2 className="text-xl sm:text-2xl font-semibold text-foreground tracking-tight truncate">
@@ -175,162 +188,76 @@ export default function GroupsPage() {
         </div>
       </div>
 
-      {/* 2. 4 Box chỉ số tinh gọn (Unslop: tập trung số liệu, không ô icon màu filler) */}
-      <div className="shrink-0 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-3.5">
-        {/* Box 1: Tổng số nhóm đồ án */}
-        <Card className="rounded-lg border border-border/80 bg-card p-3.5 sm:p-4 transition-colors hover:border-border">
-          <span className="text-xs font-medium text-muted-foreground block truncate">
-            Nhóm đồ án
-          </span>
-          <LedTicker className="mt-1.5">
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-xl sm:text-2xl font-bold font-mono text-foreground">
-                {stats.totalGroups}
-              </span>
-              <span className="text-xs font-medium text-muted-foreground">
-                ({stats.totalMembers} thành viên)
-              </span>
-            </div>
-          </LedTicker>
-        </Card>
+      {/* 2. Thanh KPI Strip hairline đồng bộ Dashboard */}
+      <KpiStrip
+        className="shrink-0"
+        items={[
+          {
+            label: "Nhóm đồ án",
+            value: <AnimatedNumber value={stats.totalGroups} />,
+            meta: `${stats.totalMembers} thành viên`,
+          },
+          {
+            label: "Nhiệm vụ nhóm",
+            value: (
+              <>
+                <AnimatedNumber value={stats.completedTasks} />/{stats.totalTasks}
+              </>
+            ),
+            meta: "Đã xong",
+          },
+          {
+            label: "Tiến độ chung",
+            value: (
+              <AnimatedNumber
+                value={stats.overallProgress}
+                suffix="%"
+              />
+            ),
+            meta: "Hoàn thành",
+            valueTone: stats.overallProgress > 0 ? "accent" : "default",
+          },
+          {
+            label: "Hạn trong 7 ngày",
+            value: <AnimatedNumber value={stats.upcomingDeadlines} />,
+            meta: stats.upcomingDeadlines > 0 ? "Sắp nộp" : "Ổn định",
+            valueTone: stats.upcomingDeadlines > 0 ? "warn" : "default",
+            metaTone: stats.upcomingDeadlines > 0 ? "warn" : "default",
+          },
+        ]}
+      />
 
-        {/* Box 2: Nhiệm vụ nhóm */}
-        <Card className="rounded-lg border border-border/80 bg-card p-3.5 sm:p-4 transition-colors hover:border-border">
-          <span className="text-xs font-medium text-muted-foreground block truncate">
-            Nhiệm vụ nhóm
-          </span>
-          <LedTicker className="mt-1.5">
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-xl sm:text-2xl font-bold font-mono text-foreground">
-                {stats.completedTasks}
-              </span>
-              <span className="text-xs font-medium text-muted-foreground font-mono">
-                /{stats.totalTasks} việc
-              </span>
-            </div>
-          </LedTicker>
-        </Card>
-
-        {/* Box 3: Tiến độ chung */}
-        <Card className="rounded-lg border border-border/80 bg-card p-3.5 sm:p-4 transition-colors hover:border-border">
-          <span className="text-xs font-medium text-muted-foreground block truncate">
-            Tiến độ chung
-          </span>
-          <LedTicker className="mt-1.5">
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-xl sm:text-2xl font-bold font-mono text-[#10B981] dark:text-[#C6FF33]">
-                {stats.overallProgress}%
-              </span>
-              <span className="text-xs font-medium text-muted-foreground">
-                hoàn thành
-              </span>
-            </div>
-          </LedTicker>
-        </Card>
-
-        {/* Box 4: Hạn nộp trong 7 ngày */}
-        <Card className="rounded-lg border border-border/80 bg-card p-3.5 sm:p-4 transition-colors hover:border-border">
-          <span className="text-xs font-medium text-muted-foreground block truncate">
-            Hạn trong 7 ngày
-          </span>
-          <LedTicker className="mt-1.5">
-            <div className="flex items-baseline gap-1.5">
-              <span
-                className={cn(
-                  "text-xl sm:text-2xl font-bold font-mono",
-                  stats.upcomingDeadlines > 0 ? "text-amber-500" : "text-foreground"
-                )}
-              >
-                {stats.upcomingDeadlines}
-              </span>
-              <span className="text-xs font-medium text-muted-foreground">
-                đồ án
-              </span>
-            </div>
-          </LedTicker>
-        </Card>
-      </div>
-
-      {/* 3. Thanh tìm kiếm và Nút Bộ lọc Popover (Ghim cố định, đồng bộ với trang Điểm số / Môn học) */}
-      <div className="shrink-0 flex flex-row items-center justify-between gap-2.5 bg-card p-2 sm:p-2.5 rounded-lg border border-border/70 shadow-xs">
-        {/* Input Tìm kiếm */}
-        <div className="relative flex-1 min-w-0">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-          <Input
-            placeholder="Tìm nhóm, đề tài"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-8 pr-8 min-h-[40px] h-10 sm:h-9 text-xs bg-background/60 rounded-md border-border/60 focus-visible:ring-[#7D39EB] transition-colors"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery("")}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-              title="Xoá tìm kiếm"
-              aria-label="Xoá tìm kiếm"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          )}
-        </div>
-
-        {/* Nút Bộ lọc Popover */}
-        <Popover open={filterOpen} onOpenChange={setFilterOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              variant="outline"
-              className={cn(
-                "min-h-[40px] h-10 sm:h-9 px-3 rounded-md text-xs font-bold gap-2 border-border/80 transition-colors active:scale-95 shrink-0",
-                isFilterActive
-                  ? "border-[#7D39EB] text-[#7D39EB] bg-[#7D39EB]/10"
-                  : "text-muted-foreground hover:text-foreground hover:border-[#7D39EB]/40"
-              )}
-              title="Bộ lọc nhóm"
-              aria-label="Bộ lọc nhóm"
-            >
-              <Filter className="h-4 w-4" />
-              <span className="hidden sm:inline">Bộ lọc</span>
-              {activeFilterCount > 0 && (
-                <span className="h-4 w-4 rounded-full bg-[#7D39EB] text-white text-[10px] flex items-center justify-center font-bold">
-                  {activeFilterCount}
-                </span>
-              )}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent
-            align="end"
-            className="w-72 p-4 rounded-lg border border-border/80 shadow-2xl bg-card text-foreground space-y-3 z-50"
-          >
-            <div className="flex items-center justify-between pb-2 border-b border-border/60">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-foreground">
-                <Filter className="h-3.5 w-3.5 text-[#7D39EB]" />
-                <span>Bộ lọc nhóm</span>
-              </div>
-              {isFilterActive && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSemesterFilter("");
-                    setStatusFilter("all");
-                  }}
-                  className="text-[11px] text-muted-foreground hover:text-destructive transition-colors font-semibold cursor-pointer"
-                >
-                  Đặt lại
-                </button>
-              )}
-            </div>
-
-            {/* Drop-box 1: Trạng thái */}
+      {/* 3. Bộ 3 công cụ chuẩn LEVRN: Tìm kiếm · Sắp xếp · Bộ lọc */}
+      <ListToolbar
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder="Tìm nhóm, đề tài"
+        sortValue={sortBy}
+        defaultSortValue="deadline"
+        onSortChange={(v) => setSortBy(v as any)}
+        sortTitle="Sắp xếp nhóm"
+        sortOptions={[
+          { value: "deadline", label: "Hạn nộp gần nhất" },
+          { value: "progress_desc", label: "Tiến độ cao nhất" },
+          { value: "name_asc", label: "Tên nhóm (A → Z)" },
+        ]}
+        activeFilterCount={activeFilterCount}
+        onResetFilters={() => {
+          setSemesterFilter("");
+          setStatusFilter("all");
+        }}
+        filterTitle="Bộ lọc nhóm"
+        filterContent={
+          <div className="space-y-3">
             <div className="space-y-1">
-              <label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
-                <Flag className="w-3.5 h-3.5 text-[#7D39EB]" />
+              <label className="text-[11px] font-medium text-muted-foreground flex items-center gap-1.5">
+                <Flag className="w-3.5 h-3.5 text-muted-foreground" />
                 <span>Trạng thái</span>
               </label>
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="w-full h-9 text-xs font-semibold rounded-md border border-border/80 bg-background px-2.5 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB] transition-colors"
+                className="w-full h-9 text-xs font-medium rounded-md border border-border/80 bg-background px-2.5 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB]"
               >
                 <option value="all">Tất cả trạng thái</option>
                 <option value="planning">Lên kế hoạch</option>
@@ -340,16 +267,15 @@ export default function GroupsPage() {
               </select>
             </div>
 
-            {/* Drop-box 2: Học kỳ */}
             <div className="space-y-1">
-              <label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-[#7D39EB]" />
+              <label className="text-[11px] font-medium text-muted-foreground flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
                 <span>Học kỳ</span>
               </label>
               <select
                 value={semesterFilter}
                 onChange={(e) => setSemesterFilter(e.target.value)}
-                className="w-full h-9 text-xs font-semibold rounded-md border border-border/80 bg-background px-2.5 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB] transition-colors"
+                className="w-full h-9 text-xs font-medium rounded-md border border-border/80 bg-background px-2.5 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB]"
               >
                 <option value="">Tất cả học kỳ ({allSemesters.length} kỳ)</option>
                 {allSemesters.map((sem) => (
@@ -359,9 +285,9 @@ export default function GroupsPage() {
                 ))}
               </select>
             </div>
-          </PopoverContent>
-        </Popover>
-      </div>
+          </div>
+        }
+      />
 
       {/* Danh sách các nhóm đồ án (Dạng bảng giống trang Môn học, Header ghim cố định, chỉ cuộn thân bảng) */}
       {isLoading ? (

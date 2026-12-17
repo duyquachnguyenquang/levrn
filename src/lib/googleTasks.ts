@@ -4,7 +4,15 @@
  * qua Google Tasks API v1 với định dạng [Mã môn] Tên nhiệm vụ, ngày đến hạn cả ngày, và tài liệu đính kèm.
  */
 
-import { StudyTask, GroupProject, GroupTask, Subject } from "./types";
+import {
+  StudyTask,
+  GroupProject,
+  GroupTask,
+  Subject,
+  ExternalActivity,
+  ExternalActivityTask,
+  EXTERNAL_ACTIVITY_CATEGORIES,
+} from "./types";
 
 const GTASKS_BASE_URL = "https://tasks.googleapis.com/tasks/v1";
 
@@ -89,26 +97,82 @@ export async function ensureTaskList(accessToken: string, listTitle: string): Pr
 }
 
 /**
- * Lấy danh sách toàn bộ các task trong 1 Task List
+ * Lấy danh sách toàn bộ các task trong 1 Task List (có phân trang nextPageToken)
  */
 export async function getTaskListItems(
   accessToken: string,
   listId: string
 ): Promise<Array<{ id: string; title: string; notes?: string; due?: string; status?: string }>> {
-  const url = `${GTASKS_BASE_URL}/lists/${encodeURIComponent(listId)}/tasks?showCompleted=true&showHidden=true&maxResults=100`;
-  const res = await fetch(url, {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      Accept: "application/json",
-    },
-  });
+  const allItems: Array<{ id: string; title: string; notes?: string; due?: string; status?: string }> = [];
+  let pageToken: string | undefined = undefined;
 
-  if (!res.ok) {
-    return [];
-  }
+  do {
+    const tokenParam: string = pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : "";
+    const url: string = `${GTASKS_BASE_URL}/lists/${encodeURIComponent(listId)}/tasks?showCompleted=true&showHidden=true&maxResults=100${tokenParam}`;
+    const res: Response = await fetch(url, {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        Accept: "application/json",
+      },
+    });
 
-  const data = await res.json();
-  return data.items || [];
+    if (!res.ok) {
+      break;
+    }
+
+    const data: {
+      items?: Array<{ id: string; title: string; notes?: string; due?: string; status?: string }>;
+      nextPageToken?: string;
+    } = await res.json();
+    if (Array.isArray(data.items)) {
+      allItems.push(...data.items);
+    }
+    pageToken = data.nextPageToken;
+  } while (pageToken);
+
+  return allItems;
+}
+
+/**
+ * Trích xuất ID nhiệm vụ LEVRN từ phần notes của Google Task
+ */
+function extractLevrnTaskId(notes?: string): string | null {
+  if (!notes) return null;
+  const match = notes.match(/\[LEVRN-TASK-ID:([^\]]+)\]/);
+  return match ? match[1].trim() : null;
+}
+
+/**
+ * Nhận diện các task nhóm mẫu cũ (Logistics Warriors / AI Thinkers / gt-initial) để dọn sạch
+ */
+function isLegacyDemoGoogleTask(gt: { title?: string; notes?: string }): boolean {
+  const hay = `${gt.title || ""}\n${gt.notes || ""}`;
+  return (
+    hay.includes("Logistics Warriors") ||
+    hay.includes("AI Thinkers") ||
+    hay.includes("[LEVRN-TASK-ID:gt-initial") ||
+    hay.includes("[LEVRN-TASK-ID:grp-demo")
+  );
+}
+
+/**
+ * Xóa một task cụ thể trên Google Tasks
+ */
+async function deleteGoogleTask(
+  accessToken: string,
+  listId: string,
+  googleTaskId: string
+): Promise<boolean> {
+  const res = await fetch(
+    `${GTASKS_BASE_URL}/lists/${encodeURIComponent(listId)}/tasks/${encodeURIComponent(googleTaskId)}`,
+    {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    }
+  );
+  return res.ok || res.status === 404;
 }
 
 /**
@@ -349,17 +413,21 @@ export function buildGoogleTaskPayloadForGroup(
 
 /**
  * Đồng bộ toàn bộ Nhiệm vụ cá nhân vào danh sách "My Tasks" (@default)
+ * Tự động dọn sạch (DELETE) các task cũ mang thẻ [LEVRN-TASK-ID:...] đã bị xóa khỏi LEVRN
  */
 export async function syncPersonalTasksToGoogle(
   accessToken: string,
   tasks: StudyTask[],
   subjects: Subject[]
-): Promise<{ synced: number; created: number; updated: number }> {
+): Promise<{ synced: number; created: number; updated: number; deleted: number }> {
   const listId = "@default";
   const existingGoogleTasks = await getTaskListItems(accessToken, listId);
+  const activeTaskIds = new Set(tasks.map((t) => t.id));
+  const matchedGoogleTaskIds = new Set<string>();
 
   let createdCount = 0;
   let updatedCount = 0;
+  let deletedCount = 0;
 
   for (const task of tasks) {
     const payload = buildGoogleTaskPayloadForPersonal(task, subjects);
@@ -373,6 +441,7 @@ export async function syncPersonalTasksToGoogle(
     });
 
     if (existing) {
+      matchedGoogleTaskIds.add(existing.id);
       // Cập nhật task hiện có
       const patchRes = await fetch(
         `${GTASKS_BASE_URL}/lists/${encodeURIComponent(listId)}/tasks/${encodeURIComponent(existing.id)}`,
@@ -407,27 +476,49 @@ export async function syncPersonalTasksToGoogle(
     }
   }
 
+  // Dọn sạch các task do LEVRN tạo trước đây nhưng đã bị xóa trong LEVRN
+  for (const gt of existingGoogleTasks) {
+    if (matchedGoogleTaskIds.has(gt.id)) continue;
+    const levrnId = extractLevrnTaskId(gt.notes);
+    if ((levrnId && !activeTaskIds.has(levrnId)) || isLegacyDemoGoogleTask(gt)) {
+      const ok = await deleteGoogleTask(accessToken, listId, gt.id);
+      if (ok) deletedCount++;
+    }
+  }
+
   return {
     synced: createdCount + updatedCount,
     created: createdCount,
     updated: updatedCount,
+    deleted: deletedCount,
   };
 }
 
 /**
  * Đồng bộ toàn bộ Nhiệm vụ nhóm vào danh sách "Groupworks"
+ * Tự động dọn sạch (DELETE) các task nhóm cũ/mẫu đã bị xóa khỏi LEVRN
  */
 export async function syncGroupTasksToGoogle(
   accessToken: string,
   groups: GroupProject[],
   subjects: Subject[]
-): Promise<{ synced: number; created: number; updated: number }> {
+): Promise<{ synced: number; created: number; updated: number; deleted: number }> {
   // Đảm bảo Task List "Groupworks" tồn tại trên Google Tasks
   const listId = await ensureTaskList(accessToken, "Groupworks");
   const existingGoogleTasks = await getTaskListItems(accessToken, listId);
+  const activeTaskIds = new Set<string>();
+  const matchedGoogleTaskIds = new Set<string>();
+
+  for (const group of groups) {
+    if (!group.tasks || !Array.isArray(group.tasks)) continue;
+    for (const task of group.tasks) {
+      activeTaskIds.add(task.id);
+    }
+  }
 
   let createdCount = 0;
   let updatedCount = 0;
+  let deletedCount = 0;
 
   for (const group of groups) {
     if (!group.tasks || !Array.isArray(group.tasks)) continue;
@@ -444,6 +535,7 @@ export async function syncGroupTasksToGoogle(
       });
 
       if (existing) {
+        matchedGoogleTaskIds.add(existing.id);
         // Cập nhật task hiện có
         const patchRes = await fetch(
           `${GTASKS_BASE_URL}/lists/${encodeURIComponent(listId)}/tasks/${encodeURIComponent(existing.id)}`,
@@ -479,34 +571,198 @@ export async function syncGroupTasksToGoogle(
     }
   }
 
+  // Dọn sạch toàn bộ task cũ / task mẫu (Logistics Warriors, AI Thinkers...) đã bị xóa khỏi LEVRN
+  for (const gt of existingGoogleTasks) {
+    if (matchedGoogleTaskIds.has(gt.id)) continue;
+    const levrnId = extractLevrnTaskId(gt.notes);
+    if ((levrnId && !activeTaskIds.has(levrnId)) || isLegacyDemoGoogleTask(gt)) {
+      const ok = await deleteGoogleTask(accessToken, listId, gt.id);
+      if (ok) deletedCount++;
+    }
+  }
+
   return {
     synced: createdCount + updatedCount,
     created: createdCount,
     updated: updatedCount,
+    deleted: deletedCount,
   };
 }
 
 /**
- * Đồng bộ tổng hợp cả Nhiệm vụ cá nhân (My Tasks) và Nhiệm vụ nhóm (Groupworks)
+ * Xây dựng payload Google Task cho Đầu việc Hoạt động ngoài (NCKH, Cuộc thi, Chứng chỉ...)
+ */
+export function buildGoogleTaskPayloadForExternal(
+  task: ExternalActivityTask,
+  activity: ExternalActivity
+): {
+  title: string;
+  due?: string;
+  notes: string;
+  status: "needsAction" | "completed";
+} {
+  const code = activity.code || "NGOÀI";
+  const taskTitle = `[${code}] ${task.milestone ? `(${task.milestone}) ` : ""}${task.title}`;
+  const dueDate = toGoogleTasksDueDate(task.deadline || activity.deadline);
+
+  const attachments: Array<{ title: string; url: string }> = [];
+  if (task.materialUrl) {
+    attachments.push({ title: "Tài liệu đầu việc", url: task.materialUrl });
+  }
+  if (task.submissionUrl) {
+    attachments.push({ title: "Link nộp bài", url: task.submissionUrl });
+  }
+  if (activity.driveUrl) {
+    attachments.push({ title: `Google Drive [${activity.name}]`, url: activity.driveUrl });
+  }
+  if (activity.referenceUrl) {
+    attachments.push({ title: "Link cuộc thi / Nộp bài", url: activity.referenceUrl });
+  }
+
+  const catLabel =
+    EXTERNAL_ACTIVITY_CATEGORIES[activity.category]?.label || "Hoạt động ngoài";
+  const statusText =
+    task.status === "done"
+      ? "Đã hoàn thành"
+      : task.status === "in_progress"
+      ? "Đang thực hiện"
+      : "Cần làm";
+  const deadlineText = task.deadline
+    ? task.deadline.replace("T", " ")
+    : activity.deadline
+    ? activity.deadline.replace("T", " ")
+    : "Không có";
+
+  const notes = buildTaskNotesWithAttachments({
+    taskTitle: task.title,
+    subjectCode: code,
+    subjectName: activity.name,
+    taskType: `${catLabel}${task.milestone ? ` • Mốc: ${task.milestone}` : ""}`,
+    statusText,
+    deadlineText,
+    descriptionOrNotes: task.notes || activity.notes,
+    attachments,
+    taskId: task.id,
+  });
+
+  return {
+    title: taskTitle,
+    due: dueDate,
+    notes,
+    status: task.status === "done" ? "completed" : "needsAction",
+  };
+}
+
+/**
+ * Đồng bộ toàn bộ Đầu việc Hoạt động ngoài vào danh sách riêng "Activities" trên Google Tasks
+ * Tự động dọn sạch (DELETE) các đầu việc đã bị xóa khỏi LEVRN
+ */
+export async function syncExternalTasksToGoogle(
+  accessToken: string,
+  activities: ExternalActivity[]
+): Promise<{ synced: number; created: number; updated: number; deleted: number }> {
+  const listId = await ensureTaskList(accessToken, "Activities");
+  const existingGoogleTasks = await getTaskListItems(accessToken, listId);
+  const activeTaskIds = new Set<string>();
+  const matchedGoogleTaskIds = new Set<string>();
+
+  for (const act of activities) {
+    if (!Array.isArray(act.tasks)) continue;
+    for (const t of act.tasks) {
+      activeTaskIds.add(t.id);
+    }
+  }
+
+  let createdCount = 0;
+  let updatedCount = 0;
+  let deletedCount = 0;
+
+  for (const act of activities) {
+    if (!Array.isArray(act.tasks)) continue;
+    for (const task of act.tasks) {
+      const payload = buildGoogleTaskPayloadForExternal(task, act);
+      const existing = existingGoogleTasks.find((gt) => {
+        if (gt.notes && gt.notes.includes(`[LEVRN-TASK-ID:${task.id}]`)) {
+          return true;
+        }
+        return gt.title.trim().toLowerCase() === payload.title.trim().toLowerCase();
+      });
+
+      if (existing) {
+        matchedGoogleTaskIds.add(existing.id);
+        const patchRes = await fetch(
+          `${GTASKS_BASE_URL}/lists/${encodeURIComponent(listId)}/tasks/${encodeURIComponent(existing.id)}`,
+          {
+            method: "PATCH",
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(payload),
+          }
+        );
+        if (patchRes.ok) updatedCount++;
+      } else {
+        const insertRes = await fetch(
+          `${GTASKS_BASE_URL}/lists/${encodeURIComponent(listId)}/tasks`,
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(payload),
+          }
+        );
+        if (insertRes.ok) createdCount++;
+      }
+    }
+  }
+
+  for (const gt of existingGoogleTasks) {
+    if (matchedGoogleTaskIds.has(gt.id)) continue;
+    const levrnId = extractLevrnTaskId(gt.notes);
+    if (levrnId && !activeTaskIds.has(levrnId)) {
+      const ok = await deleteGoogleTask(accessToken, listId, gt.id);
+      if (ok) deletedCount++;
+    }
+  }
+
+  return {
+    synced: createdCount + updatedCount,
+    created: createdCount,
+    updated: updatedCount,
+    deleted: deletedCount,
+  };
+}
+
+/**
+ * Đồng bộ tổng hợp cả Nhiệm vụ cá nhân (My Tasks), Nhiệm vụ nhóm (Groupworks) và Hoạt động ngoài (Activities)
  */
 export async function syncAllTasksToGoogle(
   accessToken: string,
   personalTasks: StudyTask[],
   groups: GroupProject[],
-  subjects: Subject[]
+  subjects: Subject[],
+  externalActivities: ExternalActivity[] = []
 ): Promise<{
-  personal: { synced: number; created: number; updated: number };
-  group: { synced: number; created: number; updated: number };
+  personal: { synced: number; created: number; updated: number; deleted: number };
+  group: { synced: number; created: number; updated: number; deleted: number };
+  external: { synced: number; created: number; updated: number; deleted: number };
   total: number;
+  totalDeleted: number;
 }> {
-  const [personalRes, groupRes] = await Promise.all([
+  const [personalRes, groupRes, externalRes] = await Promise.all([
     syncPersonalTasksToGoogle(accessToken, personalTasks, subjects),
     syncGroupTasksToGoogle(accessToken, groups, subjects),
+    syncExternalTasksToGoogle(accessToken, externalActivities),
   ]);
 
   return {
     personal: personalRes,
     group: groupRes,
-    total: personalRes.synced + groupRes.synced,
+    external: externalRes,
+    total: personalRes.synced + groupRes.synced + externalRes.synced,
+    totalDeleted: personalRes.deleted + groupRes.deleted + externalRes.deleted,
   };
 }

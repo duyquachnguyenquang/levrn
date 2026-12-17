@@ -14,6 +14,7 @@ import {
   Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ListToolbar } from "@/components/ui/list-toolbar";
 import { Input } from "@/components/ui/input";
 import {
   Popover,
@@ -43,13 +44,12 @@ export default function GradesPage() {
 
   const { subjects } = useSubjects();
 
-  // Search & Filter state
+  // Search, Sort & Filter state
   const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState<"default" | "score_desc" | "score_asc" | "credits_desc" | "name_asc">("default");
   const [selectedSemester, setSelectedSemester] = useState<string>("");
   const [methodFilter, setMethodFilter] = useState<string>("all");
-  const [filterOpen, setFilterOpen] = useState(false);
 
-  const isFilterActive = selectedSemester !== "" || methodFilter !== "all";
   const activeFilterCount =
     (selectedSemester !== "" ? 1 : 0) + (methodFilter !== "all" ? 1 : 0);
 
@@ -82,17 +82,24 @@ export default function GradesPage() {
     setIsRefreshing(false);
   };
 
-  // Lọc danh sách môn theo phương thức nếu người dùng chọn
-  const filteredSemesters = cumulativeGPA.semesters.map((sem) => {
-    return {
-      ...sem,
-      courses: sem.courses.filter((c) => {
+  // Lọc & Sắp xếp danh sách môn theo phương thức và tiêu chí sắp xếp
+  const filteredSemesters = cumulativeGPA.semesters
+    .map((sem) => {
+      const courses = sem.courses.filter((c) => {
         if (methodFilter === "final_only" && c.gradingMethod !== "final_only") return false;
         if (methodFilter === "components" && c.gradingMethod !== "components") return false;
         return true;
-      }),
-    };
-  }).filter((sem) => sem.courses.length > 0);
+      });
+      const sorted = [...courses].sort((a, b) => {
+        if (sortBy === "score_desc") return (b.finalScore ?? -1) - (a.finalScore ?? -1);
+        if (sortBy === "score_asc") return (a.finalScore ?? 99) - (b.finalScore ?? 99);
+        if (sortBy === "credits_desc") return (b.credits || 0) - (a.credits || 0);
+        if (sortBy === "name_asc") return a.subjectName.localeCompare(b.subjectName, "vi");
+        return 0;
+      });
+      return { ...sem, courses: sorted };
+    })
+    .filter((sem) => sem.courses.length > 0);
 
   // Xuất file bảng điểm dạng CSV
   const handleExportCSV = () => {
@@ -120,7 +127,7 @@ export default function GradesPage() {
   };
 
   return (
-    <div className="flex flex-col gap-4 h-[calc(100vh-4rem-2rem)] sm:h-[calc(100vh-4rem-3rem)] lg:h-[calc(100vh-4rem-4rem)] min-h-[480px] overflow-hidden animate-in fade-in-50 duration-300">
+    <div className="flex flex-col gap-3.5 h-[calc(100vh-3.5rem-1.75rem)] sm:h-[calc(100vh-3.5rem-2rem)] lg:h-[calc(100vh-3.5rem-2.5rem)] min-h-[480px] overflow-hidden">
       {/* 1. Header Trang (Ghim cố định phía trên) */}
       <div className="shrink-0 flex flex-row items-center justify-between gap-2 sm:gap-4 pb-2.5 border-b border-border/60">
         <h2 className="text-xl sm:text-2xl font-semibold text-foreground tracking-tight truncate">
@@ -188,81 +195,39 @@ export default function GradesPage() {
         <GPASummaryCard summary={cumulativeGPA} />
       </div>
 
-      {/* 3. Thanh tìm kiếm và Nút Bộ lọc Popover (Ghim cố định) */}
-      <div className="shrink-0 flex flex-row items-center justify-between gap-2.5 bg-card p-2 sm:p-2.5 rounded-lg border border-border/70 shadow-xs">
-        {/* Input Tìm kiếm */}
-        <div className="relative flex-1 min-w-0">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-          <Input
-            placeholder="Tìm môn học"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-8 pr-8 min-h-[40px] h-10 sm:h-9 text-xs bg-background/60 rounded-md border-border/60 focus-visible:ring-[#7D39EB] transition-colors"
-          />
-          {searchQuery && (
-            <button
-              onClick={() => setSearchQuery("")}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          )}
-        </div>
-
-        {/* Nút Bộ lọc Popover duy nhất (icon bộ lọc) với Popover chứa drop-boxes */}
-        <Popover open={filterOpen} onOpenChange={setFilterOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              variant="outline"
-              className={`min-h-[40px] h-10 sm:h-9 px-3 rounded-md text-xs font-bold gap-2 border-border/80 transition-colors active:scale-95 shrink-0 ${
-                isFilterActive
-                  ? "border-[#7D39EB] text-[#7D39EB] bg-[#7D39EB]/10"
-                  : "text-muted-foreground hover:text-foreground hover:border-[#7D39EB]/40"
-              }`}
-              title="Bộ lọc điểm số"
-            >
-              <Filter className="h-4 w-4" />
-              <span className="hidden sm:inline">Bộ lọc</span>
-              {activeFilterCount > 0 && (
-                <span className="h-4 w-4 rounded-full bg-[#7D39EB] text-white text-[10px] flex items-center justify-center font-bold">
-                  {activeFilterCount}
-                </span>
-              )}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent
-            align="end"
-            className="w-72 p-4 rounded-lg border border-border/80 shadow-2xl bg-card text-foreground space-y-3 z-50"
-          >
-            <div className="flex items-center justify-between pb-2 border-b border-border/60">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-foreground">
-                <Filter className="h-3.5 w-3.5 text-[#7D39EB]" />
-                <span>Bộ lọc điểm số</span>
-              </div>
-              {isFilterActive && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedSemester("");
-                    setMethodFilter("all");
-                  }}
-                  className="text-[11px] text-muted-foreground hover:text-destructive transition-colors font-semibold cursor-pointer"
-                >
-                  Đặt lại
-                </button>
-              )}
-            </div>
-
-            {/* Drop-box 1: Học kỳ */}
+      {/* 3. Bộ 3 công cụ chuẩn LEVRN: Tìm kiếm · Sắp xếp · Bộ lọc */}
+      <ListToolbar
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder="Tìm môn học"
+        sortValue={sortBy}
+        defaultSortValue="default"
+        onSortChange={(v) => setSortBy(v as any)}
+        sortTitle="Sắp xếp điểm số"
+        sortOptions={[
+          { value: "default", label: "Học kỳ mặc định" },
+          { value: "score_desc", label: "Điểm số (Cao → Thấp)" },
+          { value: "score_asc", label: "Điểm số (Thấp → Cao)" },
+          { value: "credits_desc", label: "Số tín chỉ (Nhiều → Ít)" },
+          { value: "name_asc", label: "Tên môn (A → Z)" },
+        ]}
+        activeFilterCount={activeFilterCount}
+        onResetFilters={() => {
+          setSelectedSemester("");
+          setMethodFilter("all");
+        }}
+        filterTitle="Bộ lọc điểm số"
+        filterContent={
+          <div className="space-y-3">
             <div className="space-y-1">
-              <label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-[#7D39EB]" />
+              <label className="text-[11px] font-medium text-muted-foreground flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
                 <span>Học kỳ</span>
               </label>
               <select
                 value={selectedSemester}
                 onChange={(e) => setSelectedSemester(e.target.value)}
-                className="w-full h-9 text-xs font-semibold rounded-md border border-border/80 bg-background px-2.5 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB] transition-colors"
+                className="w-full h-9 text-xs font-medium rounded-md border border-border/80 bg-background px-2.5 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB]"
               >
                 <option value="">Tất cả học kỳ ({allSemesters.length} kỳ)</option>
                 {allSemesters.map((sem) => (
@@ -273,25 +238,24 @@ export default function GradesPage() {
               </select>
             </div>
 
-            {/* Drop-box 2: Cơ chế tính điểm */}
             <div className="space-y-1">
-              <label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
-                <Zap className="w-3.5 h-3.5 text-[#7D39EB]" />
+              <label className="text-[11px] font-medium text-muted-foreground flex items-center gap-1.5">
+                <Zap className="w-3.5 h-3.5 text-muted-foreground" />
                 <span>Cơ chế tính điểm</span>
               </label>
               <select
                 value={methodFilter}
                 onChange={(e) => setMethodFilter(e.target.value)}
-                className="w-full h-9 text-xs font-semibold rounded-md border border-border/80 bg-background px-2.5 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB] transition-colors"
+                className="w-full h-9 text-xs font-medium rounded-md border border-border/80 bg-background px-2.5 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB]"
               >
                 <option value="all">Tất cả cơ chế</option>
                 <option value="final_only">Chỉ môn điểm Final</option>
                 <option value="components">Chỉ môn có tỷ trọng thành phần</option>
               </select>
             </div>
-          </PopoverContent>
-        </Popover>
-      </div>
+          </div>
+        }
+      />
 
       {/* 4. Bảng danh sách điểm theo từng học kỳ (Chỉ cuộn bên trong vùng bảng) */}
       <div className="flex-1 min-h-0 overflow-y-auto pr-0.5">

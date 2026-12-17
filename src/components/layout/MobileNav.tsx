@@ -3,13 +3,14 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, ArrowUpRight, Timer } from "lucide-react";
+import { Menu, Settings } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { navigationItems } from "./Sidebar";
 import { BrandLogo } from "@/components/ui/brand-logo";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { ProfileModal } from "@/components/profile/ProfileModal";
+import { SettingsModal } from "@/components/settings/SettingsModal";
 import { cn } from "@/lib/utils";
 import { motion } from "motion/react";
 import { LAYOUT_SPRING } from "@/components/ui/motion";
@@ -20,6 +21,7 @@ import { LAYOUT_SPRING } from "@/components/ui/motion";
 export function MobileNav() {
   const [open, setOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const pathname = usePathname();
   const { profile } = useUserProfile();
 
@@ -92,22 +94,17 @@ export function MobileNav() {
             })}
 
             <div className="pt-2 border-t border-white/[0.08] mt-2 space-y-1">
-              <Link
-                href="/sessions"
-                onClick={() => setOpen(false)}
-                className={cn(
-                  "flex items-center justify-between px-3 h-10 rounded-md text-sm font-medium transition-colors",
-                  pathname.startsWith("/sessions")
-                    ? "bg-white/[0.08] text-white font-semibold"
-                    : "text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]"
-                )}
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  setSettingsOpen(true);
+                }}
+                className="w-full flex items-center gap-3 px-3 h-10 rounded-md text-sm font-medium text-zinc-300 hover:text-white hover:bg-white/[0.04] transition-colors text-left"
               >
-                <span className="flex items-center gap-3">
-                  <Timer className="h-4 w-4 shrink-0" />
-                  <span>Tập trung</span>
-                </span>
-                <ArrowUpRight className="h-3.5 w-3.5 text-zinc-500" />
-              </Link>
+                <Settings className="h-4 w-4 shrink-0 text-zinc-400" />
+                <span>Cài đặt</span>
+              </button>
 
               <button
                 type="button"
@@ -133,8 +130,9 @@ export function MobileNav() {
         </SheetContent>
       </Sheet>
 
-      {/* Modal điều chỉnh thông tin cá nhân trên mobile */}
+      {/* Modal điều chỉnh thông tin cá nhân & cài đặt trên mobile */}
       <ProfileModal open={profileOpen} onOpenChange={setProfileOpen} />
+      <SettingsModal open={settingsOpen} onOpenChange={setSettingsOpen} />
     </>
   );
 }

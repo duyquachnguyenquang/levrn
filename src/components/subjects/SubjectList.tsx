@@ -53,6 +53,7 @@ import {
   compareSemesters,
 } from "@/lib/semesterUtils";
 import { MarqueeText } from "@/components/ui/marquee-text";
+import { ListToolbar } from "@/components/ui/list-toolbar";
 
 interface SubjectListProps {
   subjects: Subject[];
@@ -313,284 +314,97 @@ export function SubjectList({
   }
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col gap-4 overflow-hidden animate-in fade-in-50 duration-300">
-      {/* Thanh công cụ (Ghim cố định): Tìm kiếm + Nút Sắp xếp & Bộ lọc (luôn ngang hàng) */}
-      <div className="shrink-0 flex flex-row items-center justify-between gap-2 bg-card p-2 sm:p-2.5 rounded-lg border border-border/70 shadow-xs">
-        {/* Input Tìm kiếm */}
-        <div className="relative flex-1 min-w-0">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-          <Input
-            placeholder="Tìm kiếm môn học"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-8 pr-7 min-h-[40px] h-10 sm:h-9 text-xs sm:text-sm bg-background/60 rounded-md border-border/60 focus-visible:ring-[#7D39EB] transition-colors"
-          />
-          {searchQuery && (
-            <button
-              onClick={() => setSearchQuery("")}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          )}
-        </div>
-
-        {/* Cụm công cụ bên phải: Nút Sắp xếp + Nút Bộ lọc + Nút chuyển Grid/List (icon-only toàn bộ) */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          {/* 1. Nút Sắp xếp (Icon-only) bên trái Bộ lọc */}
-          <Popover open={sortOpen} onOpenChange={setSortOpen}>
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                className={`min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 p-0 rounded-md border-border/80 transition-colors active:scale-95 shrink-0 relative flex items-center justify-center ${
-                  sortBy !== "default"
-                    ? "border-[#7D39EB] text-[#7D39EB] bg-[#7D39EB]/10"
-                    : "text-muted-foreground hover:text-foreground hover:border-[#7D39EB]/40"
-                }`}
-                title="Sắp xếp môn học"
-                aria-label="Sắp xếp môn học"
+    <div className="flex-1 min-h-0 flex flex-col gap-3.5 overflow-hidden">
+      {/* Bộ 3 công cụ chuẩn LEVRN: Tìm kiếm · Sắp xếp · Bộ lọc (không box bao quanh, trải dài 100%) */}
+      <ListToolbar
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder="Tìm môn học"
+        sortValue={sortBy}
+        defaultSortValue="default"
+        onSortChange={(val) => setSortBy(val as any)}
+        sortTitle="Sắp xếp môn học"
+        sortOptions={[
+          { value: "default", label: "Học kỳ mới nhất" },
+          { value: "name_asc", label: "Tên môn (A → Z)" },
+          { value: "name_desc", label: "Tên môn (Z → A)" },
+          { value: "progress", label: "Tiến độ học" },
+          { value: "score_desc", label: "Điểm số (Cao → Thấp)" },
+          { value: "score_asc", label: "Điểm số (Thấp → Cao)" },
+        ]}
+        activeFilterCount={activeFilterCount}
+        onResetFilters={() => {
+          setSelectedSemester("ALL");
+          setSelectedCategory("ALL");
+          setSelectedCredits("ALL");
+        }}
+        filterTitle="Bộ lọc môn học"
+        filterContent={
+          <div className="space-y-3">
+            <div className="space-y-1">
+              <label className="text-[11px] font-medium text-muted-foreground flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
+                <span>Học kỳ</span>
+              </label>
+              <select
+                value={selectedSemester}
+                onChange={(e) => setSelectedSemester(e.target.value)}
+                className="w-full h-9 text-xs font-medium rounded-md border border-border/80 bg-background px-2.5 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB]"
               >
-                <ArrowUpDown className="h-4 w-4" />
-                {sortBy !== "default" && (
-                  <span className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-[#7D39EB] ring-2 ring-background" />
-                )}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent
-              align="end"
-              className="w-64 p-2 rounded-lg border border-border/80 shadow-2xl bg-card text-foreground space-y-1 z-50"
-            >
-              <div className="px-2.5 py-1.5 text-[11px] font-bold text-muted-foreground border-b border-border/60 flex items-center justify-between">
-                <span>Sắp xếp môn học</span>
-                {sortBy !== "default" && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSortBy("default");
-                      setSortOpen(false);
-                    }}
-                    className="text-[10px] text-muted-foreground hover:text-destructive font-semibold transition-colors"
-                  >
-                    Mặc định
-                  </button>
-                )}
-              </div>
-
-              {/* Tùy chọn 1: Xếp theo tên A-Z */}
-              <button
-                type="button"
-                onClick={() => {
-                  setSortBy("name_asc");
-                  setSortOpen(false);
-                }}
-                className={`w-full flex items-center justify-between px-2.5 py-2 text-xs rounded-md font-semibold transition-colors ${
-                  sortBy === "name_asc"
-                    ? "bg-[#7D39EB]/15 text-[#7D39EB] font-bold"
-                    : "hover:bg-muted text-foreground"
-                }`}
-              >
-                <span className="flex items-center gap-2">
-                  <BookOpen className="h-3.5 w-3.5 text-[#7D39EB]" />
-                  <span>Xếp theo tên (A → Z)</span>
-                </span>
-                {sortBy === "name_asc" && <Check className="h-3.5 w-3.5 text-[#7D39EB]" />}
-              </button>
-
-              {/* Tùy chọn 2: Xếp theo tên Z-A */}
-              <button
-                type="button"
-                onClick={() => {
-                  setSortBy("name_desc");
-                  setSortOpen(false);
-                }}
-                className={`w-full flex items-center justify-between px-2.5 py-2 text-xs rounded-md font-semibold transition-colors ${
-                  sortBy === "name_desc"
-                    ? "bg-[#7D39EB]/15 text-[#7D39EB] font-bold"
-                    : "hover:bg-muted text-foreground"
-                }`}
-              >
-                <span className="flex items-center gap-2">
-                  <BookOpen className="h-3.5 w-3.5 text-[#7D39EB]" />
-                  <span>Xếp theo tên (Z → A)</span>
-                </span>
-                {sortBy === "name_desc" && <Check className="h-3.5 w-3.5 text-[#7D39EB]" />}
-              </button>
-
-              {/* Tùy chọn 3: Xếp theo tiến độ (Đã xong, Đang học, Chưa học) */}
-              <button
-                type="button"
-                onClick={() => {
-                  setSortBy("progress");
-                  setSortOpen(false);
-                }}
-                className={`w-full flex items-center justify-between px-2.5 py-2 text-xs rounded-md font-semibold transition-colors ${
-                  sortBy === "progress"
-                    ? "bg-[#7D39EB]/15 text-[#7D39EB] font-bold"
-                    : "hover:bg-muted text-foreground"
-                }`}
-              >
-                <span className="flex items-center gap-2">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-[#7D39EB]" />
-                  <span>Tiến độ (Đang học → Chưa học → Học xong)</span>
-                </span>
-                {sortBy === "progress" && <Check className="h-3.5 w-3.5 text-[#7D39EB]" />}
-              </button>
-
-              {/* Tùy chọn 4: Xếp theo điểm số (Cao -> Thấp) */}
-              <button
-                type="button"
-                onClick={() => {
-                  setSortBy("score_desc");
-                  setSortOpen(false);
-                }}
-                className={`w-full flex items-center justify-between px-2.5 py-2 text-xs rounded-md font-semibold transition-colors ${
-                  sortBy === "score_desc"
-                    ? "bg-[#7D39EB]/15 text-[#7D39EB] font-bold"
-                    : "hover:bg-muted text-foreground"
-                }`}
-              >
-                <span className="flex items-center gap-2">
-                  <GraduationCap className="h-3.5 w-3.5 text-[#7D39EB]" />
-                  <span>Điểm số (Cao → Thấp)</span>
-                </span>
-                {sortBy === "score_desc" && <Check className="h-3.5 w-3.5 text-[#7D39EB]" />}
-              </button>
-
-              {/* Tùy chọn 5: Xếp theo điểm số (Thấp -> Cao) */}
-              <button
-                type="button"
-                onClick={() => {
-                  setSortBy("score_asc");
-                  setSortOpen(false);
-                }}
-                className={`w-full flex items-center justify-between px-2.5 py-2 text-xs rounded-md font-semibold transition-colors ${
-                  sortBy === "score_asc"
-                    ? "bg-[#7D39EB]/15 text-[#7D39EB] font-bold"
-                    : "hover:bg-muted text-foreground"
-                }`}
-              >
-                <span className="flex items-center gap-2">
-                  <GraduationCap className="h-3.5 w-3.5 text-[#7D39EB]" />
-                  <span>Điểm số (Thấp → Cao)</span>
-                </span>
-                {sortBy === "score_asc" && <Check className="h-3.5 w-3.5 text-[#7D39EB]" />}
-              </button>
-            </PopoverContent>
-          </Popover>
-
-          {/* 2. Nút Bộ lọc duy nhất (Icon-only) với Popover chứa 3 drop-box */}
-          <Popover open={filterOpen} onOpenChange={setFilterOpen}>
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                className={`min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 p-0 rounded-md border-border/80 transition-colors active:scale-95 shrink-0 relative flex items-center justify-center ${
-                  isFilterActive
-                    ? "border-[#7D39EB] text-[#7D39EB] bg-[#7D39EB]/10"
-                    : "text-muted-foreground hover:text-foreground hover:border-[#7D39EB]/40"
-                }`}
-                title="Bộ lọc môn học"
-                aria-label="Bộ lọc môn học"
-              >
-                <Filter className="h-4 w-4" />
-                {activeFilterCount > 0 && (
-                  <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-[#7D39EB] text-white text-[9px] flex items-center justify-center font-bold ring-2 ring-background">
-                    {activeFilterCount}
-                  </span>
-                )}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent
-              align="end"
-              className="w-72 p-4 rounded-lg border border-border/80 shadow-2xl bg-card text-foreground space-y-3 z-50"
-            >
-              <div className="flex items-center justify-between pb-2 border-b border-border/60">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-foreground">
-                  <Filter className="h-3.5 w-3.5 text-[#7D39EB]" />
-                  <span>Bộ lọc môn học</span>
-                </div>
-                {isFilterActive && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedSemester("ALL");
-                      setSelectedCategory("ALL");
-                      setSelectedCredits("ALL");
-                    }}
-                    className="text-[11px] text-muted-foreground hover:text-destructive transition-colors font-semibold"
-                  >
-                    Đặt lại
-                  </button>
-                )}
-              </div>
-
-              {/* Drop-box 1: Học kỳ */}
-              <div className="space-y-1">
-                <label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5 text-[#7D39EB]" />
-                  <span>Học kỳ</span>
-                </label>
-                <select
-                  value={selectedSemester}
-                  onChange={(e) => setSelectedSemester(e.target.value)}
-                  className="w-full h-9 text-xs font-semibold rounded-md border border-border/80 bg-background px-2.5 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB] transition-colors"
-                >
-                  <option value="ALL">Tất cả học kỳ</option>
-                  {semesterOptions.map((sem) => {
-                    const isCurrent = sem === CURRENT_SEMESTER || sem.includes("2026-2027");
-                    const isPast = isPastSemester(sem);
-                    const labelSuffix = isCurrent ? " (Hiện tại)" : isPast ? " (Học xong)" : "";
-                    return (
-                      <option key={sem} value={sem}>
-                        {sem}{labelSuffix}
-                      </option>
-                    );
-                  })}
-                </select>
-              </div>
-
-              {/* Drop-box 2: Phân loại */}
-              <div className="space-y-1">
-                <label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
-                  <Tag className="w-3.5 h-3.5 text-[#7D39EB]" />
-                  <span>Phân loại</span>
-                </label>
-                <select
-                  value={selectedCategory}
-                  onChange={(e) => setSelectedCategory(e.target.value)}
-                  className="w-full h-9 text-xs font-semibold rounded-md border border-border/80 bg-background px-2.5 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB] transition-colors"
-                >
-                  <option value="ALL">Tất cả phân loại</option>
-                  {SUBJECT_CATEGORIES.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
+                <option value="ALL">Tất cả học kỳ</option>
+                {semesterOptions.map((sem) => {
+                  const isCurrent = sem === CURRENT_SEMESTER || sem.includes("2026-2027");
+                  const isPast = isPastSemester(sem);
+                  const labelSuffix = isCurrent ? " (Hiện tại)" : isPast ? " (Học xong)" : "";
+                  return (
+                    <option key={sem} value={sem}>
+                      {sem}{labelSuffix}
                     </option>
-                  ))}
-                </select>
-              </div>
+                  );
+                })}
+              </select>
+            </div>
 
-              {/* Drop-box 3: Số tín chỉ */}
-              <div className="space-y-1">
-                <label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
-                  <GraduationCap className="w-3.5 h-3.5 text-[#7D39EB]" />
-                  <span>Số tín chỉ</span>
-                </label>
-                <select
-                  value={selectedCredits}
-                  onChange={(e) => setSelectedCredits(e.target.value)}
-                  className="w-full h-9 text-xs font-semibold rounded-md border border-border/80 bg-background px-2.5 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB] transition-colors"
-                >
-                  <option value="ALL">Tất cả tín chỉ</option>
-                  {creditOptions.map((c) => (
-                    <option key={c} value={String(c)}>
-                      {c} tín chỉ
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </PopoverContent>
-          </Popover>
-        </div>
-      </div>
+            <div className="space-y-1">
+              <label className="text-[11px] font-medium text-muted-foreground flex items-center gap-1.5">
+                <Tag className="w-3.5 h-3.5 text-muted-foreground" />
+                <span>Phân loại</span>
+              </label>
+              <select
+                value={selectedCategory}
+                onChange={(e) => setSelectedCategory(e.target.value)}
+                className="w-full h-9 text-xs font-medium rounded-md border border-border/80 bg-background px-2.5 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB]"
+              >
+                <option value="ALL">Tất cả phân loại</option>
+                {SUBJECT_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-[11px] font-medium text-muted-foreground flex items-center gap-1.5">
+                <GraduationCap className="w-3.5 h-3.5 text-muted-foreground" />
+                <span>Số tín chỉ</span>
+              </label>
+              <select
+                value={selectedCredits}
+                onChange={(e) => setSelectedCredits(e.target.value)}
+                className="w-full h-9 text-xs font-medium rounded-md border border-border/80 bg-background px-2.5 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB]"
+              >
+                <option value="ALL">Tất cả tín chỉ</option>
+                {creditOptions.map((c) => (
+                  <option key={c} value={String(c)}>
+                    {c} tín chỉ
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        }
+      />
 
       {/* Toast phản hồi điểm danh thành công */}
       {toastMessage && (

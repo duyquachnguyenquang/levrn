@@ -1,11 +1,14 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { useSubjects } from "@/hooks/useSubjects";
 import { SubjectList } from "@/components/subjects/SubjectList";
 import { SubjectForm } from "@/components/subjects/SubjectForm";
 import { SubjectBatchEditDialog } from "@/components/subjects/SubjectBatchEditDialog";
 import { Button } from "@/components/ui/button";
+import { KpiStrip } from "@/components/ui/kpi-strip";
+import { AnimatedNumber } from "@/components/ui/motion";
+import { isSubjectCompleted } from "@/lib/semesterUtils";
 import { Subject, SubjectFormData } from "@/lib/types";
 import { Plus, BookOpen, Database, RefreshCw, AlertCircle, CheckCircle2, Layers } from "lucide-react";
 
@@ -59,8 +62,32 @@ export default function SubjectsPage() {
     setIsRefreshing(false);
   };
 
+  const subjectStats = useMemo(() => {
+    let activeCount = 0;
+    let completedCount = 0;
+    let activeCredits = 0;
+    let totalCredits = 0;
+    subjects.forEach((s) => {
+      const credits = Number(s.credits || 0);
+      totalCredits += credits;
+      if (isSubjectCompleted(s)) {
+        completedCount += 1;
+      } else {
+        activeCount += 1;
+        activeCredits += credits;
+      }
+    });
+    return {
+      total: subjects.length,
+      activeCount,
+      completedCount,
+      activeCredits,
+      totalCredits,
+    };
+  }, [subjects]);
+
   return (
-    <div className="flex flex-col gap-5 h-[calc(100vh-4rem-2rem)] sm:h-[calc(100vh-4rem-3rem)] lg:h-[calc(100vh-4rem-4rem)] min-h-[480px] overflow-hidden animate-in fade-in-50 duration-300">
+    <div className="flex flex-col gap-3.5 h-[calc(100vh-3.5rem-1.75rem)] sm:h-[calc(100vh-3.5rem-2rem)] lg:h-[calc(100vh-3.5rem-2.5rem)] min-h-[480px] overflow-hidden">
       {/* 1. Header Trang (Ghim cố định phía trên) */}
       <div className="shrink-0 flex flex-row items-center justify-between gap-2 sm:gap-4 pb-2.5 border-b border-border/60">
         <h2 className="text-xl sm:text-2xl font-semibold text-foreground tracking-tight truncate">
@@ -103,6 +130,37 @@ export default function SubjectsPage() {
           </Button>
         </div>
       </div>
+
+      {/* 2. Thanh KPI Strip hairline đồng bộ Dashboard */}
+      <KpiStrip
+        className="shrink-0"
+        items={[
+          {
+            label: "Môn học",
+            value: <AnimatedNumber value={subjectStats.total} />,
+            meta: `${subjectStats.totalCredits} TC`,
+          },
+          {
+            label: "Đang học",
+            value: <AnimatedNumber value={subjectStats.activeCount} />,
+            meta: `${subjectStats.activeCredits} TC`,
+            valueTone: subjectStats.activeCount > 0 ? "accent" : "default",
+          },
+          {
+            label: "Tín chỉ kỳ này",
+            value: <AnimatedNumber value={subjectStats.activeCredits} />,
+            meta: "Đang theo học",
+          },
+          {
+            label: "Đã hoàn thành",
+            value: <AnimatedNumber value={subjectStats.completedCount} />,
+            meta:
+              subjectStats.total > 0
+                ? `${Math.round((subjectStats.completedCount / subjectStats.total) * 100)}%`
+                : "0%",
+          },
+        ]}
+      />
 
       {/* Thông báo hướng dẫn tạo bảng Supabase nếu bảng chưa được tạo */}
       {errorMessage && !isSupabaseActive && (

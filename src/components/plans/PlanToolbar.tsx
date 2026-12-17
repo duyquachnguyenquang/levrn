@@ -1,19 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
-import {
-  Search,
-  Filter,
-  X,
-  RotateCcw,
-} from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import React from "react";
 import {
   Subject,
   StudyPlanClassification,
@@ -21,18 +8,23 @@ import {
   STUDY_CLASSIFICATIONS,
   STUDY_PRIORITIES,
 } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { ListToolbar } from "@/components/ui/list-toolbar";
+import { BookOpen, Layers, Clock, Flag } from "lucide-react";
+
+export type PlanSortKey = "deadline_asc" | "deadline_desc" | "priority_desc" | "name_asc";
 
 interface PlanToolbarProps {
   searchQuery: string;
   onSearchQueryChange: (q: string) => void;
-  selectedSubjectId: string; // "ALL" | id
+  sortBy?: PlanSortKey;
+  onSortByChange?: (val: PlanSortKey) => void;
+  selectedSubjectId: string;
   onSelectSubjectId: (id: string) => void;
-  selectedClassification: string; // "ALL" | classification
+  selectedClassification: string;
   onSelectClassification: (cls: string) => void;
-  selectedTimeFilter: string; // "ALL" | "today" | "tomorrow" | "week"
+  selectedTimeFilter: string;
   onSelectTimeFilter: (time: string) => void;
-  selectedPriority: string; // "ALL" | priority
+  selectedPriority: string;
   onSelectPriority: (p: string) => void;
   onResetFilters: () => void;
   subjects: Subject[];
@@ -41,6 +33,8 @@ interface PlanToolbarProps {
 export function PlanToolbar({
   searchQuery,
   onSearchQueryChange,
+  sortBy = "deadline_asc",
+  onSortByChange,
   selectedSubjectId,
   onSelectSubjectId,
   selectedClassification,
@@ -52,14 +46,6 @@ export function PlanToolbar({
   onResetFilters,
   subjects,
 }: PlanToolbarProps) {
-  const [filterOpen, setFilterOpen] = useState(false);
-
-  const isFilterActive =
-    selectedSubjectId !== "ALL" ||
-    selectedClassification !== "ALL" ||
-    selectedTimeFilter !== "ALL" ||
-    selectedPriority !== "ALL";
-
   const activeFilterCount =
     (selectedSubjectId !== "ALL" ? 1 : 0) +
     (selectedClassification !== "ALL" ? 1 : 0) +
@@ -67,142 +53,100 @@ export function PlanToolbar({
     (selectedPriority !== "ALL" ? 1 : 0);
 
   return (
-    <div className="flex flex-row items-center justify-between gap-2 bg-card p-2 sm:p-2.5 rounded-lg border border-border/70 shadow-xs">
-      {/* 1. Input Tìm kiếm */}
-      <div className="relative flex-1 min-w-0">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-        <Input
-          placeholder="Tìm nhiệm vụ"
-          value={searchQuery}
-          onChange={(e) => onSearchQueryChange(e.target.value)}
-          className="pl-8 pr-7 h-9 text-xs bg-background/60 rounded-md border-border/60 focus-visible:ring-[#7D39EB] transition-colors"
-        />
-        {searchQuery && (
-          <button
-            onClick={() => onSearchQueryChange("")}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        )}
-      </div>
-
-      {/* 2. Nút Bộ lọc Popover duy nhất + Chuyển đổi Dạng xem (ngang hàng, icon trên mobile) */}
-      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        {/* Nút Bộ lọc (icon Phễu, ẩn chữ trên mobile) */}
-        <Popover open={filterOpen} onOpenChange={setFilterOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              variant="outline"
-              className={cn(
-                "h-9 px-2.5 sm:px-3 rounded-md text-xs font-bold gap-1.5 border-border/80 transition-colors active:scale-95 cursor-pointer shrink-0",
-                isFilterActive
-                  ? "border-[#7D39EB] text-[#7D39EB] bg-[#7D39EB]/10"
-                  : "text-muted-foreground hover:text-foreground hover:border-[#7D39EB]/40"
-              )}
-              title="Bộ lọc nhiệm vụ"
+    <ListToolbar
+      searchQuery={searchQuery}
+      onSearchChange={onSearchQueryChange}
+      searchPlaceholder="Tìm nhiệm vụ"
+      sortValue={sortBy}
+      defaultSortValue="deadline_asc"
+      onSortChange={(v) => onSortByChange?.(v as PlanSortKey)}
+      sortTitle="Sắp xếp nhiệm vụ"
+      sortOptions={[
+        { value: "deadline_asc", label: "Hạn chót gần nhất" },
+        { value: "deadline_desc", label: "Hạn chót xa nhất" },
+        { value: "priority_desc", label: "Ưu tiên cao nhất" },
+        { value: "name_asc", label: "Tên nhiệm vụ (A → Z)" },
+      ]}
+      activeFilterCount={activeFilterCount}
+      onResetFilters={onResetFilters}
+      filterTitle="Bộ lọc nhiệm vụ"
+      filterContent={
+        <div className="space-y-3 text-xs">
+          <div className="space-y-1">
+            <label className="text-[11px] font-medium text-muted-foreground flex items-center gap-1.5">
+              <BookOpen className="w-3.5 h-3.5 text-muted-foreground" />
+              <span>Môn học</span>
+            </label>
+            <select
+              value={selectedSubjectId}
+              onChange={(e) => onSelectSubjectId(e.target.value)}
+              className="w-full h-9 px-2.5 rounded-md border border-border/80 bg-background text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB]"
             >
-              <Filter className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Bộ lọc</span>
-              {activeFilterCount > 0 && (
-                <span className="h-4 w-4 rounded-full bg-[#7D39EB] text-white text-[10px] flex items-center justify-center font-bold">
-                  {activeFilterCount}
-                </span>
-              )}
-            </Button>
-          </PopoverTrigger>
+              <option value="ALL">Tất cả môn học ({subjects.length})</option>
+              {subjects.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.code} - {s.name}
+                </option>
+              ))}
+            </select>
+          </div>
 
-          <PopoverContent
-            align="end"
-            className="w-80 p-4 rounded-lg border border-border/80 shadow-xl bg-card text-foreground space-y-3 z-50"
-          >
-            <div className="flex items-center justify-between pb-2 border-b border-border/60">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-foreground">
-                <Filter className="h-3.5 w-3.5 text-[#7D39EB]" />
-                <span>Bộ lọc nhiệm vụ</span>
-              </div>
-              {isFilterActive && (
-                <button
-                  type="button"
-                  onClick={onResetFilters}
-                  className="text-[11px] text-[#7D39EB] font-bold hover:underline flex items-center gap-1 cursor-pointer"
-                >
-                  <RotateCcw className="h-3 w-3" />
-                  <span>Đặt lại</span>
-                </button>
-              )}
-            </div>
+          <div className="space-y-1">
+            <label className="text-[11px] font-medium text-muted-foreground flex items-center gap-1.5">
+              <Layers className="w-3.5 h-3.5 text-muted-foreground" />
+              <span>Phân loại</span>
+            </label>
+            <select
+              value={selectedClassification}
+              onChange={(e) => onSelectClassification(e.target.value)}
+              className="w-full h-9 px-2.5 rounded-md border border-border/80 bg-background text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB]"
+            >
+              <option value="ALL">Tất cả phân loại</option>
+              {(Object.keys(STUDY_CLASSIFICATIONS) as StudyPlanClassification[]).map((k) => (
+                <option key={k} value={k}>
+                  {STUDY_CLASSIFICATIONS[k].label}
+                </option>
+              ))}
+            </select>
+          </div>
 
-            <div className="space-y-3 text-xs">
-              {/* Lọc Môn học */}
-              <div className="space-y-1">
-                <label className="text-[11px] font-bold text-muted-foreground">Môn học:</label>
-                <select
-                  value={selectedSubjectId}
-                  onChange={(e) => onSelectSubjectId(e.target.value)}
-                  className="w-full h-8 px-2.5 rounded-md border border-input bg-background text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-[#7D39EB]"
-                >
-                  <option value="ALL">Tất cả môn học ({subjects.length})</option>
-                  {subjects.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.code} - {s.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+          <div className="space-y-1">
+            <label className="text-[11px] font-medium text-muted-foreground flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5 text-muted-foreground" />
+              <span>Thời gian</span>
+            </label>
+            <select
+              value={selectedTimeFilter}
+              onChange={(e) => onSelectTimeFilter(e.target.value)}
+              className="w-full h-9 px-2.5 rounded-md border border-border/80 bg-background text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB]"
+            >
+              <option value="ALL">Tất cả thời gian</option>
+              <option value="today">Hôm nay</option>
+              <option value="tomorrow">Ngày mai</option>
+              <option value="week">Tuần này</option>
+            </select>
+          </div>
 
-              {/* Lọc Phân loại chiến lược */}
-              <div className="space-y-1">
-                <label className="text-[11px] font-bold text-muted-foreground">Phân loại chiến lược:</label>
-                <select
-                  value={selectedClassification}
-                  onChange={(e) => onSelectClassification(e.target.value)}
-                  className="w-full h-8 px-2.5 rounded-md border border-input bg-background text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-[#7D39EB]"
-                >
-                  <option value="ALL">Tất cả phân loại</option>
-                  {(Object.keys(STUDY_CLASSIFICATIONS) as StudyPlanClassification[]).map((k) => (
-                    <option key={k} value={k}>
-                      {STUDY_CLASSIFICATIONS[k].label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Lọc Thời gian */}
-              <div className="space-y-1">
-                <label className="text-[11px] font-bold text-muted-foreground">Thời gian:</label>
-                <select
-                  value={selectedTimeFilter}
-                  onChange={(e) => onSelectTimeFilter(e.target.value)}
-                  className="w-full h-8 px-2.5 rounded-md border border-input bg-background text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-[#7D39EB]"
-                >
-                  <option value="ALL">Tất cả thời gian</option>
-                  <option value="today">Hôm nay</option>
-                  <option value="tomorrow">Ngày mai</option>
-                  <option value="week">Tuần này</option>
-                </select>
-              </div>
-
-              {/* Lọc Độ ưu tiên */}
-              <div className="space-y-1">
-                <label className="text-[11px] font-bold text-muted-foreground">Độ ưu tiên:</label>
-                <select
-                  value={selectedPriority}
-                  onChange={(e) => onSelectPriority(e.target.value)}
-                  className="w-full h-8 px-2.5 rounded-md border border-input bg-background text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-[#7D39EB]"
-                >
-                  <option value="ALL">Tất cả mức ưu tiên</option>
-                  {(Object.keys(STUDY_PRIORITIES) as StudyPriority[]).map((p) => (
-                    <option key={p} value={p}>
-                      {STUDY_PRIORITIES[p].label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          </PopoverContent>
-        </Popover>
-      </div>
-    </div>
+          <div className="space-y-1">
+            <label className="text-[11px] font-medium text-muted-foreground flex items-center gap-1.5">
+              <Flag className="w-3.5 h-3.5 text-muted-foreground" />
+              <span>Độ ưu tiên</span>
+            </label>
+            <select
+              value={selectedPriority}
+              onChange={(e) => onSelectPriority(e.target.value)}
+              className="w-full h-9 px-2.5 rounded-md border border-border/80 bg-background text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB]"
+            >
+              <option value="ALL">Tất cả mức ưu tiên</option>
+              {(Object.keys(STUDY_PRIORITIES) as StudyPriority[]).map((p) => (
+                <option key={p} value={p}>
+                  {STUDY_PRIORITIES[p].label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      }
+    />
   );
 }

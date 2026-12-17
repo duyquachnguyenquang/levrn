@@ -1,9 +1,9 @@
 "use client";
 
 import React from "react";
-import { Card } from "@/components/ui/card";
-import { LedTicker } from "@/components/ui/led-ticker";
 import { CumulativeGPASummary } from "@/lib/types";
+import { AnimatedNumber } from "@/components/ui/motion";
+import { KpiStrip, KpiStripItem } from "@/components/ui/kpi-strip";
 
 interface GPASummaryCardProps {
   summary: CumulativeGPASummary;
@@ -17,75 +17,44 @@ export function GPASummaryCard({ summary }: GPASummaryCardProps) {
       ? Math.round((summary.earnedCredits / summary.totalCredits) * 100)
       : 0;
 
-  return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-3.5">
-      {/* Box 1: GPA Hệ 4 */}
-      <Card className="rounded-lg border border-border/80 bg-card p-3.5 sm:p-4 transition-colors hover:border-border">
-        <span className="text-xs font-medium text-muted-foreground block truncate">
-          GPA (Hệ 4)
-        </span>
-        <LedTicker className="mt-1.5">
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-xl sm:text-2xl font-bold font-mono text-foreground">
-              {summary.cumulativeGPA4 > 0 ? summary.cumulativeGPA4.toFixed(2) : "--"}
-            </span>
-            <span className="text-xs font-medium text-muted-foreground">
-              / 4.00
-              {summary.cumulativeGPA4 > 0 && summary.letterGrade && summary.letterGrade !== "--"
-                ? ` (${summary.letterGrade})`
-                : ""}
-            </span>
-          </div>
-        </LedTicker>
-      </Card>
+  const hasGPA = summary.cumulativeGPA4 > 0;
+  const hasGPA10 = summary.cumulativeGPA10 > 0;
 
-      {/* Box 2: Điểm Hệ 10 */}
-      <Card className="rounded-lg border border-border/80 bg-card p-3.5 sm:p-4 transition-colors hover:border-border">
-        <span className="text-xs font-medium text-muted-foreground block truncate">
-          Điểm (Hệ 10)
+  const items: KpiStripItem[] = [
+    {
+      label: "GPA (Hệ 4)",
+      value: hasGPA ? <AnimatedNumber value={summary.cumulativeGPA4} decimals={2} /> : "--",
+      meta:
+        hasGPA && summary.letterGrade && summary.letterGrade !== "--"
+          ? `/ 4.00 · ${summary.letterGrade}`
+          : "/ 4.00",
+      valueTone: hasGPA ? "accent" : "default",
+    },
+    {
+      label: "Điểm (Hệ 10)",
+      value: hasGPA10 ? <AnimatedNumber value={summary.cumulativeGPA10} decimals={2} /> : "--",
+      meta: "/ 10.0",
+    },
+    {
+      label: "Xếp loại",
+      value: (
+        <span className="font-sans text-lg sm:text-xl font-semibold">
+          {summary.academicStanding || "Chưa xếp loại"}
         </span>
-        <LedTicker className="mt-1.5">
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-xl sm:text-2xl font-bold font-mono text-foreground">
-              {summary.cumulativeGPA10 > 0 ? summary.cumulativeGPA10.toFixed(2) : "--"}
-            </span>
-            <span className="text-xs font-medium text-muted-foreground">
-              / 10.0
-            </span>
-          </div>
-        </LedTicker>
-      </Card>
+      ),
+      meta: `${summary.totalCourses} môn`,
+    },
+    {
+      label: "Tín chỉ tích lũy",
+      value: (
+        <>
+          <AnimatedNumber value={summary.earnedCredits} />/{summary.totalCredits}
+        </>
+      ),
+      meta: `${completionRate}% đạt`,
+      metaTone: completionRate >= 80 ? "success" : "default",
+    },
+  ];
 
-      {/* Box 3: Xếp Loại Học Lực */}
-      <Card className="rounded-lg border border-border/80 bg-card p-3.5 sm:p-4 transition-colors hover:border-border">
-        <span className="text-xs font-medium text-muted-foreground block truncate">
-          Xếp loại
-        </span>
-        <LedTicker className="mt-1.5">
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-lg sm:text-2xl font-bold text-foreground">
-              {summary.academicStanding || "Chưa xếp loại"}
-            </span>
-          </div>
-        </LedTicker>
-      </Card>
-
-      {/* Box 4: Tín Chỉ Tích Lũy */}
-      <Card className="rounded-lg border border-border/80 bg-card p-3.5 sm:p-4 transition-colors hover:border-border">
-        <span className="text-xs font-medium text-muted-foreground block truncate">
-          Tín chỉ tích lũy
-        </span>
-        <LedTicker className="mt-1.5">
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-xl sm:text-2xl font-bold font-mono text-[#10B981] dark:text-[#C6FF33]">
-              {summary.earnedCredits}
-            </span>
-            <span className="text-xs font-medium text-muted-foreground font-mono">
-              /{summary.totalCredits} TC ({completionRate}%)
-            </span>
-          </div>
-        </LedTicker>
-      </Card>
-    </div>
-  );
+  return <KpiStrip items={items} />;
 }

@@ -20,6 +20,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Subject, PomodoroMode } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { celebrateMilestone } from "@/lib/confetti";
+import { toast } from "sonner";
 
 interface PomodoroTimerProps {
   subjects: Subject[];
@@ -105,8 +107,10 @@ export function PomodoroTimer({
         sessionNote.trim() || undefined
       );
 
-      // Chuyển chế độ gợi ý
+      // Chuyển chế độ gợi ý & chúc mừng cột mốc hoàn thành phiên Focus
       if (currentMode === "focus") {
+        celebrateMilestone();
+        toast.success(`Hoàn thành phiên tập trung ${durationMinutes} phút`);
         switchMode("short_break", 5);
       } else {
         switchMode("focus", customFocusMinutes);
