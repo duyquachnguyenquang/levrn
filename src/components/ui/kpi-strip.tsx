@@ -24,18 +24,18 @@ interface KpiStripProps {
 
 const TONE_CLASS: Record<KpiTone, string> = {
   default: "text-foreground",
-  accent: "text-[#7D39EB]",
-  warn: "text-amber-600 dark:text-amber-400 font-medium",
-  danger: "text-rose-600 dark:text-rose-400 font-medium",
-  success: "text-emerald-600 dark:text-emerald-400 font-medium",
+  accent: "text-primary",
+  warn: "text-rose-500 font-medium",
+  danger: "text-rose-500 font-medium",
+  success: "text-foreground font-medium",
 };
 
 const META_TONE_CLASS: Record<KpiTone, string> = {
   default: "text-muted-foreground",
-  accent: "text-[#7D39EB] font-medium",
-  warn: "text-amber-600 dark:text-amber-400 font-medium",
-  danger: "text-rose-600 dark:text-rose-400 font-medium",
-  success: "text-emerald-600 dark:text-emerald-400 font-medium",
+  accent: "text-primary font-medium",
+  warn: "text-rose-500 font-medium",
+  danger: "text-rose-500 font-medium",
+  success: "text-muted-foreground font-medium",
 };
 
 /**
@@ -102,7 +102,7 @@ export function KpiStrip({ items, className }: KpiStripProps) {
               {item.href ? (
                 <Link
                   href={item.href}
-                  className="group block px-3.5 py-2.5 sm:px-4 sm:py-3 transition-colors duration-150 hover:bg-muted/35 active:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7D39EB]"
+                  className="group block px-3.5 py-2.5 sm:px-4 sm:py-3 transition-colors duration-150 hover:bg-muted/35 active:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
                 >
                   {inner}
                 </Link>

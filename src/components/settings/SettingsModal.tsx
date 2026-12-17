@@ -172,7 +172,7 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
                     <Icon
                       className={cn(
                         "h-4 w-4 relative z-10 shrink-0",
-                        isActive ? "text-[#7D39EB]" : "text-muted-foreground"
+                        isActive ? "text-primary" : "text-muted-foreground"
                       )}
                     />
                     <span className="relative z-10">{tab.label}</span>
@@ -216,7 +216,7 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
                                 className={cn(
                                   "h-9 px-3 rounded-md border text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer",
                                   active
-                                    ? "bg-[#7D39EB] text-white border-[#7D39EB] font-semibold"
+                                    ? "bg-[#C6FF33] text-[#7D39EB] border-[#C6FF33] font-semibold"
                                     : "bg-background border-border/80 text-foreground hover:bg-muted/50"
                                 )}
                               >
@@ -240,7 +240,7 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
                             className={cn(
                               "h-9 px-3 rounded-md border text-xs font-medium transition-colors cursor-pointer",
                               isCollapsed
-                                ? "bg-[#7D39EB] text-white border-[#7D39EB] font-semibold"
+                                ? "bg-[#C6FF33] text-[#7D39EB] border-[#C6FF33] font-semibold"
                                 : "bg-background border-border/80 text-foreground hover:bg-muted/50"
                             )}
                           >
@@ -252,7 +252,7 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
                             className={cn(
                               "h-9 px-3 rounded-md border text-xs font-medium transition-colors cursor-pointer",
                               !isCollapsed
-                                ? "bg-[#7D39EB] text-white border-[#7D39EB] font-semibold"
+                                ? "bg-[#C6FF33] text-[#7D39EB] border-[#C6FF33] font-semibold"
                                 : "bg-background border-border/80 text-foreground hover:bg-muted/50"
                             )}
                           >
@@ -275,7 +275,7 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
                             className={cn(
                               "h-7 px-3 rounded-md border text-xs font-medium transition-colors cursor-pointer shrink-0",
                               settings.enableConfetti
-                                ? "bg-[#7D39EB] text-white border-[#7D39EB]"
+                                ? "bg-[#C6FF33] text-[#7D39EB] border-[#C6FF33] font-semibold"
                                 : "bg-background border-border/80 text-muted-foreground"
                             )}
                           >
@@ -296,7 +296,7 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
                             className={cn(
                               "h-7 px-3 rounded-md border text-xs font-medium transition-colors cursor-pointer shrink-0",
                               settings.reduceMotion
-                                ? "bg-[#7D39EB] text-white border-[#7D39EB]"
+                                ? "bg-[#C6FF33] text-[#7D39EB] border-[#C6FF33] font-semibold"
                                 : "bg-background border-border/80 text-muted-foreground"
                             )}
                           >
@@ -408,7 +408,7 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
                           onClick={() => setGcalOpen(true)}
                           className="h-10 rounded-md justify-start gap-2 text-xs font-medium cursor-pointer"
                         >
-                          <CalendarSync className="h-4 w-4 text-[#7D39EB]" />
+                          <CalendarSync className="h-4 w-4 text-primary" />
                           <span>Đồng bộ Google Calendar</span>
                         </Button>
                         <Button
@@ -417,7 +417,7 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
                           onClick={() => setGtasksOpen(true)}
                           className="h-10 rounded-md justify-start gap-2 text-xs font-medium cursor-pointer"
                         >
-                          <CheckSquare className="h-4 w-4 text-[#7D39EB]" />
+                          <CheckSquare className="h-4 w-4 text-primary" />
                           <span>Đồng bộ Google Tasks</span>
                         </Button>
                       </div>

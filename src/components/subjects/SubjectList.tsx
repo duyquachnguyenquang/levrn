@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { Subject, SUBJECT_CATEGORIES } from "@/lib/types";
+import { AttendanceRecord, CourseGrade, Subject, SUBJECT_CATEGORIES } from "@/lib/types";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -40,11 +40,13 @@ import {
   Eye,
   MapPin,
 } from "lucide-react";
-import { useAttendance } from "@/hooks/useAttendance";
-import { useNotifications } from "@/hooks/useNotifications";
-import { useCourseGrades } from "@/hooks/useCourseGrades";
-import { calculateComponentsScore } from "@/lib/gradeUtils";
-import { getSubjectCheckinStatus } from "@/lib/checkinUtils";
+import {
+  calculateComponentsScore,
+  score10ToLetter,
+  getLetterGradeStyle,
+} from "@/lib/gradeUtils";
+import { calculateOptOutAttendanceStats } from "@/lib/attendanceGradeUtils";
+import { getLocalDateKey } from "@/lib/checkinUtils";
 import {
   isSubjectCompleted,
   isPastSemester,
@@ -57,9 +59,12 @@ import { ListToolbar } from "@/components/ui/list-toolbar";
 
 interface SubjectListProps {
   subjects: Subject[];
+  grades: CourseGrade[];
+  attendanceRecords: AttendanceRecord[];
   isLoading: boolean;
   onAddNew: () => void;
   onEdit: (subject: Subject) => void;
+  onOpenGrades: (subject: Subject) => void;
   onDelete: (id: string) => void;
   onUpdateSubject?: (id: string, updates: Partial<Subject>) => void;
 }
@@ -72,9 +77,12 @@ function parseSemester(subject: Subject): { year: string; term: string } {
 
 export function SubjectList({
   subjects,
+  grades,
+  attendanceRecords,
   isLoading,
   onAddNew,
   onEdit,
+  onOpenGrades,
   onDelete,
   onUpdateSubject,
 }: SubjectListProps) {
@@ -84,32 +92,7 @@ export function SubjectList({
   const [selectedCredits, setSelectedCredits] = useState<string>("ALL");
   const [filterOpen, setFilterOpen] = useState(false);
   const [subjectToDelete, setSubjectToDelete] = useState<Subject | null>(null);
-
-  // Điểm danh & Thông báo
-  const { records: attendanceRecords, checkinSubjectToday } = useAttendance(subjects);
-  const { addNotification } = useNotifications();
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  const handleCheckin = async (subject: Subject) => {
-    const res = await checkinSubjectToday(subject);
-    if (res.success) {
-      const now = new Date();
-      const timeStr = now.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-      const dateStr = now.toLocaleDateString("vi-VN");
-      const status = getSubjectCheckinStatus(subject, attendanceRecords);
-
-      await addNotification({
-        title: `Điểm danh thành công: [${subject.code}] ${subject.name}`,
-        message: `Bạn đã điểm danh lúc ${timeStr} ngày ${dateStr} (Buổi ${status.sessionNumber}/${status.totalWeeks}). Dữ liệu đã lưu vào hệ thống.`,
-        type: "success",
-        category: "attendance",
-        link: "/dashboard",
-      });
-
-      setToastMessage(`Đã điểm danh thành công môn [${subject.code}] ${subject.name} lúc ${timeStr}!`);
-      setTimeout(() => setToastMessage(null), 4000);
-    }
-  };
+  const todayKey = useMemo(() => getLocalDateKey(new Date()), []);
 
   const hasUnassigned = useMemo(() => {
     return subjects.some((s) => !s.semester || s.semester.trim() === "" || s.semester === "Chưa xếp kỳ");
@@ -152,27 +135,26 @@ export function SubjectList({
   type SortOption = "default" | "name_asc" | "name_desc" | "progress" | "score_desc" | "score_asc";
   const [sortBy, setSortBy] = useState<SortOption>("default");
   const [sortOpen, setSortOpen] = useState(false);
-  const { grades } = useCourseGrades();
 
   // Xác định phân loại tiến độ môn học theo thứ tự ưu tiên hiển thị:
   // 1: Đang học (ưu tiên cao nhất lên đầu trang để người dùng dễ theo dõi)
   // 2: Chưa học (các môn sắp diễn ra)
   // 3: Học xong (đã hoàn thành / thuộc các học kỳ trước)
   const getSubjectProgressCategory = (subject: Subject): number => {
-    const checkinStatus = getSubjectCheckinStatus(subject, attendanceRecords);
+    const stats = calculateOptOutAttendanceStats(subject, attendanceRecords, todayKey);
     const isCompleted = isSubjectCompleted({
       isCompleted: subject.isCompleted,
       semester: subject.semester,
       academicYear: subject.academicYear,
       endDate: subject.endDate,
-      attendedCount: checkinStatus.attendedCount,
-      totalWeeks: checkinStatus.totalWeeks,
+      attendedCount: stats.attendedCount,
+      totalWeeks: stats.totalScheduled,
     });
 
     if (isCompleted) return 3; // Học xong -> xếp sau cùng
 
     const isStarted =
-      checkinStatus.attendedCount > 0 ||
+      stats.attendedCount > 0 ||
       Boolean(
         subject.startDate &&
         !isNaN(new Date(subject.startDate).getTime()) &&
@@ -185,25 +167,33 @@ export function SubjectList({
     return 2; // Chưa học -> ở giữa
   };
 
-  // Lấy điểm số của môn học từ bảng điểm
-  const getSubjectScore = (subject: Subject): number => {
+  // Lấy điểm tổng kết thực tế (hệ 10) của môn học từ bảng điểm (null nếu chưa có điểm)
+  const getSubjectActualScore = (subject: Subject): number | null => {
     const grade = grades.find(
       (g) =>
         g.subjectId === subject.id ||
         (g.subjectCode && subject.code && g.subjectCode.toLowerCase() === subject.code.toLowerCase())
     );
-    if (!grade) return -1;
-    if (grade.finalScore !== null && grade.finalScore !== undefined) {
-      return Number(grade.finalScore);
+    if (!grade) return null;
+    if (grade.gradingMethod === "final_only") {
+      return grade.finalScore !== null && grade.finalScore !== undefined
+        ? Number(grade.finalScore)
+        : null;
     }
     if (grade.components && grade.components.length > 0) {
       const compScore = calculateComponentsScore(grade.components).finalScore;
       if (compScore !== null) return compScore;
     }
-    if (grade.targetScore !== null && grade.targetScore !== undefined) {
-      return Number(grade.targetScore);
+    if (grade.finalScore !== null && grade.finalScore !== undefined) {
+      return Number(grade.finalScore);
     }
-    return -1;
+    return null;
+  };
+
+  // Lấy điểm số để sắp xếp
+  const getSubjectScore = (subject: Subject): number => {
+    const actual = getSubjectActualScore(subject);
+    return actual !== null ? actual : -1;
   };
 
   const filteredSubjects = useMemo(() => {
@@ -406,23 +396,6 @@ export function SubjectList({
         }
       />
 
-      {/* Toast phản hồi điểm danh thành công */}
-      {toastMessage && (
-        <div className="shrink-0 p-3 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-semibold flex items-center justify-between gap-2 shadow-sm animate-in fade-in-50 duration-200">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
-            <span>{toastMessage}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setToastMessage(null)}
-            className="text-muted-foreground hover:text-foreground text-xs"
-          >
-            Đóng
-          </button>
-        </div>
-      )}
-
       {/* Hiển thị danh sách môn học dạng Danh sách (List) với Header và toàn bộ thanh trên được ghim cố định */}
       {filteredSubjects.length > 0 ? (
         <div className="flex-1 min-h-0 flex flex-col w-full overflow-hidden">
@@ -460,17 +433,12 @@ export function SubjectList({
                   <div
                     key={subject.id}
                     onClick={() => onEdit(subject)}
-                    className="w-full rounded-lg border border-border/80 bg-card p-3 flex items-center justify-between gap-3 shadow-2xs hover:border-[#7D39EB]/40 transition-colors cursor-pointer"
+                    className="w-full rounded-lg border border-border/80 bg-card p-3 flex items-center justify-between gap-3 hover:border-primary/45 transition-colors cursor-pointer"
                   >
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex items-center gap-1.5 min-w-0">
                         <span
-                          className="w-14 h-5 inline-flex items-center justify-center font-mono font-bold text-[10px] rounded-md shrink-0 text-center truncate px-1 shadow-2xs"
-                          style={{
-                            backgroundColor: `${cardColor}20`,
-                            color: cardColor,
-                            border: `1px solid ${cardColor}40`,
-                          }}
+                          className="w-14 h-5 inline-flex items-center justify-center font-mono font-semibold text-[10px] rounded-md shrink-0 text-center truncate px-1 bg-muted/70 text-foreground border border-border/80"
                           title={subject.code}
                         >
                           {subject.code}
@@ -486,24 +454,46 @@ export function SubjectList({
                       {/* Thông tin cơ bản Tầng 1: Thời gian & Địa điểm */}
                       <div className="flex items-center gap-3 text-[11px] text-muted-foreground pt-0.5 flex-wrap">
                         <span className="flex items-center gap-1 truncate max-w-[170px]">
-                          <Clock className="h-3 w-3 text-[#7D39EB] shrink-0" />
+                          <Clock className="h-3 w-3 text-muted-foreground shrink-0" />
                           <span className="truncate">{scheduleText}</span>
                         </span>
                         <span className="flex items-center gap-1 truncate max-w-[140px]">
-                          <MapPin className="h-3 w-3 text-emerald-500 shrink-0" />
+                          <MapPin className="h-3 w-3 text-muted-foreground shrink-0" />
                           <span className="truncate">{locationText}</span>
                         </span>
                       </div>
                     </div>
 
-                    {/* Cụm nút liên kết nhanh (nếu có) trên mobile list view */}
+                    {/* Nút Điểm & liên kết nhanh trên mobile list view */}
                     <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+                      {(() => {
+                        const actualScore = getSubjectActualScore(subject);
+                        const letter = actualScore !== null ? score10ToLetter(actualScore) : null;
+                        const style = letter ? getLetterGradeStyle(letter) : null;
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => onOpenGrades(subject)}
+                            className="min-h-[36px] h-9 px-2 rounded-md border border-border/80 bg-muted/40 hover:border-[#7D39EB]/60 flex items-center gap-1 transition-colors cursor-pointer"
+                            title="Xem & sửa điểm môn học"
+                          >
+                            <span className="text-xs font-mono font-semibold tabular-nums text-foreground">
+                              {actualScore !== null ? actualScore.toFixed(1) : "--"}
+                            </span>
+                            {letter && style && (
+                              <span className={`text-[10px] font-semibold px-1 py-0 rounded-xs border ${style.badgeClass}`}>
+                                {letter}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })()}
                       {subject.courseUrl && (
                         <a
                           href={subject.courseUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="min-h-[36px] min-w-[36px] h-9 w-9 rounded-md flex items-center justify-center text-[#7D39EB] bg-[#7D39EB]/10 hover:bg-[#7D39EB]/20 border border-[#7D39EB]/30 transition-colors shadow-2xs"
+                          className="min-h-[36px] min-w-[36px] h-9 w-9 rounded-md flex items-center justify-center text-muted-foreground hover:text-primary bg-muted/50 hover:bg-primary/10 border border-border/80 hover:border-primary/40 transition-colors"
                           title="Mở Course môn học"
                           aria-label="Mở Course môn học"
                         >
@@ -515,7 +505,7 @@ export function SubjectList({
                           href={subject.driveUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="min-h-[36px] min-w-[36px] h-9 w-9 rounded-md flex items-center justify-center text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 transition-colors shadow-2xs"
+                          className="min-h-[36px] min-w-[36px] h-9 w-9 rounded-md flex items-center justify-center text-muted-foreground hover:text-primary bg-muted/50 hover:bg-primary/10 border border-border/80 hover:border-primary/40 transition-colors"
                           title="Mở Google Drive môn học"
                           aria-label="Mở Google Drive môn học"
                         >
@@ -535,15 +525,16 @@ export function SubjectList({
               <table className="w-full table-fixed text-left border-collapse">
               <thead className="sticky top-0 z-20">
                 <tr className="border-b border-border/80 bg-card text-[11px] font-bold text-muted-foreground shadow-xs">
-                  <th className="w-[84px] py-3 px-3 whitespace-nowrap bg-muted/95 backdrop-blur-md border-b border-border/80 first:rounded-tl-lg">Mã môn</th>
+                  <th className="w-[82px] py-3 px-3 whitespace-nowrap bg-muted/95 backdrop-blur-md border-b border-border/80 first:rounded-tl-lg">Mã môn</th>
                   <th className="py-3 px-3 bg-muted/95 backdrop-blur-md border-b border-border/80">Tên môn</th>
-                  <th className="w-[70px] py-3 px-2 whitespace-nowrap text-center bg-muted/95 backdrop-blur-md border-b border-border/80">HK</th>
-                  <th className="w-[104px] py-3 px-2 whitespace-nowrap text-center bg-muted/95 backdrop-blur-md border-b border-border/80">Năm học</th>
-                  <th className="hidden lg:table-cell w-[180px] py-3 px-2.5 whitespace-nowrap bg-muted/95 backdrop-blur-md border-b border-border/80">Phân loại</th>
-                  <th className="w-[64px] py-3 px-2 whitespace-nowrap text-center bg-muted/95 backdrop-blur-md border-b border-border/80">TC</th>
-                  <th className="w-[96px] py-3 px-2 whitespace-nowrap text-center bg-muted/95 backdrop-blur-md border-b border-border/80">Liên kết</th>
-                  <th className="w-[108px] py-3 px-2 whitespace-nowrap text-center bg-muted/95 backdrop-blur-md border-b border-border/80">Tiến độ</th>
-                  <th className="w-[92px] py-3 px-3 pr-4 whitespace-nowrap text-right bg-muted/95 backdrop-blur-md border-b border-border/80 last:rounded-tr-lg">Thao tác</th>
+                  <th className="w-[60px] py-3 px-2 whitespace-nowrap text-center bg-muted/95 backdrop-blur-md border-b border-border/80">HK</th>
+                  <th className="w-[94px] py-3 px-2 whitespace-nowrap text-center bg-muted/95 backdrop-blur-md border-b border-border/80">Năm học</th>
+                  <th className="hidden xl:table-cell w-[156px] py-3 px-2.5 whitespace-nowrap bg-muted/95 backdrop-blur-md border-b border-border/80">Phân loại</th>
+                  <th className="w-[56px] py-3 px-2 whitespace-nowrap text-center bg-muted/95 backdrop-blur-md border-b border-border/80">TC</th>
+                  <th className="w-[88px] py-3 px-2 whitespace-nowrap text-center bg-muted/95 backdrop-blur-md border-b border-border/80">Liên kết</th>
+                  <th className="w-[92px] py-3 px-2 whitespace-nowrap text-center bg-muted/95 backdrop-blur-md border-b border-border/80">Điểm</th>
+                  <th className="w-[92px] py-3 px-2 whitespace-nowrap text-center bg-muted/95 backdrop-blur-md border-b border-border/80">Tiến độ</th>
+                  <th className="w-[72px] py-3 px-3 pr-4 whitespace-nowrap text-right bg-muted/95 backdrop-blur-md border-b border-border/80 last:rounded-tr-lg">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/50 text-xs">
@@ -555,17 +546,12 @@ export function SubjectList({
                       key={subject.id}
                       className="group hover:bg-muted/30 transition-colors"
                     >
-                      {/* Mã môn */}
+                      {/* Mã môn đơn sắc trung tính */}
                       <td className="py-3 px-3 whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => onEdit(subject)}
-                          className="w-14 h-6 inline-flex items-center justify-center font-mono font-bold text-[11px] rounded-md shadow-2xs active:scale-95 transition-colors cursor-pointer text-center truncate px-1"
-                          style={{
-                            backgroundColor: `${cardColor}20`,
-                            color: cardColor,
-                            border: `1px solid ${cardColor}40`,
-                          }}
+                          className="w-14 h-6 inline-flex items-center justify-center font-mono font-semibold text-[11px] rounded-md bg-muted/70 text-foreground border border-border/80 hover:border-primary/50 hover:text-primary active:scale-95 transition-colors cursor-pointer text-center truncate px-1"
                           title={`Xem chi tiết môn học [${subject.code}] ${subject.name}`}
                         >
                           {subject.code}
@@ -577,10 +563,10 @@ export function SubjectList({
                         <button
                           type="button"
                           onClick={() => onEdit(subject)}
-                          className="font-bold text-sm text-foreground hover:text-[#7D39EB] transition-colors text-left group-hover:text-[#7D39EB] w-full block min-w-0 cursor-pointer"
+                          className="font-semibold text-sm text-foreground hover:text-primary transition-colors text-left group-hover:text-primary w-full block min-w-0 cursor-pointer"
                           title={subject.name}
                         >
-                          <MarqueeText text={subject.name} className="font-bold text-sm" />
+                          <MarqueeText text={subject.name} className="font-semibold text-sm" />
                         </button>
                       </td>
 
@@ -598,21 +584,13 @@ export function SubjectList({
                         </span>
                       </td>
 
-                      {/* Phân loại */}
-                      <td className="hidden lg:table-cell py-3 px-2.5 whitespace-nowrap">
+                      {/* Phân loại đơn sắc trung tính */}
+                      <td className="hidden xl:table-cell py-3 px-2.5 whitespace-nowrap">
                         {subject.category ? (
                           <span
-                            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-bold max-w-full truncate"
-                            style={{
-                              backgroundColor: `${cardColor}15`,
-                              color: cardColor,
-                            }}
+                            className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-muted/60 text-muted-foreground border border-border/70 max-w-full truncate"
                             title={subject.category}
                           >
-                            <span
-                              className="h-1.5 w-1.5 rounded-full shrink-0"
-                              style={{ backgroundColor: cardColor }}
-                            />
                             <span className="truncate">{subject.category}</span>
                           </span>
                         ) : (
@@ -637,7 +615,7 @@ export function SubjectList({
                               href={subject.courseUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="h-8 w-8 rounded-md inline-flex items-center justify-center bg-[#7D39EB]/10 text-[#7D39EB] hover:bg-[#7D39EB]/20 border border-[#7D39EB]/30 transition-colors active:scale-95"
+                              className="h-8 w-8 rounded-md inline-flex items-center justify-center bg-muted/50 text-muted-foreground hover:text-primary hover:bg-primary/10 border border-border/80 hover:border-primary/40 transition-colors active:scale-95"
                               title={`Mở Course: ${subject.courseUrl}`}
                               aria-label="Mở Course môn học"
                             >
@@ -653,7 +631,7 @@ export function SubjectList({
                               href={subject.driveUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="h-8 w-8 rounded-md inline-flex items-center justify-center bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 border border-amber-500/30 transition-colors active:scale-95"
+                              className="h-8 w-8 rounded-md inline-flex items-center justify-center bg-muted/50 text-muted-foreground hover:text-primary hover:bg-primary/10 border border-border/80 hover:border-primary/40 transition-colors active:scale-95"
                               title={`Mở Google Drive: ${subject.driveUrl}`}
                               aria-label="Mở Google Drive môn học"
                             >
@@ -667,34 +645,63 @@ export function SubjectList({
                         </div>
                       </td>
 
-                      {/* Tiến độ & Điểm danh */}
+                      {/* Điểm tổng kết (bấm mở thẳng tab Điểm số) */}
                       <td className="py-3 px-2 whitespace-nowrap text-center">
                         {(() => {
-                          const checkinStatus = getSubjectCheckinStatus(subject, attendanceRecords);
-                          if (checkinStatus.canCheckin) {
-                            return (
-                              <Button
-                                size="sm"
-                                onClick={() => handleCheckin(subject)}
-                                className="h-7 px-2 bg-[#C6FF33] hover:bg-[#b5f514] text-black font-bold text-[10px] rounded-md shadow-xs transition-colors active:scale-95 inline-flex items-center gap-1 cursor-pointer"
-                                title="Điểm danh buổi học hôm nay"
-                              >
-                                <CheckCircle2 className="h-3 w-3 stroke-[2.5]" />
-                                <span>Điểm danh</span>
-                              </Button>
-                            );
-                          }
-                          if (checkinStatus.isCheckedIn) {
-                            return (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold text-[10px] border border-emerald-500/30">
-                                <CheckCircle2 className="h-3 w-3" />
-                                <span>Đã ĐD</span>
-                              </span>
-                            );
-                          }
+                          const actualScore = getSubjectActualScore(subject);
+                          const letter = actualScore !== null ? score10ToLetter(actualScore) : null;
+                          const style = letter ? getLetterGradeStyle(letter) : null;
                           return (
-                            <span className="font-mono text-xs font-semibold text-muted-foreground">
-                              {checkinStatus.attendedCount}/{checkinStatus.totalWeeks} buổi
+                            <button
+                              type="button"
+                              onClick={() => onOpenGrades(subject)}
+                              className="inline-flex items-center justify-center gap-1 px-2 py-1 rounded-md border border-transparent hover:border-[#7D39EB]/50 hover:bg-[#7D39EB]/10 transition-colors cursor-pointer"
+                              title="Xem & chỉnh sửa điểm môn học"
+                            >
+                              <span
+                                className={`font-mono text-xs tabular-nums ${
+                                  actualScore !== null
+                                    ? "font-semibold text-foreground"
+                                    : "text-muted-foreground/50"
+                                }`}
+                              >
+                                {actualScore !== null ? actualScore.toFixed(1) : "--"}
+                              </span>
+                              {letter && style && (
+                                <span
+                                  className={`text-[10px] font-semibold px-1 py-0 rounded-xs border ${style.badgeClass}`}
+                                >
+                                  {letter}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })()}
+                      </td>
+
+                      {/* Tiến độ chuyên cần tự động */}
+                      <td className="py-3 px-2 whitespace-nowrap text-center">
+                        {(() => {
+                          const stats = calculateOptOutAttendanceStats(
+                            subject,
+                            attendanceRecords,
+                            todayKey
+                          );
+                          return (
+                            <span
+                              className="font-mono text-xs tabular-nums font-medium text-muted-foreground"
+                              title={
+                                stats.totalAbsences > 0
+                                  ? `Có mặt ${stats.attendedCount}/${stats.totalScheduled} · Vắng ${stats.totalAbsences}`
+                                  : `Có mặt ${stats.attendedCount}/${stats.totalScheduled}`
+                              }
+                            >
+                              {stats.attendedCount}/{stats.totalScheduled}
+                              {stats.totalAbsences > 0 && (
+                                <span className="ml-1 text-rose-500 font-semibold">
+                                  -{stats.totalAbsences}
+                                </span>
+                              )}
                             </span>
                           );
                         })()}

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import {
+  AttendanceRecord,
   CourseGrade,
   CourseGradeFormData,
   GradingMethod,
@@ -14,9 +15,18 @@ import {
 } from "@/lib/supabase";
 import {
   calculateCumulativeGPA,
+  calculateComponentsScore,
   calculateSemesterGPA,
 } from "@/lib/gradeUtils";
 import { compareSemesters } from "@/lib/semesterUtils";
+import {
+  calculateOptOutAttendanceStats,
+  computeLinkedAttendanceGradeScore,
+  DEFAULT_ATTENDANCE_LINK_CONFIG,
+  findDefaultAttendanceComponent,
+  findLinkedAttendanceComponent,
+} from "@/lib/attendanceGradeUtils";
+import { getLocalDateKey } from "@/lib/checkinUtils";
 
 const LOCAL_STORAGE_KEY = "levrn_course_grades_data";
 const DELETED_SUBJECT_IDS_KEY = "levrn_deleted_grade_subject_ids";
@@ -519,6 +529,76 @@ export function useCourseGrades() {
     return true;
   };
 
+  // Tự động tính và đồng bộ điểm Chuyên cần / Điểm danh + Phát biểu vào bảng điểm môn học
+  const syncAttendanceGradeForSubject = async (
+    subject: Subject,
+    attendanceRecords: AttendanceRecord[],
+    options?: { participationDelta?: number; autoLinkDefault?: boolean }
+  ): Promise<{
+    synced: boolean;
+    score?: number;
+    componentName?: string;
+    participationCount?: number;
+  }> => {
+    const course = grades.find(
+      (g) => g.subjectId === subject.id || g.subjectCode === subject.code
+    );
+    if (!course || course.gradingMethod !== "components" || !course.components?.length) {
+      return { synced: false };
+    }
+
+    let linkedComp = findLinkedAttendanceComponent(course);
+    if (!linkedComp && options?.autoLinkDefault) {
+      linkedComp = findDefaultAttendanceComponent(course);
+    }
+    if (!linkedComp) {
+      return { synced: false };
+    }
+
+    const baseCfg = linkedComp.attendanceLink?.enabled
+      ? linkedComp.attendanceLink
+      : { ...DEFAULT_ATTENDANCE_LINK_CONFIG };
+
+    const nextParticipationCount = Math.max(
+      0,
+      (baseCfg.participationCount || 0) + (options?.participationDelta || 0)
+    );
+    const nextCfg = {
+      ...baseCfg,
+      enabled: true,
+      participationCount: nextParticipationCount,
+    };
+
+    const todayStr = getLocalDateKey(new Date());
+    const subRecords = attendanceRecords.filter((r) => r.subjectId === subject.id);
+    const stats = calculateOptOutAttendanceStats(subject, subRecords, todayStr);
+    const calc = computeLinkedAttendanceGradeScore(
+      nextCfg,
+      stats.absentCount,
+      stats.excusedCount,
+      stats.totalScheduled
+    );
+
+    const nextComponents = course.components.map((c) =>
+      c.id === linkedComp!.id
+        ? { ...c, score: calc.totalScore, attendanceLink: nextCfg }
+        : c
+    );
+    const nextFinal = calculateComponentsScore(nextComponents).finalScore;
+
+    await updateCourseGrade(course.id, {
+      components: nextComponents,
+      finalScore: nextFinal,
+    });
+
+    return {
+      synced: true,
+      score: calc.totalScore,
+      componentName: linkedComp.name,
+      participationCount: nextParticipationCount,
+    };
+  };
+
   // Xóa môn khỏi bảng điểm
   const deleteCourseGrade = async (id: string): Promise<boolean> => {
     const itemToDelete = grades.find((g) => g.id === id);
@@ -634,6 +714,7 @@ export function useCourseGrades() {
     addMultiplePastCourses,
     importFromSubject,
     updateComponentScore,
+    syncAttendanceGradeForSubject,
     refreshGrades: fetchGrades,
   };
 }

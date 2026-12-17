@@ -91,7 +91,7 @@ export default function NotificationsPage() {
             Thông báo
           </h2>
           {unreadCount > 0 && (
-            <span className="text-[11px] font-mono tabular-nums font-semibold px-1.5 py-0.5 rounded-xs bg-[#C6FF33] text-black shrink-0">
+            <span className="text-[11px] font-mono tabular-nums font-semibold px-1.5 py-0.5 rounded-xs bg-[#C6FF33] text-[#7D39EB] shrink-0">
               {unreadCount} mới
             </span>
           )}
@@ -108,7 +108,7 @@ export default function NotificationsPage() {
               title="Đánh dấu tất cả đã đọc"
               aria-label="Đánh dấu tất cả đã đọc"
             >
-              <CheckCheck className="h-4 w-4 text-emerald-500" />
+              <CheckCheck className="h-4 w-4 text-primary" />
             </Button>
           )}
 
@@ -126,11 +126,11 @@ export default function NotificationsPage() {
           <Button
             size="icon"
             onClick={() => setCreateModalOpen(true)}
-            className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 rounded-md bg-[#7D39EB] hover:bg-[#6826d4] text-white shrink-0 flex items-center justify-center transition-colors cursor-pointer"
+            className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 rounded-md bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33] shrink-0 flex items-center justify-center transition-colors cursor-pointer"
             title="Tạo nhắc nhở"
             aria-label="Tạo nhắc nhở"
           >
-            <Plus className="h-4.5 w-4.5" />
+            <Plus className="h-4.5 w-4.5 stroke-[2.75]" />
           </Button>
         </div>
       </div>
@@ -169,7 +169,7 @@ export default function NotificationsPage() {
                 className={cn(
                   "w-full px-2.5 py-2 rounded-md text-xs font-medium text-left transition-colors cursor-pointer",
                   activeTab === item.key
-                    ? "bg-[#7D39EB]/15 text-[#7D39EB] font-semibold"
+                    ? "bg-primary/12 text-primary font-semibold"
                     : "text-foreground/85 hover:bg-muted"
                 )}
               >

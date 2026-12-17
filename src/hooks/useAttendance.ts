@@ -12,19 +12,10 @@ import {
   getLocalDateKey,
   calculateAttendedCount,
   hasValidAttendanceCheckin,
-  isSessionOpenForCheckin,
 } from "@/lib/checkinUtils";
-import { getSubjectSessionsForDate } from "@/lib/scheduleUtils";
+import { calculateOptOutAttendanceStats } from "@/lib/attendanceGradeUtils";
 
 const LOCAL_STORAGE_KEY = "levrn_attendance_data";
-
-export interface BulkMakeupItem {
-  dateStr: string; // YYYY-MM-DD
-  subject: Subject;
-  startTime?: string;
-  endTime?: string;
-  room?: string;
-}
 
 /**
  * Tạo tự động danh sách các buổi học (1..totalWeeks) cho một môn học
@@ -596,71 +587,23 @@ export function useAttendance(subjects: Subject[] = []) {
     [records, subjects, saveRecords]
   );
 
-  // Tính toán tóm tắt chuyên cần theo từng môn học
+  // Tính toán tóm tắt chuyên cần theo từng môn học (Cơ chế tự động có mặt · chỉ ghi nhận ngày vắng/trễ)
   const subjectSummaries = useMemo<SubjectAttendanceSummary[]>(() => {
     if (!subjects || subjects.length === 0) return [];
+    const todayStr = getLocalDateKey(new Date());
 
     return subjects.map((sub) => {
       const subRecords = records
         .filter((r) => r.subjectId === sub.id)
         .sort((a, b) => a.sessionNumber - b.sessionNumber);
 
-      const totalWeeks = sub.totalWeeks || 15;
-      const now = new Date();
-      const todayStr = getLocalDateKey(now);
-      const presentDates = new Set(
-        subRecords
-          .filter(
-            (r) =>
-              r.status === "present" &&
-              (!r.date || r.date <= todayStr) &&
-              hasValidAttendanceCheckin(r)
-          )
-          .map((r) => r.date || `session-${r.sessionNumber}`)
-      );
-      const lateDates = new Set(
-        subRecords
-          .filter(
-            (r) =>
-              r.status === "late" &&
-              (!r.date || r.date <= todayStr) &&
-              hasValidAttendanceCheckin(r)
-          )
-          .map((r) => r.date || `session-${r.sessionNumber}`)
-      );
-      const excusedDates = new Set(
-        subRecords
-          .filter((r) => r.status === "excused" && (!r.date || r.date <= todayStr))
-          .map((r) => r.date || `session-${r.sessionNumber}`)
-      );
-      const absentDates = new Set(
-        subRecords
-          .filter((r) => r.status === "absent" && (!r.date || r.date <= todayStr))
-          .map((r) => r.date || `session-${r.sessionNumber}`)
-      );
-
-      const presentCount = presentDates.size;
-      const lateCount = lateDates.size;
-      const excusedCount = excusedDates.size;
-      const absentCount = absentDates.size;
-
-      // Buổi đã diễn ra và có ghi nhận
-      const totalRecorded = presentCount + lateCount + excusedCount + absentCount;
-      const totalAbsences = absentCount + excusedCount;
-
-      // Tỷ lệ chuyên cần (%)
-      const attendanceRate =
-        totalRecorded > 0
-          ? Math.round(((presentCount + lateCount * 0.8) / totalRecorded) * 100)
-          : 100;
-
-      // Giới hạn vắng tối đa (thường là 20% tổng số buổi)
+      const stats = calculateOptOutAttendanceStats(sub, subRecords, todayStr);
+      const totalWeeks = stats.totalScheduled;
+      const presentOnlyCount = Math.max(0, stats.attendedCount - stats.lateCount);
       const maxAllowedAbsences = Math.max(1, Math.floor(totalWeeks * 0.2));
-      const remainingAllowedAbsences = Math.max(0, maxAllowedAbsences - totalAbsences);
-
-      // Cảnh báo cấm thi
-      const isBarredFromExam = totalAbsences > maxAllowedAbsences;
-      const isAtRisk = !isBarredFromExam && totalAbsences >= maxAllowedAbsences - 1 && totalAbsences > 0;
+      const remainingAllowedAbsences = Math.max(0, maxAllowedAbsences - stats.totalAbsences);
+      const isBarredFromExam = stats.totalAbsences > maxAllowedAbsences;
+      const isAtRisk = !isBarredFromExam && stats.totalAbsences >= maxAllowedAbsences - 1 && stats.totalAbsences > 0;
 
       return {
         subjectId: sub.id,
@@ -669,13 +612,13 @@ export function useAttendance(subjects: Subject[] = []) {
         color: sub.color || "#7D39EB",
         semester: sub.semester || "Chưa xếp kỳ",
         totalWeeks,
-        totalRecorded,
-        presentCount,
-        lateCount,
-        excusedCount,
-        absentCount,
-        totalAbsences,
-        attendanceRate,
+        totalRecorded: stats.elapsedSessions,
+        presentCount: presentOnlyCount,
+        lateCount: stats.lateCount,
+        excusedCount: stats.excusedCount,
+        absentCount: stats.absentCount,
+        totalAbsences: stats.totalAbsences,
+        attendanceRate: stats.attendanceRate,
         maxAllowedAbsences,
         remainingAllowedAbsences,
         isAtRisk,
@@ -719,266 +662,123 @@ export function useAttendance(subjects: Subject[] = []) {
     };
   }, [subjectSummaries]);
 
-  // Điểm danh cho danh sách các môn vào một ngày cụ thể (áp dụng cả điểm danh hôm nay và điểm danh bù)
-  const checkinMultipleSubjectsForDate = useCallback(
-    async (dateStr: string, subjectsToMark: Subject[]): Promise<{ success: boolean; message: string }> => {
-      if (!subjectsToMark || subjectsToMark.length === 0) {
-        return { success: false, message: "Không có môn học nào để điểm danh" };
-      }
-
-      // Không cho phép điểm danh ngày tương lai hoặc hôm nay nhưng chưa đến giờ bắt đầu học
-      const now = new Date();
-      const todayStr = getLocalDateKey(now);
-      if (dateStr > todayStr) {
-        return { success: false, message: "Chưa đến ngày học, không thể điểm danh trước" };
-      }
-
-      const eligibleSubjects =
-        dateStr === todayStr
-          ? subjectsToMark.filter((sub) => {
-              const todaySessions = getSubjectSessionsForDate(sub, dateStr);
-              if (todaySessions.length > 0) {
-                return todaySessions.some(
-                  (ses) => isSessionOpenForCheckin(dateStr, ses.startTime || sub.startTime, now).isOpen
-                );
-              }
-              return isSessionOpenForCheckin(dateStr, sub.startTime, now).isOpen;
-            })
-          : subjectsToMark;
-
-      if (eligibleSubjects.length === 0) {
-        return { success: false, message: "Chưa đến giờ học, chưa mở điểm danh" };
-      }
-
-      const nowIso = now.toISOString();
-      let updatedList = [...records];
-      const redundantIdsToDelete: string[] = [];
-
-      for (const sub of eligibleSubjects) {
-        const matchingIndices = updatedList
-          .map((r, i) => (r.subjectId === sub.id && r.date === dateStr ? i : -1))
-          .filter((i) => i !== -1);
-
-        if (matchingIndices.length > 0) {
-          const firstIdx = matchingIndices[0];
-          updatedList[firstIdx] = {
-            ...updatedList[firstIdx],
-            status: "present",
-            checkinTime: nowIso,
-            updatedAt: nowIso,
-          };
-
-          // Nếu có các bản ghi trùng lặp thừa vào cùng ngày đó, loại bỏ đi
-          if (matchingIndices.length > 1) {
-            const redundantIndices = new Set(matchingIndices.slice(1));
-            matchingIndices.slice(1).forEach((i) => {
-              redundantIdsToDelete.push(updatedList[i].id);
-            });
-            updatedList = updatedList.filter((_, i) => !redundantIndices.has(i));
-          }
-        } else {
-          const totalWeeks = sub.totalWeeks || 15;
-          const subRecords = updatedList.filter((r) => r.subjectId === sub.id);
-          const attendedCount = calculateAttendedCount(subRecords, dateStr);
-          const sessionNumber = Math.min(totalWeeks, attendedCount + 1);
-
-          const newRec: AttendanceRecord = {
-            id: `att-${sub.id}-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-            subjectId: sub.id,
-            subjectCode: sub.code,
-            subjectName: sub.name,
-            sessionNumber,
-            date: dateStr,
-            startTime: sub.startTime || "08:00",
-            endTime: sub.endTime || "10:30",
-            room: sub.room || "P.101",
-            status: "present",
-            checkinTime: nowIso,
-            createdAt: nowIso,
-            updatedAt: nowIso,
-          };
-          updatedList.unshift(newRec);
-        }
-      }
-
-      if (redundantIdsToDelete.length > 0 && supabase) {
-        try {
-          await supabase.from("attendance_records").delete().in("id", redundantIdsToDelete);
-        } catch (err) {
-          console.error("Supabase delete redundant error:", err);
-        }
-      }
-
-      await saveRecords(updatedList);
-      return { success: true, message: "Điểm danh thành công" };
-    },
-    [records, saveRecords]
-  );
-
-  // Điểm danh bù hàng loạt cho nhiều ngày và nhiều môn cùng lúc (ghi 1 lần duy nhất)
-  const bulkMakeupCheckin = useCallback(
+  // Ghi nhận ngày vắng / có phép / đi trễ (Opt-out: các ngày khác tự động tính có mặt)
+  const markSessionAbsence = useCallback(
     async (
-      items: BulkMakeupItem[],
-      status: AttendanceStatus = "present"
-    ): Promise<{ success: boolean; count: number; message: string }> => {
-      if (!items || items.length === 0) {
-        return { success: false, count: 0, message: "Chưa chọn buổi học nào để điểm danh bù" };
-      }
+      subject: Subject,
+      dateStr: string,
+      status: "absent" | "excused" | "late",
+      notes?: string
+    ): Promise<{ success: boolean; records: AttendanceRecord[]; record: AttendanceRecord }> => {
+      const nowIso = new Date().toISOString();
+      const matchingIndices = records
+        .map((r, i) => (r.subjectId === subject.id && r.date === dateStr ? i : -1))
+        .filter((i) => i !== -1);
 
-      const now = new Date();
-      const todayStr = getLocalDateKey(now);
-      const nowIso = now.toISOString();
-
-      // Lọc các ngày hợp lệ (<= hôm nay, và nếu hôm nay thì phải đã đến giờ học) và khử trùng lặp
-      const uniqueMap = new Map<string, BulkMakeupItem>();
-      items.forEach((item) => {
-        if (!item.dateStr || item.dateStr > todayStr) return;
-        if (item.dateStr === todayStr) {
-          const check = isSessionOpenForCheckin(
-            item.dateStr,
-            item.startTime || item.subject.startTime,
-            now
-          );
-          if (!check.isOpen) return;
-        }
-        const key = `${item.subject.id}__${item.dateStr}`;
-        if (!uniqueMap.has(key)) {
-          uniqueMap.set(key, item);
-        }
-      });
-
-      const validItems = Array.from(uniqueMap.values());
-      if (validItems.length === 0) {
-        return { success: false, count: 0, message: "Không có buổi học hợp lệ để điểm danh bù" };
-      }
-
+      let updatedRecord: AttendanceRecord;
       let updatedList = [...records];
-      const redundantIdsToDelete: string[] = [];
+      const redundantIds: string[] = [];
 
-      for (const item of validItems) {
-        const { subject: sub, dateStr } = item;
-        const matchingIndices = updatedList
-          .map((r, i) => (r.subjectId === sub.id && r.date === dateStr ? i : -1))
-          .filter((i) => i !== -1);
+      if (matchingIndices.length > 0) {
+        const firstIdx = matchingIndices[0];
+        updatedRecord = {
+          ...updatedList[firstIdx],
+          status,
+          notes: notes !== undefined ? notes : updatedList[firstIdx].notes,
+          checkinTime: status === "late" ? updatedList[firstIdx].checkinTime || nowIso : undefined,
+          updatedAt: nowIso,
+        };
+        updatedList[firstIdx] = updatedRecord;
 
-        if (matchingIndices.length > 0) {
-          const firstIdx = matchingIndices[0];
-          updatedList[firstIdx] = {
-            ...updatedList[firstIdx],
-            status,
-            checkinTime: nowIso,
-            updatedAt: nowIso,
-          };
-
-          if (matchingIndices.length > 1) {
-            const redundantIndices = new Set(matchingIndices.slice(1));
-            matchingIndices.slice(1).forEach((i) => {
-              redundantIdsToDelete.push(updatedList[i].id);
-            });
-            updatedList = updatedList.filter((_, i) => !redundantIndices.has(i));
-          }
-        } else {
-          const totalWeeks = sub.totalWeeks || 15;
-          const subRecords = updatedList.filter((r) => r.subjectId === sub.id);
-          const attendedCount = calculateAttendedCount(subRecords, todayStr);
-          const sessionNumber = Math.min(totalWeeks, attendedCount + 1);
-
-          const newRec: AttendanceRecord = {
-            id: `att-${sub.id}-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
-            subjectId: sub.id,
-            subjectCode: sub.code,
-            subjectName: sub.name,
-            sessionNumber,
-            date: dateStr,
-            startTime: item.startTime || sub.startTime || "08:00",
-            endTime: item.endTime || sub.endTime || "10:30",
-            room: item.room || sub.room || "P.101",
-            status,
-            checkinTime: nowIso,
-            createdAt: nowIso,
-            updatedAt: nowIso,
-          };
-          updatedList.unshift(newRec);
+        if (matchingIndices.length > 1) {
+          const redundantSet = new Set(matchingIndices.slice(1));
+          matchingIndices.slice(1).forEach((i) => redundantIds.push(updatedList[i].id));
+          updatedList = updatedList.filter((_, i) => !redundantSet.has(i));
         }
+      } else {
+        const totalWeeks = subject.totalWeeks || 15;
+        const subCount = updatedList.filter((r) => r.subjectId === subject.id).length;
+        updatedRecord = {
+          id: `att-${subject.id}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          subjectId: subject.id,
+          subjectCode: subject.code,
+          subjectName: subject.name,
+          sessionNumber: Math.min(totalWeeks, subCount + 1),
+          date: dateStr,
+          startTime: subject.startTime || "08:00",
+          endTime: subject.endTime || "10:30",
+          room: subject.room || "P.101",
+          status,
+          notes,
+          checkinTime: status === "late" ? nowIso : undefined,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        };
+        updatedList = [updatedRecord, ...updatedList];
       }
 
-      if (redundantIdsToDelete.length > 0 && supabase) {
+      if (redundantIds.length > 0 && supabase) {
         try {
-          await supabase.from("attendance_records").delete().in("id", redundantIdsToDelete);
+          await supabase.from("attendance_records").delete().in("id", redundantIds);
         } catch (err) {
           console.error("Supabase delete redundant error:", err);
         }
       }
 
       await saveRecords(updatedList);
-      return {
-        success: true,
-        count: validItems.length,
-        message: `Đã điểm danh bù ${validItems.length} buổi học`,
-      };
+      return { success: true, records: updatedList, record: updatedRecord };
     },
     [records, saveRecords]
   );
 
-  // Hủy điểm danh cho một ngày (khi bấm nhầm)
-  const cancelCheckinForDate = useCallback(
-    async (dateStr: string, subjectIds?: string[]): Promise<{ success: boolean; message: string }> => {
-      let updatedList = [...records];
-      if (subjectIds && subjectIds.length > 0) {
-        updatedList = updatedList.map((r) => {
-          if (r.date === dateStr && subjectIds.includes(r.subjectId)) {
-            return {
-              ...r,
-              status: "upcoming" as AttendanceStatus,
-              checkinTime: undefined,
-              updatedAt: new Date().toISOString(),
-            };
-          }
-          return r;
-        });
-      } else {
-        updatedList = updatedList.map((r) => {
-          if (r.date === dateStr) {
-            return {
-              ...r,
-              status: "upcoming" as AttendanceStatus,
-              checkinTime: undefined,
-              updatedAt: new Date().toISOString(),
-            };
-          }
-          return r;
-        });
+  // Gỡ ghi nhận vắng/trễ cho một buổi (trả về mặc định tự động có mặt)
+  const clearSessionAbsence = useCallback(
+    async (
+      subjectId: string,
+      dateStr: string
+    ): Promise<{ success: boolean; records: AttendanceRecord[] }> => {
+      const toRemove = records.filter((r) => r.subjectId === subjectId && r.date === dateStr);
+      if (toRemove.length === 0) {
+        return { success: true, records };
       }
+      const removeIds = toRemove.map((r) => r.id);
+      const updatedList = records.filter(
+        (r) => !(r.subjectId === subjectId && r.date === dateStr)
+      );
       await saveRecords(updatedList);
-      return { success: true, message: "Đã hủy điểm danh" };
+      if (supabase && isSupabaseActive) {
+        try {
+          await supabase.from("attendance_records").delete().in("id", removeIds);
+        } catch (err) {
+          console.error("Supabase delete absence error:", err);
+        }
+      }
+      return { success: true, records: updatedList };
     },
-    [records, saveRecords]
+    [records, saveRecords, isSupabaseActive]
   );
 
-  // Lấy số ngày đã học/điểm danh của 1 môn học (theo số ngày duy nhất)
+  // Lấy số ngày đã học/có mặt của 1 môn học (tự động tính theo lịch đã qua trừ ngày vắng)
   const getSubjectAttendedCount = useCallback(
     (subjectId: string): number => {
-      const now = new Date();
-      const todayStr = getLocalDateKey(now);
+      const todayStr = getLocalDateKey(new Date());
+      const sub = subjects.find((s) => s.id === subjectId);
       const subRecords = records.filter((r) => r.subjectId === subjectId);
+      if (sub) {
+        return calculateOptOutAttendanceStats(sub, subRecords, todayStr).attendedCount;
+      }
       return calculateAttendedCount(subRecords, todayStr);
     },
-    [records]
+    [records, subjects]
   );
 
-  // Kiểm tra 1 môn học đã điểm danh vào ngày cụ thể chưa
+  // Kiểm tra trạng thái ghi nhận của 1 môn học vào ngày cụ thể
   const isSubjectDateCheckedIn = useCallback(
     (dateStr: string, subjectId: string): boolean => {
-      const now = new Date();
-      const todayStr = getLocalDateKey(now);
+      const todayStr = getLocalDateKey(new Date());
       if (dateStr > todayStr) return false;
-      return records.some(
-        (r) =>
-          r.subjectId === subjectId &&
-          r.date === dateStr &&
-          (r.status === "present" || r.status === "late") &&
-          hasValidAttendanceCheckin(r)
-      );
+      const rec = records.find((r) => r.subjectId === subjectId && r.date === dateStr);
+      return !rec || (rec.status !== "absent" && rec.status !== "excused");
     },
     [records]
   );
@@ -993,9 +793,8 @@ export function useAttendance(subjects: Subject[] = []) {
     updateSessionStatus,
     quickMarkSession,
     checkinSubjectToday,
-    checkinMultipleSubjectsForDate,
-    bulkMakeupCheckin,
-    cancelCheckinForDate,
+    markSessionAbsence,
+    clearSessionAbsence,
     getSubjectAttendedCount,
     isSubjectDateCheckedIn,
     editOrAddAttendanceRecord,

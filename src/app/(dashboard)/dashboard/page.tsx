@@ -2,19 +2,17 @@
 
 import React, { useState, useMemo } from "react";
 import { toast } from "sonner";
-import { celebrateMilestone } from "@/lib/confetti";
 import { useSubjects } from "@/hooks/useSubjects";
 import { useStudyPlans } from "@/hooks/useStudyPlans";
 import { useGroups } from "@/hooks/useGroups";
 import { useExternalActivities } from "@/hooks/useExternalActivities";
-import { useAttendance, BulkMakeupItem } from "@/hooks/useAttendance";
+import { useAttendance } from "@/hooks/useAttendance";
 import { useNotifications } from "@/hooks/useNotifications";
 import { useCourseGrades } from "@/hooks/useCourseGrades";
 import { useSessionsData } from "@/hooks/useSessionsData";
 import { useDailyUsageTime } from "@/hooks/useActiveUsageTime";
 import {
   ScheduleCalendar,
-  calculateAllSessions,
   toDateKey,
 } from "@/components/dashboard/ScheduleCalendar";
 import { DashboardTasksCard } from "@/components/dashboard/DashboardTasksCard";
@@ -23,11 +21,7 @@ import { DashboardFocusChart } from "@/components/dashboard/DashboardFocusChart"
 import { DashboardAttendanceProgress } from "@/components/dashboard/DashboardAttendanceProgress";
 import { AttendanceDetailModal } from "@/components/dashboard/AttendanceDetailModal";
 import { Subject } from "@/lib/types";
-import {
-  calculateAttendedCount,
-  getLocalDateKey,
-  hasValidAttendanceCheckin,
-} from "@/lib/checkinUtils";
+import { getLocalDateKey } from "@/lib/checkinUtils";
 
 function getCurrentWeekRange(base: Date): { start: string; end: string } {
   const day = base.getDay();
@@ -54,18 +48,17 @@ export default function DashboardPage() {
     activities: externalActivities,
     toggleActivityTaskStatus,
   } = useExternalActivities();
-  const { cumulativeGPA } = useCourseGrades();
+  const { grades, cumulativeGPA, syncAttendanceGradeForSubject } = useCourseGrades();
   const { sessions: studySessions } = useSessionsData();
   const { usageByDate } = useDailyUsageTime();
 
-  // Quản lý Điểm danh & Thông báo
+  // Quản lý Chuyên cần & Thông báo
   const {
     records: attendanceRecords,
     subjectSummaries,
     overallStats,
-    checkinMultipleSubjectsForDate,
-    bulkMakeupCheckin,
-    cancelCheckinForDate,
+    markSessionAbsence,
+    clearSessionAbsence,
     editOrAddAttendanceRecord,
     deleteAttendanceRecord,
   } = useAttendance(subjects);
@@ -82,26 +75,7 @@ export default function DashboardPage() {
 
   // Tính toán các chỉ số tổng hợp cho KPI Strip
   const kpiMetrics = useMemo(() => {
-    // 1. Số buổi quá khứ chưa điểm danh bù
-    const allSessionsMap = calculateAllSessions(subjects);
-    const missedKeys = new Set<string>();
-    allSessionsMap.forEach((sessions, dateStr) => {
-      if (dateStr >= todayKey) return;
-      sessions.forEach((ses) => {
-        const checked = attendanceRecords.some(
-          (r) =>
-            r.subjectId === ses.subject.id &&
-            r.date === dateStr &&
-            (r.status === "present" || r.status === "late") &&
-            hasValidAttendanceCheckin(r)
-        );
-        if (!checked) {
-          missedKeys.add(`${ses.subject.id}__${dateStr}`);
-        }
-      });
-    });
-
-    // 2. Tiến độ nhiệm vụ tuần này & số nhiệm vụ quá hạn
+    // 1. Tiến độ nhiệm vụ tuần này & số nhiệm vụ quá hạn
     const week = getCurrentWeekRange(today);
     let tasksTotalWeek = 0;
     let tasksDoneWeek = 0;
@@ -173,106 +147,95 @@ export default function DashboardPage() {
     }
 
     return {
-      missedPastCount: missedKeys.size,
       tasksDoneWeek,
       tasksTotalWeek,
       overdueTasksCount,
       focusMinutesWeek,
       focusMinutesToday,
     };
-  }, [subjects, attendanceRecords, planTasks, groups, externalActivities, studySessions, usageByDate, today, todayKey]);
+  }, [planTasks, groups, externalActivities, studySessions, usageByDate, today, todayKey]);
 
-  // Xử lý điểm danh / điểm danh bù thẳng từ Lịch học
-  const handleCheckinDate = async (dateStr: string, subjectsToMark: Subject[]) => {
-    if (dateStr > todayKey) {
-      toast.error("Chưa đến ngày học, không thể điểm danh trước");
-      return { success: false, message: "Chưa đến ngày học" };
-    }
+  // Ghi nhận ngày vắng / có phép / đi trễ và tự động cập nhật điểm Chuyên cần
+  const handleMarkAbsence = async (
+    subject: Subject,
+    dateStr: string,
+    status: "absent" | "excused" | "late",
+    notes?: string
+  ) => {
+    const res = await markSessionAbsence(subject, dateStr, status, notes);
+    if (!res.success) return;
 
-    const res = await checkinMultipleSubjectsForDate(dateStr, subjectsToMark);
-    if (!res.success && res.message) {
-      toast.error(res.message);
-      return res;
-    }
-    if (res.success) {
-      const parts = dateStr.split("-");
-      const dateVi = parts.length === 3 ? `${parts[2]}/${parts[1]}` : dateStr;
-      const codes = subjectsToMark.map((s) => s.code).join(", ");
-      const isPast = dateStr < todayKey;
+    const synced = await syncAttendanceGradeForSubject(subject, res.records);
+    const parts = dateStr.split("-");
+    const dateVi = parts.length === 3 ? `${parts[2]}/${parts[1]}` : dateStr;
+    const labelMap = {
+      absent: "Vắng không phép",
+      excused: "Vắng có phép",
+      late: "Đi trễ",
+    };
 
-      const firstSub = subjectsToMark[0];
-      const wasAlreadyChecked = attendanceRecords.some(
-        (r) =>
-          r.subjectId === firstSub.id &&
-          r.date === dateStr &&
-          (r.status === "present" || r.status === "late")
-      );
-      const subRecords = attendanceRecords.filter((r) => r.subjectId === firstSub.id);
-      const currentAttended = calculateAttendedCount(subRecords);
-      const attendedCount = wasAlreadyChecked ? currentAttended : currentAttended + 1;
-      const totalWeeks = firstSub.totalWeeks || 15;
+    const gradeSuffix =
+      synced.synced && synced.score !== undefined
+        ? ` · ${synced.componentName || "Chuyên cần"}: ${synced.score.toFixed(2)}`
+        : "";
 
-      const title = isPast
-        ? `Điểm danh bù: [${codes}] ngày ${dateVi}`
-        : `Điểm danh thành công: [${codes}] ngày ${dateVi}`;
+    toast(`${labelMap[status]} [${subject.code}] ${dateVi}${gradeSuffix}`);
 
-      const message = `Đã ghi nhận điểm danh môn [${codes}] ngày ${dateVi} (${attendedCount}/${totalWeeks} buổi)`;
-
-      await addNotification({
-        title,
-        message,
-        type: "success",
-        category: "attendance",
-        link: "/dashboard",
-      });
-
-      toast.success(
-        isPast
-          ? `Điểm danh bù ${dateVi} · [${codes}] (${attendedCount}/${totalWeeks})`
-          : `Điểm danh ${dateVi} · [${codes}] (${attendedCount}/${totalWeeks})`
-      );
-      celebrateMilestone();
-    }
-    return res;
+    await addNotification({
+      title: `${labelMap[status]}: [${subject.code}] ngày ${dateVi}`,
+      message: `Đã cập nhật chuyên cần môn ${subject.name}${gradeSuffix}`,
+      type: status === "absent" ? "warning" : "info",
+      category: "attendance",
+      link: "/dashboard",
+    });
   };
 
-  // Xử lý hủy điểm danh một ngày khi cần
-  const handleCancelCheckinDate = async (dateStr: string, subjectsToCancel: Subject[]) => {
-    const res = await cancelCheckinForDate(
-      dateStr,
-      subjectsToCancel.map((s) => s.id)
+  // Gỡ ghi nhận vắng/trễ (trả về mặc định tự động có mặt) và đồng bộ lại điểm Chuyên cần
+  const handleClearAbsence = async (subject: Subject, dateStr: string) => {
+    const res = await clearSessionAbsence(subject.id, dateStr);
+    if (!res.success) return;
+
+    const synced = await syncAttendanceGradeForSubject(subject, res.records);
+    const parts = dateStr.split("-");
+    const dateVi = parts.length === 3 ? `${parts[2]}/${parts[1]}` : dateStr;
+    const gradeSuffix =
+      synced.synced && synced.score !== undefined
+        ? ` · ${synced.componentName || "Chuyên cần"}: ${synced.score.toFixed(2)}`
+        : "";
+
+    toast.success(`Đã gỡ vắng [${subject.code}] ${dateVi}${gradeSuffix}`);
+  };
+
+  // Cộng / trừ số lần phát biểu (hoặc kích hoạt liên kết mặc định) và đồng bộ điểm ngay
+  const handleAdjustParticipation = async (subject: Subject, delta: number) => {
+    const synced = await syncAttendanceGradeForSubject(subject, attendanceRecords, {
+      participationDelta: delta,
+      autoLinkDefault: true,
+    });
+    if (synced.synced && synced.score !== undefined) {
+      if (delta === 0) {
+        toast.success(
+          `Đã liên kết [${subject.code}] · ${synced.componentName}: ${synced.score.toFixed(2)}`
+        );
+      } else {
+        toast.success(
+          `Phát biểu [${subject.code}]: ${synced.participationCount} lần · ${synced.componentName}: ${synced.score.toFixed(2)}`
+        );
+      }
+    }
+  };
+
+  // Tìm bảng điểm tương ứng của môn đang mở trong modal chi tiết chuyên cần
+  const viewingCourseGrade = useMemo(() => {
+    if (!viewingAttendanceSubject) return null;
+    return (
+      grades.find(
+        (g) =>
+          g.subjectId === viewingAttendanceSubject.id ||
+          g.subjectCode === viewingAttendanceSubject.code
+      ) || null
     );
-    if (res.success) {
-      const parts = dateStr.split("-");
-      const dateVi = parts.length === 3 ? `${parts[2]}/${parts[1]}` : dateStr;
-      toast(`Đã hủy điểm danh ngày ${dateVi}`);
-    }
-    return res;
-  };
-
-  // Xử lý điểm danh bù hàng loạt từ Lịch học
-  const handleBulkMakeupCheckin = async (items: BulkMakeupItem[]) => {
-    const res = await bulkMakeupCheckin(items);
-    if (res.success && res.count > 0) {
-      const uniqueCodes = Array.from(new Set(items.map((i) => i.subject.code)));
-      const codesSummary =
-        uniqueCodes.length <= 3
-          ? uniqueCodes.join(", ")
-          : `${uniqueCodes.slice(0, 3).join(", ")} +${uniqueCodes.length - 3}`;
-
-      await addNotification({
-        title: `Điểm danh bù hàng loạt: ${res.count} buổi học`,
-        message: `Đã ghi nhận điểm danh bù ${res.count} buổi cho [${codesSummary}]`,
-        type: "success",
-        category: "attendance",
-        link: "/dashboard",
-      });
-
-      toast.success(`Đã điểm danh bù ${res.count} buổi học`);
-      celebrateMilestone();
-    }
-    return res;
-  };
+  }, [grades, viewingAttendanceSubject]);
 
   // Xử lý thông báo khi điều chỉnh lịch học trực tiếp trên Dashboard
   const handleNotifyScheduleChange = (message: string) => {
@@ -296,7 +259,7 @@ export default function DashboardPage() {
               overallStats.totalAbsent >
             0
           }
-          missedPastCount={kpiMetrics.missedPastCount}
+          totalAbsences={overallStats.totalAbsent + overallStats.totalExcused}
           tasksDoneWeek={kpiMetrics.tasksDoneWeek}
           tasksTotalWeek={kpiMetrics.tasksTotalWeek}
           overdueTasksCount={kpiMetrics.overdueTasksCount}
@@ -317,9 +280,8 @@ export default function DashboardPage() {
             onUpdateTask={updatePlanTask}
             onRefreshTasks={refreshPlanTasks}
             attendanceRecords={attendanceRecords}
-            onCheckinDate={handleCheckinDate}
-            onCancelCheckinDate={handleCancelCheckinDate}
-            onBulkMakeupCheckin={handleBulkMakeupCheckin}
+            onMarkAbsence={handleMarkAbsence}
+            onClearAbsence={handleClearAbsence}
             onUpdateSubject={updateSubject}
             onNotifyScheduleChange={handleNotifyScheduleChange}
           />
@@ -359,14 +321,25 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Modal chi tiết điểm danh khi bấm trực tiếp vào dòng môn học */}
+      {/* Modal chi tiết chuyên cần khi bấm trực tiếp vào dòng môn học */}
       <AttendanceDetailModal
         isOpen={Boolean(viewingAttendanceSubject)}
         onClose={() => setViewingAttendanceSubject(null)}
         subject={viewingAttendanceSubject}
         attendanceRecords={attendanceRecords}
+        courseGrade={viewingCourseGrade}
         onSave={editOrAddAttendanceRecord}
         onDeleteRecord={deleteAttendanceRecord}
+        onMarkAbsence={handleMarkAbsence}
+        onClearAbsence={async (subjectId, dateStr) => {
+          const targetSub = subjects.find((s) => s.id === subjectId);
+          if (targetSub) {
+            await handleClearAbsence(targetSub, dateStr);
+          } else {
+            await clearSessionAbsence(subjectId, dateStr);
+          }
+        }}
+        onAdjustParticipation={handleAdjustParticipation}
       />
     </div>
   );

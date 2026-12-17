@@ -70,22 +70,14 @@ export function MobileNav() {
                   className={cn(
                     "relative flex items-center gap-3 px-3 h-10 rounded-md text-sm font-medium transition-colors duration-150",
                     isActive
-                      ? "bg-white/[0.08] text-white font-semibold"
+                      ? "bg-[#C6FF33] text-[#7D39EB] font-semibold"
                       : "text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]"
                   )}
                 >
-                  {isActive && (
-                    <motion.span
-                      layoutId="mobile-nav-active-bar"
-                      transition={LAYOUT_SPRING}
-                      className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-r-xs bg-[#7D39EB]"
-                      aria-hidden="true"
-                    />
-                  )}
                   <Icon
                     className={cn(
                       "h-4 w-4 shrink-0",
-                      isActive ? "text-white" : "text-zinc-400"
+                      isActive ? "text-[#7D39EB]" : "text-zinc-400"
                     )}
                   />
                   <span>{item.name}</span>

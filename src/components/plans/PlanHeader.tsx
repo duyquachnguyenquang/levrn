@@ -73,14 +73,14 @@ export function PlanHeader({
                     onClick={() => onChangeSection(tab.key)}
                     className={cn(
                       "relative px-2.5 sm:px-3 h-7 rounded-sm text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5",
-                      isActive ? "text-white font-semibold" : "text-muted-foreground hover:text-foreground"
+                      isActive ? "text-[#7D39EB] font-semibold" : "text-muted-foreground hover:text-foreground"
                     )}
                   >
                     {isActive && (
                       <motion.span
                         layoutId="plans-section-tab"
                         transition={LAYOUT_SPRING}
-                        className="absolute inset-0 rounded-sm bg-[#7D39EB]"
+                        className="absolute inset-0 rounded-sm bg-[#C6FF33]"
                         aria-hidden="true"
                       />
                     )}
@@ -88,7 +88,7 @@ export function PlanHeader({
                     <span
                       className={cn(
                         "relative z-10 text-[10px] font-mono tabular-nums",
-                        isActive ? "text-white/80" : "text-muted-foreground"
+                        isActive ? "text-[#7D39EB]/80 font-semibold" : "text-muted-foreground"
                       )}
                     >
                       {tab.count}
@@ -108,7 +108,7 @@ export function PlanHeader({
               variant="outline"
               size="icon"
               onClick={onGoogleTasks}
-              className="rounded-md min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 border-border/70 text-muted-foreground hover:text-[#7D39EB] hover:border-[#7D39EB]/60 hover:bg-[#7D39EB]/10 transition-colors active:scale-95 shrink-0"
+              className="rounded-md min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 border-border/70 text-muted-foreground hover:text-primary hover:border-primary/60 hover:bg-primary/10 transition-colors active:scale-95 shrink-0"
               title="Đồng bộ nhiệm vụ lên Google Tasks"
               aria-label="Đồng bộ Google Tasks"
             >
@@ -131,7 +131,7 @@ export function PlanHeader({
           <Button
             size="icon"
             onClick={onAddNew}
-            className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 bg-[#7D39EB] hover:bg-[#6826d4] text-white rounded-md transition-colors duration-150 active:scale-95 shrink-0 cursor-pointer"
+            className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33] rounded-md transition-colors duration-150 active:scale-95 shrink-0 cursor-pointer"
             title={activeSection === "external" ? "Thêm hoạt động ngoài" : "Thêm nhiệm vụ"}
             aria-label={activeSection === "external" ? "Thêm hoạt động ngoài" : "Thêm nhiệm vụ"}
           >

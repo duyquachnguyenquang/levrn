@@ -47,7 +47,6 @@ import { cn } from "@/lib/utils";
 const pageTitles: Record<string, string> = {
   "/dashboard": "Tổng quan",
   "/subjects": "Môn học",
-  "/grades": "Điểm số",
   "/groups": "Nhóm",
   "/plans": "Kế hoạch",
   "/notifications": "Thông báo",

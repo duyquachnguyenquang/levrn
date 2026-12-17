@@ -16,16 +16,16 @@ import {
   Plus,
   CalendarSync,
   CheckCircle2,
-  CalendarCheck,
   Check,
   AlertCircle,
-  ListChecks,
   CalendarPlus,
   CalendarX2,
   ArrowLeftRight,
   Pencil,
   Trash2,
   RotateCcw,
+  UserX,
+  UserCheck,
 } from "lucide-react";
 import {
   Subject,
@@ -33,6 +33,7 @@ import {
   StudyTask,
   StudyTaskFormData,
   AttendanceRecord,
+  AttendanceStatus,
   ScheduleException,
   ScheduleExceptionType,
 } from "@/lib/types";
@@ -45,22 +46,14 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { TaskAssignModal } from "./TaskAssignModal";
-import {
-  BulkMakeupAttendanceModal,
-  MissedSessionItem,
-} from "./BulkMakeupAttendanceModal";
 import { ScheduleExceptionModal } from "./ScheduleExceptionModal";
 import { GoogleCalendarModal } from "@/components/calendar/GoogleCalendarModal";
 import { motion, AnimatePresence } from "motion/react";
 import { EASE_OUT_EXPO, LAYOUT_SPRING } from "@/components/ui/motion";
 import { useStudyPlans } from "@/hooks/useStudyPlans";
-import { useAttendance, BulkMakeupItem } from "@/hooks/useAttendance";
+import { useAttendance } from "@/hooks/useAttendance";
 import { cn } from "@/lib/utils";
-import {
-  calculateAttendedCount,
-  hasValidAttendanceCheckin,
-  isSessionOpenForCheckin,
-} from "@/lib/checkinUtils";
+import { calculateOptOutAttendanceStats } from "@/lib/attendanceGradeUtils";
 import { generateSubjectSessions, formatDateShortVi } from "@/lib/scheduleUtils";
 
 export interface ClassSession {
@@ -152,17 +145,12 @@ interface ScheduleCalendarProps {
   ) => Promise<{ success: boolean; error?: string }>;
   onRefreshTasks?: () => void;
   attendanceRecords?: AttendanceRecord[];
-  onCheckinDate?: (
+  onMarkAbsence?: (
+    subject: Subject,
     dateStr: string,
-    subjectsToMark: Subject[]
-  ) => Promise<{ success: boolean; message?: string }>;
-  onCancelCheckinDate?: (
-    dateStr: string,
-    subjectsToCancel: Subject[]
-  ) => Promise<{ success: boolean; message?: string }>;
-  onBulkMakeupCheckin?: (
-    items: BulkMakeupItem[]
-  ) => Promise<{ success: boolean; count?: number; message?: string }>;
+    status: "absent" | "excused" | "late"
+  ) => Promise<void>;
+  onClearAbsence?: (subject: Subject, dateStr: string) => Promise<void>;
   onUpdateSubject?: (
     id: string,
     updates: Partial<SubjectFormData>
@@ -179,9 +167,8 @@ export function ScheduleCalendar({
   onUpdateTask: propOnUpdateTask,
   onRefreshTasks: propOnRefreshTasks,
   attendanceRecords: propAttendanceRecords,
-  onCheckinDate: propOnCheckinDate,
-  onCancelCheckinDate: propOnCancelCheckinDate,
-  onBulkMakeupCheckin: propOnBulkMakeupCheckin,
+  onMarkAbsence: propOnMarkAbsence,
+  onClearAbsence: propOnClearAbsence,
   onUpdateSubject,
   onNotifyScheduleChange,
 }: ScheduleCalendarProps) {
@@ -202,13 +189,11 @@ export function ScheduleCalendar({
   // Hook attendance dự phòng nếu props không truyền
   const fallbackAttendance = useAttendance(subjects);
   const attendanceRecords = propAttendanceRecords ?? fallbackAttendance.records;
-  const onCheckinDate = propOnCheckinDate;
-  const onCancelCheckinDate = propOnCancelCheckinDate;
 
   // Trạng thái modal thêm nhiệm vụ / gán hạn chót (+)
   const [isTaskAssignOpen, setIsTaskAssignOpen] = useState(false);
-  // Trạng thái modal điểm danh bù hàng loạt
-  const [isBulkMakeupOpen, setIsBulkMakeupOpen] = useState(false);
+  // Trạng thái popover ghi nhận vắng/trễ cho từng ca học
+  const [openAbsencePopoverKey, setOpenAbsencePopoverKey] = useState<string | null>(null);
   // Trạng thái modal đồng bộ Google Calendar
   const [isGCalModalOpen, setIsGCalModalOpen] = useState(false);
   // Trạng thái modal điều chỉnh lịch học (Thêm buổi / Đổi lịch / Sửa ngoại lệ)
@@ -264,30 +249,30 @@ export function ScheduleCalendar({
     return calculateAllSessions(subjects);
   }, [subjects]);
 
-  // Kiểm tra 1 ca học cụ thể đã được điểm danh hay chưa
-  const isSessionCheckedIn = React.useCallback(
-    (ses: ClassSession) => {
-      // Ngày học trong tương lai tuyệt đối không thể tính là đã điểm danh
-      if (ses.dateStr > todayKey) return false;
-
-      return attendanceRecords.some(
-        (r) =>
-          r.subjectId === ses.subject.id &&
-          r.date === ses.dateStr &&
-          (r.status === "present" || r.status === "late") &&
-          hasValidAttendanceCheckin(r)
+  // Xác định trạng thái chuyên cần của 1 ca học (Opt-out: <= hôm nay tự động có mặt trừ khi note vắng/trễ)
+  const getSessionAttendanceStatus = React.useCallback(
+    (ses: ClassSession): AttendanceStatus => {
+      if (ses.dateStr > todayKey) return "upcoming";
+      const rec = attendanceRecords.find(
+        (r) => r.subjectId === ses.subject.id && r.date === ses.dateStr
       );
+      if (rec && (rec.status === "absent" || rec.status === "excused" || rec.status === "late")) {
+        return rec.status;
+      }
+      return "present";
     },
     [attendanceRecords, todayKey]
   );
 
-  // Lấy số ngày đã điểm danh của môn học (chỉ tính các buổi đã hoặc đang diễn ra, đếm theo ngày duy nhất)
+  // Lấy số buổi đã học/có mặt của môn học (Opt-out: tổng buổi đã diễn ra trừ buổi vắng)
   const getSubjectAttendedCount = React.useCallback(
     (subjectId: string) => {
+      const sub = subjects.find((s) => s.id === subjectId);
       const subRecords = attendanceRecords.filter((r) => r.subjectId === subjectId);
-      return calculateAttendedCount(subRecords, todayKey);
+      if (!sub) return 0;
+      return calculateOptOutAttendanceStats(sub, subRecords, todayKey).attendedCount;
     },
-    [attendanceRecords, todayKey]
+    [subjects, attendanceRecords, todayKey]
   );
 
   // Danh sách các ca học của ngày đang chọn
@@ -318,33 +303,31 @@ export function ScheduleCalendar({
     return list;
   }, [subjects, selectedDateStr]);
 
-  // Kiểm tra 1 môn học đã có bản ghi điểm danh hợp lệ vào ngày bất kỳ chưa
-  const hasSubjectCheckedInOnDate = React.useCallback(
+  // Kiểm tra 1 môn học có bản ghi vắng/trễ vào ngày cụ thể không
+  const hasSubjectExceptionOnDate = React.useCallback(
     (subjectId: string, dateStr: string) => {
-      if (dateStr > todayKey) return false;
       return attendanceRecords.some(
         (r) =>
           r.subjectId === subjectId &&
           r.date === dateStr &&
-          (r.status === "present" || r.status === "late") &&
-          hasValidAttendanceCheckin(r)
+          (r.status === "absent" || r.status === "excused" || r.status === "late")
       );
     },
-    [attendanceRecords, todayKey]
+    [attendanceRecords]
   );
 
-  // Tự động hủy điểm danh cho 1 môn tại 1 ngày (khi báo nghỉ / đổi lịch / xóa buổi đã điểm danh)
+  // Tự động gỡ ghi nhận vắng/trễ khi báo nghỉ / đổi lịch / xóa buổi
   const autoCancelAttendanceIfChecked = React.useCallback(
     async (subject: Subject, dateStr: string): Promise<boolean> => {
-      if (!hasSubjectCheckedInOnDate(subject.id, dateStr)) return false;
-      if (onCancelCheckinDate) {
-        await onCancelCheckinDate(dateStr, [subject]);
+      if (!hasSubjectExceptionOnDate(subject.id, dateStr)) return false;
+      if (propOnClearAbsence) {
+        await propOnClearAbsence(subject, dateStr);
       } else {
-        await fallbackAttendance.cancelCheckinForDate(dateStr, [subject.id]);
+        await fallbackAttendance.clearSessionAbsence(subject.id, dateStr);
       }
       return true;
     },
-    [hasSubjectCheckedInOnDate, onCancelCheckinDate, fallbackAttendance]
+    [hasSubjectExceptionOnDate, propOnClearAbsence, fallbackAttendance]
   );
 
   // Mở modal Thêm buổi học vào ngày đang chọn
@@ -546,116 +529,27 @@ export function ScheduleCalendar({
     }
   };
 
-  const isSelectedPast = selectedDateStr < todayKey;
-  const isSelectedToday = selectedDateStr === todayKey;
-  const isSelectedFuture = selectedDateStr > todayKey;
-
-  const isAllCheckedIn = useMemo(() => {
-    if (selectedSessions.length === 0) return false;
-    return selectedSessions.every((ses) => isSessionCheckedIn(ses));
-  }, [selectedSessions, isSessionCheckedIn]);
-
-  const hasUncheckedSelected = useMemo(() => {
-    if (selectedSessions.length === 0) return false;
-    return selectedSessions.some((ses) => !isSessionCheckedIn(ses));
-  }, [selectedSessions, isSessionCheckedIn]);
-
-  // Các ca chưa điểm danh và ĐÃ ĐẾN GIỜ mở điểm danh
-  const openUncheckedSelected = useMemo(() => {
-    return selectedSessions.filter(
-      (ses) =>
-        !isSessionCheckedIn(ses) &&
-        isSessionOpenForCheckin(ses.dateStr, ses.startTime || ses.subject.startTime, now).isOpen
-    );
-  }, [selectedSessions, isSessionCheckedIn, now]);
-
-  // Giờ mở điểm danh sớm nhất trong các ca hôm nay chưa tới giờ
-  const nextUnlockTimeSelected = useMemo(() => {
-    if (!isSelectedToday) return undefined;
-    const lockedTimes = selectedSessions
-      .filter((ses) => !isSessionCheckedIn(ses))
-      .map((ses) => isSessionOpenForCheckin(ses.dateStr, ses.startTime || ses.subject.startTime, now))
-      .filter((st) => !st.isOpen && st.openTime)
-      .map((st) => st.openTime as string)
-      .sort();
-    return lockedTimes[0];
-  }, [selectedSessions, isSelectedToday, isSessionCheckedIn, now]);
-
-  // Xử lý điểm danh / điểm danh bù cho ngày đang chọn (chỉ điểm danh các ca đã mở giờ)
-  const handleCheckinSelectedDate = async () => {
-    if (openUncheckedSelected.length === 0 || isSelectedFuture) return;
-    const subjectsToMark = openUncheckedSelected.map((s) => s.subject);
-    if (onCheckinDate) {
-      await onCheckinDate(selectedDateStr, subjectsToMark);
+  // Ghi nhận vắng / có phép / đi trễ cho 1 ca học
+  const handleMarkSessionAbsence = async (
+    ses: ClassSession,
+    status: "absent" | "excused" | "late"
+  ) => {
+    setOpenAbsencePopoverKey(null);
+    if (propOnMarkAbsence) {
+      await propOnMarkAbsence(ses.subject, ses.dateStr, status);
     } else {
-      await fallbackAttendance.checkinMultipleSubjectsForDate(selectedDateStr, subjectsToMark);
+      await fallbackAttendance.markSessionAbsence(ses.subject, ses.dateStr, status);
     }
   };
 
-  // Xử lý hủy điểm danh cho ngày đang chọn (khi bấm nhầm)
-  const handleCancelCheckinSelectedDate = async () => {
-    if (selectedSessions.length === 0) return;
-    const subjectsToCancel = selectedSessions.map((s) => s.subject);
-    if (onCancelCheckinDate) {
-      await onCancelCheckinDate(selectedDateStr, subjectsToCancel);
+  // Gỡ ghi nhận vắng/trễ cho 1 ca học (trả về mặc định tự động có mặt)
+  const handleClearSessionAbsence = async (ses: ClassSession) => {
+    setOpenAbsencePopoverKey(null);
+    if (propOnClearAbsence) {
+      await propOnClearAbsence(ses.subject, ses.dateStr);
     } else {
-      await fallbackAttendance.cancelCheckinForDate(
-        selectedDateStr,
-        subjectsToCancel.map((s) => s.id)
-      );
+      await fallbackAttendance.clearSessionAbsence(ses.subject.id, ses.dateStr);
     }
-  };
-
-  // Xử lý điểm danh cho 1 ca cụ thể (chặn nếu chưa đến giờ học)
-  const handleCheckinSingleSubject = async (ses: ClassSession) => {
-    const check = isSessionOpenForCheckin(
-      ses.dateStr,
-      ses.startTime || ses.subject.startTime,
-      now
-    );
-    if (!check.isOpen) return;
-    if (onCheckinDate) {
-      await onCheckinDate(selectedDateStr, [ses.subject]);
-    } else {
-      await fallbackAttendance.checkinMultipleSubjectsForDate(selectedDateStr, [ses.subject]);
-    }
-  };
-
-  // Danh sách các buổi học quá khứ (< hôm nay) chưa được điểm danh để điểm danh bù hàng loạt
-  const missedPastSessions = useMemo<MissedSessionItem[]>(() => {
-    const map = new Map<string, MissedSessionItem>();
-    sessionsByDate.forEach((sessions, dateStr) => {
-      if (dateStr >= todayKey) return;
-      sessions.forEach((ses) => {
-        if (isSessionCheckedIn(ses)) return;
-        const key = `${ses.subject.id}__${dateStr}`;
-        if (!map.has(key)) {
-          map.set(key, {
-            key,
-            dateStr,
-            subject: ses.subject,
-            startTime: ses.startTime,
-            endTime: ses.endTime,
-            room: ses.room,
-            weekNumber: ses.weekNumber,
-          });
-        }
-      });
-    });
-
-    return Array.from(map.values()).sort((a, b) => {
-      const cmpDate = b.dateStr.localeCompare(a.dateStr);
-      if (cmpDate !== 0) return cmpDate;
-      return (a.startTime || "").localeCompare(b.startTime || "");
-    });
-  }, [sessionsByDate, todayKey, isSessionCheckedIn]);
-
-  // Xử lý điểm danh bù hàng loạt
-  const handleBulkMakeupCheckin = async (items: BulkMakeupItem[]) => {
-    if (propOnBulkMakeupCheckin) {
-      return await propOnBulkMakeupCheckin(items);
-    }
-    return await fallbackAttendance.bulkMakeupCheckin(items);
   };
 
   // Map các nhiệm vụ theo ngày (dateKey) dựa trên deadline hoặc date
@@ -856,103 +750,8 @@ export function ScheduleCalendar({
               </span>
             </div>
 
-            {/* Bên phải: Nút Điểm danh (nếu ngày chọn có lịch học, bên trái nút Xem lịch), 1. Chọn tháng (icon Lịch), 2. Đồng bộ GCal, 3. Thêm nhiệm vụ (+) */}
+            {/* Bên phải: 1. Chọn tháng (icon Lịch), 2. Đồng bộ GCal, 3. Thêm nhiệm vụ (+) */}
             <div className="flex items-center gap-1.5 shrink-0">
-              {/* Nút Điểm danh / Điểm danh bù: Chỉ hiện khi ngày đang chọn có lịch học, nằm BÊN TRÁI nút Xem lịch */}
-              {selectedSessions.length > 0 && (
-                <>
-                  {isSelectedPast && hasUncheckedSelected ? (
-                    // Ngày học cũ chưa điểm danh -> Hiện nút Điểm danh bù
-                    <Button
-                      type="button"
-                      onClick={handleCheckinSelectedDate}
-                      className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-auto sm:px-2.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-700 dark:text-amber-300 font-bold transition-colors active:scale-95 cursor-pointer flex items-center justify-center shrink-0 shadow-xs"
-                      title={`Điểm danh bù ngày ${formatDateVi(selectedDateStr)}`}
-                      aria-label="Điểm danh bù"
-                    >
-                      <CalendarCheck className="h-4 w-4 sm:mr-1.5 text-amber-600 dark:text-amber-400 shrink-0" />
-                      <span className="hidden sm:inline text-xs">Điểm danh bù</span>
-                    </Button>
-                  ) : isSelectedFuture || (hasUncheckedSelected && openUncheckedSelected.length === 0) ? (
-                    // Ngày học chưa đến hoặc hôm nay chưa đến giờ bắt đầu ca học -> Nút Điểm danh khóa xám
-                    <Button
-                      type="button"
-                      disabled
-                      className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-auto sm:px-2.5 rounded-lg bg-muted text-muted-foreground/50 border border-border/60 font-bold cursor-not-allowed flex items-center justify-center shrink-0 opacity-60 pointer-events-none"
-                      title={
-                        isSelectedFuture
-                          ? `Chưa đến ngày học (${formatDateVi(selectedDateStr)})`
-                          : nextUnlockTimeSelected
-                          ? `Chưa đến giờ học (mở điểm danh lúc ${nextUnlockTimeSelected})`
-                          : "Chưa đến giờ học"
-                      }
-                      aria-label={
-                        nextUnlockTimeSelected
-                          ? `Mở điểm danh lúc ${nextUnlockTimeSelected}`
-                          : "Chưa đến giờ học"
-                      }
-                    >
-                      <Clock className="h-4 w-4 sm:mr-1.5 text-muted-foreground/50 shrink-0" />
-                      <span className="hidden sm:inline text-xs">
-                        {nextUnlockTimeSelected ? `Mở ${nextUnlockTimeSelected}` : "Điểm danh"}
-                      </span>
-                    </Button>
-                  ) : hasUncheckedSelected ? (
-                    // Ngày hôm nay hoặc có ca học chưa điểm danh -> Hiện nút Điểm danh
-                    <Button
-                      type="button"
-                      onClick={handleCheckinSelectedDate}
-                      className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-auto sm:px-2.5 rounded-lg bg-[#7D39EB] hover:bg-[#6826d4] text-white font-bold transition-colors active:scale-95 cursor-pointer flex items-center justify-center shrink-0 shadow-xs"
-                      title={`Điểm danh ngày ${formatDateVi(selectedDateStr)}`}
-                      aria-label="Điểm danh"
-                    >
-                      <CheckCircle2 className="h-4 w-4 sm:mr-1.5 text-[#C6FF33] shrink-0" />
-                      <span className="hidden sm:inline text-xs">Điểm danh</span>
-                    </Button>
-                  ) : (
-                    // Đã điểm danh đầy đủ -> Trạng thái Đã điểm danh
-                    <Button
-                      type="button"
-                      onClick={handleCancelCheckinSelectedDate}
-                      variant="outline"
-                      className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-auto sm:px-2.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/30 text-emerald-700 dark:text-emerald-300 font-bold transition-colors active:scale-95 cursor-pointer flex items-center justify-center shrink-0"
-                      title={`Đã điểm danh ngày ${formatDateVi(selectedDateStr)} (Nhấp để hủy nếu nhầm)`}
-                      aria-label="Đã điểm danh"
-                    >
-                      <Check className="h-4 w-4 sm:mr-1.5 text-emerald-500 shrink-0" />
-                      <span className="hidden sm:inline text-xs">Đã điểm danh</span>
-                    </Button>
-                  )}
-                </>
-              )}
-
-              {/* 0. Điểm danh bù hàng loạt */}
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                onClick={() => setIsBulkMakeupOpen(true)}
-                className={cn(
-                  "relative min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-8 rounded-lg transition-colors active:scale-95 cursor-pointer flex items-center justify-center shrink-0",
-                  missedPastSessions.length > 0
-                    ? "bg-amber-500/15 hover:bg-amber-500/25 border-amber-500/40 text-amber-600 dark:text-amber-400"
-                    : "border-border/80 hover:border-[#7D39EB] hover:text-[#7D39EB] text-muted-foreground bg-background"
-                )}
-                title={
-                  missedPastSessions.length > 0
-                    ? `Điểm danh bù hàng loạt (${missedPastSessions.length} buổi chưa điểm danh)`
-                    : "Điểm danh bù hàng loạt"
-                }
-                aria-label="Điểm danh bù hàng loạt"
-              >
-                <ListChecks className="h-4 w-4" />
-                {missedPastSessions.length > 0 && (
-                  <span className="absolute top-0.5 right-0.5 min-w-[14px] h-[14px] px-0.5 rounded-xs bg-rose-500 text-white text-[9px] font-mono font-bold leading-none flex items-center justify-center pointer-events-none">
-                    {missedPastSessions.length > 99 ? "99" : missedPastSessions.length}
-                  </span>
-                )}
-              </Button>
-
               {/* 1. Chọn tháng & Chế độ xem (Nút dạng icon Lịch) */}
               <Popover
                 open={monthPickerOpen}
@@ -1089,16 +888,16 @@ export function ScheduleCalendar({
                 <CalendarSync className="h-4 w-4" />
               </Button>
 
-              {/* 3. Thêm nhiệm vụ (+) */}
+              {/* 3. Thêm nhiệm vụ (+) — Điểm nhấn kiểu Logo LEVRN */}
               <Button
                 type="button"
                 size="icon"
                 onClick={() => setIsTaskAssignOpen(true)}
-                className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-8 rounded-lg bg-[#7D39EB] hover:bg-[#6826d4] text-white shadow-xs hover:shadow transition-colors active:scale-95 cursor-pointer flex items-center justify-center shrink-0"
+                className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-8 rounded-md bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33] transition-colors active:scale-95 cursor-pointer flex items-center justify-center shrink-0"
                 title="Thêm nhiệm vụ & Gán hạn chót từ Kế hoạch"
                 aria-label="Thêm nhiệm vụ"
               >
-                <Plus className="h-4 w-4" />
+                <Plus className="h-4 w-4 stroke-[2.75]" />
               </Button>
             </div>
           </div>
@@ -1108,13 +907,10 @@ export function ScheduleCalendar({
             <div className="shrink-0 space-y-1.5">
               {/* Header các thứ trong tuần */}
               <div className="grid grid-cols-7 gap-1 text-center">
-                {weekdayHeaders.map((d, idx) => (
+                {weekdayHeaders.map((d) => (
                   <div
                     key={d}
-                    className={cn(
-                      "text-[11px] font-medium py-0.5 select-none",
-                      idx >= 5 ? "text-amber-500/80 dark:text-amber-400/80" : "text-muted-foreground"
-                    )}
+                    className="text-[11px] font-medium py-0.5 select-none text-muted-foreground"
                   >
                     {d}
                   </div>
@@ -1126,9 +922,9 @@ export function ScheduleCalendar({
                 {monthCells.map((cell, idx) => {
                   const hasSessions = cell.sessions.length > 0;
                   const hasTasks = cell.tasks.length > 0;
-                  const isCellPast = cell.dateKey < todayKey;
-                  const cellUncheckedSessions = cell.sessions.filter((ses) => !isSessionCheckedIn(ses));
-                  const isCellPastUnchecked = isCellPast && cellUncheckedSessions.length > 0;
+                  const hasCellAbsent = cell.sessions.some(
+                    (ses) => getSessionAttendanceStatus(ses) === "absent"
+                  );
 
                   return (
                     <button
@@ -1138,13 +934,13 @@ export function ScheduleCalendar({
                       className={cn(
                         "relative h-9 sm:h-10 w-full rounded-md flex flex-col items-center justify-between p-1 transition-colors duration-150 cursor-pointer text-xs font-medium select-none group border",
                         cell.isSelected
-                          ? "text-white border-[#7D39EB] font-semibold z-10"
+                          ? "text-[#7D39EB] border-[#C6FF33] font-bold z-10"
                           : cell.isToday
-                          ? "border-[#C6FF33] text-foreground font-semibold bg-[#C6FF33]/10"
-                          : isCellPastUnchecked
+                          ? "border-primary text-primary font-semibold bg-primary/10"
+                          : hasCellAbsent
                           ? "bg-rose-500/10 border-rose-500/40 text-foreground hover:border-rose-500 hover:bg-rose-500/15"
                           : cell.isCurrentMonth
-                          ? "bg-card border-border/60 text-foreground hover:border-[#7D39EB]/50 hover:bg-muted/50"
+                          ? "bg-card border-border/60 text-foreground hover:border-primary/50 hover:bg-muted/50"
                           : "bg-muted/10 border-transparent text-muted-foreground/30 hover:bg-muted/30"
                       )}
                     >
@@ -1152,28 +948,28 @@ export function ScheduleCalendar({
                         <motion.span
                           layoutId="calendar-selected-day"
                           transition={LAYOUT_SPRING}
-                          className="absolute inset-0 rounded-[5px] bg-[#7D39EB] -z-10"
+                          className="absolute inset-0 rounded-[5px] bg-[#C6FF33] -z-10"
                           aria-hidden="true"
                         />
                       )}
-                      {/* Hàng trên: Số ngày, Dấu hiệu chưa điểm danh & Huy hiệu hạn chót */}
+                      {/* Hàng trên: Số ngày & Huy hiệu hạn chót */}
                       <div className="w-full flex items-center justify-between px-0.5">
                         <span className="text-xs sm:text-sm leading-none font-bold flex items-center gap-1">
                           {cell.day}
-                          {isCellPastUnchecked && (
+                          {hasCellAbsent && (
                             <span
-                              className="h-1.5 w-1.5 rounded-full bg-rose-500 ring-2 ring-rose-500/30"
-                              title="Ngày học cũ chưa điểm danh bù"
+                              className="h-1.5 w-1.5 rounded-full bg-rose-500"
+                              title="Có buổi vắng"
                             />
                           )}
                         </span>
                         {hasTasks && (
                           <span
                             className={cn(
-                              "text-[9px] font-bold px-1 py-0.2 rounded flex items-center gap-0.5 transition-transform",
+                              "text-[9px] font-semibold px-1 py-0.2 rounded flex items-center gap-0.5 transition-transform font-mono",
                               cell.isSelected
-                                ? "bg-white/25 text-white"
-                                : "bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/35"
+                                ? "bg-[#7D39EB]/15 text-[#7D39EB]"
+                                : "bg-muted text-muted-foreground border border-border/70"
                             )}
                             title={`${cell.tasks.length} nhiệm vụ có hạn chót`}
                           >
@@ -1183,37 +979,36 @@ export function ScheduleCalendar({
                         )}
                       </div>
 
-                      {/* Dấu chấm ca học */}
+                      {/* Dấu chấm ca học (giữ chấm 6px tối giản) */}
                       <div className="w-full flex flex-col items-center gap-0.5 mt-auto">
                         {hasSessions ? (
                           <div className="flex items-center justify-center gap-1">
                             {cell.sessions.slice(0, 3).map((ses, sIdx) => {
-                              const checked = isSessionCheckedIn(ses);
-                              const pastUnchecked = isCellPast && !checked;
+                              const attStatus = getSessionAttendanceStatus(ses);
+                              const dotClass = cell.isSelected
+                                ? "bg-[#7D39EB]"
+                                : attStatus === "absent"
+                                ? "bg-rose-500"
+                                : attStatus === "present"
+                                ? "bg-primary"
+                                : "bg-muted-foreground/60";
+
+                              const dotTitle =
+                                attStatus === "absent"
+                                  ? `[${ses.subject.code}] Vắng không phép`
+                                  : attStatus === "excused"
+                                  ? `[${ses.subject.code}] Vắng có phép`
+                                  : attStatus === "late"
+                                  ? `[${ses.subject.code}] Đi trễ`
+                                  : attStatus === "present"
+                                  ? `[${ses.subject.code}] Có mặt`
+                                  : `${ses.subject.code} - ${ses.subject.name}`;
 
                               return (
                                 <span
                                   key={sIdx}
-                                  className={cn(
-                                    "h-1.5 w-1.5 rounded-full transition-transform",
-                                    cell.isSelected ? "bg-white" : ""
-                                  )}
-                                  style={{
-                                    backgroundColor: cell.isSelected
-                                      ? "#FFFFFF"
-                                      : pastUnchecked
-                                      ? "#F43F5E"
-                                      : checked
-                                      ? "#10B981"
-                                      : ses.subject.color || "#C6FF33",
-                                  }}
-                                  title={
-                                    pastUnchecked
-                                      ? `[${ses.subject.code}] Chưa điểm danh bù`
-                                      : checked
-                                      ? `[${ses.subject.code}] Đã điểm danh`
-                                      : `${ses.subject.code} - ${ses.subject.name}`
-                                  }
+                                  className={cn("h-1.5 w-1.5 rounded-full transition-transform", dotClass)}
+                                  title={dotTitle}
                                 />
                               );
                             })}
@@ -1325,10 +1120,9 @@ export function ScheduleCalendar({
                                       </div>
                                     )}
 
-                                    {/* Trạng thái điểm danh & Số ngày đã học */}
+                                    {/* Trạng thái chuyên cần & Số buổi đã học */}
                                     {(() => {
-                                      const isChecked = isSessionCheckedIn(ses);
-                                      const isPast = wDay.dateKey < todayKey;
+                                      const attStatus = getSessionAttendanceStatus(ses);
                                       const attendedCount = getSubjectAttendedCount(sub.id);
                                       const totalWeeks = sub.totalWeeks || 15;
 
@@ -1337,13 +1131,21 @@ export function ScheduleCalendar({
                                           <span className="text-muted-foreground font-mono tabular-nums">
                                             {attendedCount}/{totalWeeks}
                                           </span>
-                                          {isChecked ? (
-                                            <span className="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-0.5">
-                                              <Check className="h-2.5 w-2.5" /> Đã điểm danh
+                                          {attStatus === "absent" ? (
+                                            <span className="text-rose-600 dark:text-rose-400 font-semibold flex items-center gap-0.5">
+                                              <UserX className="h-2.5 w-2.5" /> Vắng
                                             </span>
-                                          ) : isPast ? (
-                                            <span className="text-rose-600 dark:text-rose-400 font-bold flex items-center gap-0.5">
-                                              <AlertCircle className="h-2.5 w-2.5" /> Chưa bù
+                                          ) : attStatus === "excused" ? (
+                                            <span className="text-blue-600 dark:text-blue-400 font-semibold">
+                                              Có phép
+                                            </span>
+                                          ) : attStatus === "late" ? (
+                                            <span className="text-amber-600 dark:text-amber-400 font-semibold">
+                                              Đi trễ
+                                            </span>
+                                          ) : attStatus === "present" ? (
+                                            <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-0.5">
+                                              <Check className="h-2.5 w-2.5" /> Có mặt
                                             </span>
                                           ) : null}
                                         </div>
@@ -1447,12 +1249,6 @@ export function ScheduleCalendar({
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
-                {isSelectedPast && hasUncheckedSelected && (
-                  <span className="hidden sm:flex text-[11px] text-amber-600 dark:text-amber-400 font-medium items-center gap-1">
-                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                    Chưa bù
-                  </span>
-                )}
                 {onUpdateSubject && (
                   <Button
                     type="button"
@@ -1482,9 +1278,11 @@ export function ScheduleCalendar({
               {selectedSessions.length > 0 ? (
                 <div className="space-y-1.5">
                 {selectedSessions.map((ses, idx) => {
-                  const isCheckedIn = isSessionCheckedIn(ses);
+                  const attStatus = getSessionAttendanceStatus(ses);
                   const attendedCount = getSubjectAttendedCount(ses.subject.id);
                   const totalWeeks = ses.subject.totalWeeks || 15;
+                  const popoverKey = `${ses.subject.id}-${ses.dateStr}-${idx}`;
+                  const canMarkAbsence = ses.dateStr <= todayKey;
 
                   return (
                     <div
@@ -1492,10 +1290,9 @@ export function ScheduleCalendar({
                       className="p-2.5 rounded-lg border border-border/70 bg-card hover:border-[#7D39EB]/50 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                     >
                       <div className="flex items-center gap-2 min-w-0">
-                        {/* Mã môn cố định w-14 theo quy chuẩn 1.17 */}
+                        {/* Mã môn cố định w-14 đơn sắc trung tính */}
                         <span
-                          className="w-14 h-5 inline-flex items-center justify-center text-center shrink-0 font-mono font-bold text-[10px] sm:text-[11px] rounded-xs text-white truncate"
-                          style={{ backgroundColor: ses.subject.color || "#7D39EB" }}
+                          className="w-14 h-5 inline-flex items-center justify-center text-center shrink-0 font-mono font-semibold text-[10px] sm:text-[11px] rounded-xs bg-muted/70 text-foreground border border-border/80 truncate"
                           title={ses.subject.code}
                         >
                           {ses.subject.code}
@@ -1541,56 +1338,101 @@ export function ScheduleCalendar({
                               <span className="text-foreground">{attendedCount}</span>/{totalWeeks}
                             </span>
                           </div>
-                          {(() => {
-                            const openStatus = isSessionOpenForCheckin(
-                              ses.dateStr,
-                              ses.startTime || ses.subject.startTime,
-                              now
-                            );
-
-                            if (isCheckedIn) {
-                              return (
-                                <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-[10px] font-bold py-0.5">
-                                  <Check className="h-3 w-3 mr-1" /> Đã điểm danh
-                                </Badge>
-                              );
-                            }
-                            if (isSelectedPast) {
-                              return (
-                                <Button
+                          {canMarkAbsence && (
+                            <Popover
+                              open={openAbsencePopoverKey === popoverKey}
+                              onOpenChange={(open) =>
+                                setOpenAbsencePopoverKey(open ? popoverKey : null)
+                              }
+                            >
+                              <PopoverTrigger asChild>
+                                <button
                                   type="button"
-                                  size="sm"
-                                  onClick={() => handleCheckinSingleSubject(ses)}
-                                  className="h-7 sm:h-6 px-2 text-[10px] font-bold bg-amber-500 hover:bg-amber-600 text-white rounded-md cursor-pointer active:scale-95"
+                                  className={cn(
+                                    "h-7 sm:h-6 px-2 text-[10px] font-semibold rounded-md border inline-flex items-center gap-1 transition-colors cursor-pointer active:scale-95",
+                                    attStatus === "absent"
+                                      ? "bg-rose-500/10 text-rose-500 border-rose-500/35 hover:bg-rose-500/20"
+                                      : attStatus === "excused" || attStatus === "late"
+                                      ? "bg-muted text-foreground border-border/80 hover:bg-muted/80"
+                                      : "bg-muted/40 text-muted-foreground border-border/70 hover:text-foreground hover:bg-muted"
+                                  )}
+                                  title="Tự động có mặt · Nhấn để ghi nhận vắng hoặc đi trễ"
                                 >
-                                  Điểm danh bù
-                                </Button>
-                              );
-                            }
-                            if (!openStatus.isOpen) {
-                              return (
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  disabled
-                                  className="h-7 sm:h-6 px-2 text-[10px] font-bold bg-muted text-muted-foreground/60 border border-border/60 rounded-md cursor-not-allowed opacity-70 pointer-events-none"
-                                  title={openStatus.reason || "Chưa đến giờ học"}
-                                >
-                                  {openStatus.openTime ? `Mở ${openStatus.openTime}` : "Điểm danh"}
-                                </Button>
-                              );
-                            }
-                            return (
-                              <Button
-                                type="button"
-                                size="sm"
-                                onClick={() => handleCheckinSingleSubject(ses)}
-                                className="h-7 sm:h-6 px-2 text-[10px] font-bold bg-[#7D39EB] hover:bg-[#6826d4] text-white rounded-md cursor-pointer active:scale-95"
+                                  {attStatus === "absent" ? (
+                                    <>
+                                      <UserX className="h-3 w-3" /> Vắng
+                                    </>
+                                  ) : attStatus === "excused" ? (
+                                    <>
+                                      <UserCheck className="h-3 w-3" /> Có phép
+                                    </>
+                                  ) : attStatus === "late" ? (
+                                    <>
+                                      <Clock className="h-3 w-3" /> Đi trễ
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Check className="h-3 w-3" /> Có mặt
+                                    </>
+                                  )}
+                                </button>
+                              </PopoverTrigger>
+                              <PopoverContent
+                                align="end"
+                                className="w-44 p-1.5 rounded-lg border border-border/80 bg-popover space-y-1"
                               >
-                                Điểm danh
-                              </Button>
-                            );
-                          })()}
+                                <button
+                                  type="button"
+                                  onClick={() => handleMarkSessionAbsence(ses, "absent")}
+                                  className={cn(
+                                    "w-full px-2.5 py-1.5 rounded-md text-xs font-medium text-left flex items-center gap-2 transition-colors cursor-pointer",
+                                    attStatus === "absent"
+                                      ? "bg-rose-500/15 text-rose-600 dark:text-rose-400"
+                                      : "hover:bg-muted text-foreground"
+                                  )}
+                                >
+                                  <UserX className="h-3.5 w-3.5 text-rose-500 shrink-0" />
+                                  <span>Vắng không phép</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleMarkSessionAbsence(ses, "excused")}
+                                  className={cn(
+                                    "w-full px-2.5 py-1.5 rounded-md text-xs font-medium text-left flex items-center gap-2 transition-colors cursor-pointer",
+                                    attStatus === "excused"
+                                      ? "bg-blue-500/15 text-blue-600 dark:text-blue-400"
+                                      : "hover:bg-muted text-foreground"
+                                  )}
+                                >
+                                  <UserCheck className="h-3.5 w-3.5 text-blue-500 shrink-0" />
+                                  <span>Vắng có phép</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleMarkSessionAbsence(ses, "late")}
+                                  className={cn(
+                                    "w-full px-2.5 py-1.5 rounded-md text-xs font-medium text-left flex items-center gap-2 transition-colors cursor-pointer",
+                                    attStatus === "late"
+                                      ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                                      : "hover:bg-muted text-foreground"
+                                  )}
+                                >
+                                  <Clock className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                                  <span>Đi trễ</span>
+                                </button>
+                                {attStatus !== "present" && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleClearSessionAbsence(ses)}
+                                    className="w-full px-2.5 py-1.5 rounded-md text-xs font-medium text-left flex items-center gap-2 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 border-t border-border/60 mt-1 pt-1.5 transition-colors cursor-pointer"
+                                  >
+                                    <Check className="h-3.5 w-3.5 shrink-0" />
+                                    <span>Gỡ (Có mặt)</span>
+                                  </button>
+                                )}
+                              </PopoverContent>
+                            </Popover>
+                          )}
                         </div>
 
                         {/* Nút điều chỉnh lịch trực tiếp cho từng ca */}
@@ -1741,17 +1583,6 @@ export function ScheduleCalendar({
         onAssignDeadline={handleAssignDeadline}
         onCreateTask={handleCreateTask}
         onSelectDate={onSelectDate}
-      />
-
-      {/* Modal Điểm danh bù hàng loạt */}
-      <BulkMakeupAttendanceModal
-        open={isBulkMakeupOpen}
-        onOpenChange={setIsBulkMakeupOpen}
-        missedSessions={missedPastSessions}
-        subjects={subjects}
-        attendanceRecords={attendanceRecords}
-        todayKey={todayKey}
-        onConfirm={handleBulkMakeupCheckin}
       />
 
       {/* Modal Đồng bộ Google Calendar */}

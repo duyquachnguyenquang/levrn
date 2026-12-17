@@ -803,11 +803,11 @@ export function GroupDetailDialog({
                       </span>
                     </span>
                     <Link
-                      href="/grades"
+                      href="/subjects"
                       target="_blank"
                       className="text-[11px] text-[#7D39EB] font-bold hover:underline flex items-center gap-0.5 shrink-0"
                     >
-                      <span>Bảng điểm</span>
+                      <span>Môn học</span>
                       <ExternalLink className="h-3 w-3" />
                     </Link>
                   </div>

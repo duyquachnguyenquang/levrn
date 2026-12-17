@@ -47,24 +47,24 @@
     --popover: 232 16% 9.5%; /* #15161D */
     --popover-foreground: 228 20% 96%;
 
-    --primary: 263 81.3% 57.3%; /* #7D39EB */
-    --primary-foreground: 0 0% 100%;
+    --primary: 76.8 100% 60%; /* #C6FF33 - Neon Lime primary in Dark Mode */
+    --primary-foreground: 263 81.3% 57.3%; /* #7D39EB - Neon Violet on Lime */
 
-    --secondary: 76.8 100% 60%; /* #C6FF33 */
-    --secondary-foreground: 0 0% 0%;
+    --secondary: 263 81.3% 57.3%; /* #7D39EB */
+    --secondary-foreground: 0 0% 100%;
 
     --muted: 232 14% 15%;
     --muted-foreground: 230 10% 62%;
 
     --accent: 76.8 100% 60%; /* #C6FF33 */
-    --accent-foreground: 0 0% 0%;
+    --accent-foreground: 263 81.3% 57.3%;
 
     --destructive: 0 62.8% 45.6%;
     --destructive-foreground: 0 0% 100%;
 
     --border: 232 14% 16%;
     --input: 232 14% 16%;
-    --ring: 263 81.3% 57.3%;
+    --ring: 76.8 100% 60%; /* #C6FF33 */
   }
 }
 
@@ -110,6 +110,9 @@
   }
   .tech-glow-violet {
     @apply transition-colors duration-200 hover:border-[#7D39EB]/50;
+  }
+  .levrn-cta {
+    @apply bg-[#C6FF33] text-[#7D39EB] hover:bg-[#b8f224] border border-[#C6FF33] font-semibold transition-colors duration-150;
   }
   .tech-interactive {
     @apply transition-transform duration-150 active:scale-95 cursor-pointer;

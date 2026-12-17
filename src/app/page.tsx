@@ -58,7 +58,7 @@ export default function HomePage() {
             </Link>
             <Link
               href="/login?mode=signup"
-              className="h-8 px-3.5 rounded-md bg-[#7D39EB] hover:bg-[#6826d4] text-white text-xs font-semibold inline-flex items-center transition-colors"
+              className="h-8 px-3.5 rounded-md bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] text-xs font-semibold inline-flex items-center transition-colors"
             >
               Bắt đầu
             </Link>
@@ -95,7 +95,7 @@ export default function HomePage() {
                 <div className="flex items-center gap-3 pt-1">
                   <Link
                     href="/login?mode=signup"
-                    className="h-10 px-5 rounded-md bg-[#7D39EB] hover:bg-[#6826d4] active:scale-[0.97] text-white text-xs font-semibold inline-flex items-center gap-2 transition-[background-color,transform] duration-150"
+                    className="h-10 px-5 rounded-md bg-[#C6FF33] hover:bg-[#b8f224] active:scale-[0.97] text-[#7D39EB] text-xs font-semibold inline-flex items-center gap-2 transition-[background-color,transform] duration-150"
                   >
                     <span>Bắt đầu sử dụng</span>
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -136,7 +136,7 @@ export default function HomePage() {
                         <div className="mt-1 flex items-baseline justify-between gap-1">
                           <span
                             className={`text-base font-mono font-semibold tabular-nums ${
-                              k.accent ? "text-[#7D39EB]" : "text-white"
+                              k.accent ? "text-[#C6FF33]" : "text-white"
                             }`}
                           >
                             {k.val}
@@ -173,7 +173,7 @@ export default function HomePage() {
                                   ease: EASE_OUT_EXPO,
                                 }}
                                 className={`w-full rounded-t-xs ${
-                                  d.isToday ? "bg-[#7D39EB]" : "bg-white/15"
+                                  d.isToday ? "bg-[#C6FF33]" : "bg-white/15"
                                 }`}
                                 style={{ height: `${d.pct}%`, transformOrigin: "bottom" }}
                               />
@@ -202,8 +202,7 @@ export default function HomePage() {
                         {PREVIEW_SUBJECTS.map((s, i) => (
                           <div key={s.code} className="flex items-center gap-2">
                             <span
-                              className="w-12 h-4 inline-flex items-center justify-center rounded-xs font-mono font-bold text-[9px] text-white shrink-0"
-                              style={{ backgroundColor: s.color }}
+                              className="w-12 h-4 inline-flex items-center justify-center rounded-xs font-mono font-semibold text-[9px] bg-white/[0.08] text-zinc-100 border border-white/[0.12] shrink-0"
                             >
                               {s.code}
                             </span>
@@ -223,7 +222,7 @@ export default function HomePage() {
                                     delay: 0.24 + i * 0.05,
                                     ease: EASE_OUT_EXPO,
                                   }}
-                                  className="h-full bg-[#7D39EB]"
+                                  className="h-full bg-[#C6FF33]"
                                   style={{ width: `${s.pct}%`, transformOrigin: "left" }}
                                 />
                               </div>

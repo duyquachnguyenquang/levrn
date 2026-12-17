@@ -11,7 +11,7 @@ export interface DashboardKpiStripProps {
   hasGrades: boolean;
   attendanceRate: number;
   hasAttendance: boolean;
-  missedPastCount: number;
+  totalAbsences: number;
   tasksDoneWeek: number;
   tasksTotalWeek: number;
   overdueTasksCount: number;
@@ -35,7 +35,7 @@ export function DashboardKpiStrip({
   hasGrades,
   attendanceRate,
   hasAttendance,
-  missedPastCount,
+  totalAbsences,
   tasksDoneWeek,
   tasksTotalWeek,
   overdueTasksCount,
@@ -44,7 +44,7 @@ export function DashboardKpiStrip({
 }: DashboardKpiStripProps) {
   const items: KpiStripItem[] = [
     {
-      href: "/grades",
+      href: "/subjects",
       label: "GPA",
       value: hasGrades ? <AnimatedNumber value={gpa4} decimals={2} /> : "--",
       meta: hasGrades ? `${gpa10.toFixed(1)}/10 · ${earnedCredits} TC` : "Chưa có điểm",
@@ -58,12 +58,12 @@ export function DashboardKpiStrip({
         "--"
       ),
       meta:
-        missedPastCount > 0
-          ? `${missedPastCount} chưa bù`
+        totalAbsences > 0
+          ? `${totalAbsences} buổi vắng`
           : hasAttendance
           ? "Đủ buổi"
-          : "Chưa điểm danh",
-      metaTone: missedPastCount > 0 ? "warn" : "default",
+          : "Chưa có buổi",
+      metaTone: totalAbsences > 0 ? "warn" : "default",
     },
     {
       href: "/plans",

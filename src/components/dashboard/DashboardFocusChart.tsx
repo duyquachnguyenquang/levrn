@@ -146,7 +146,7 @@ export function DashboardFocusChart({
                     day.minutes === 0
                       ? "text-transparent"
                       : day.isToday || isHovered
-                      ? "text-[#7D39EB] font-semibold"
+                      ? "text-primary font-semibold"
                       : "text-muted-foreground"
                   )}
                 >
@@ -167,7 +167,7 @@ export function DashboardFocusChart({
                       className={cn(
                         "w-full rounded-t-sm transition-colors duration-150",
                         day.isToday
-                          ? "bg-[#7D39EB]"
+                          ? "bg-primary"
                           : "bg-foreground/15 group-hover:bg-foreground/30"
                       )}
                       style={{ height: `${pct}%`, transformOrigin: "bottom" }}
@@ -188,7 +188,7 @@ export function DashboardFocusChart({
                     {day.dayLabel}
                     {day.isToday && (
                       <span
-                        className="h-1 w-1 rounded-full bg-[#C6FF33]"
+                        className="h-1 w-1 rounded-full bg-primary"
                         aria-hidden="true"
                       />
                     )}

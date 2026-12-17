@@ -4,7 +4,8 @@ import React, { useMemo } from "react";
 import { motion } from "motion/react";
 import { EASE_OUT_EXPO } from "@/components/ui/motion";
 import { Subject, AttendanceRecord, SubjectAttendanceSummary } from "@/lib/types";
-import { calculateAttendedCount, isSubjectEnded } from "@/lib/checkinUtils";
+import { isSubjectEnded } from "@/lib/checkinUtils";
+import { calculateOptOutAttendanceStats } from "@/lib/attendanceGradeUtils";
 import { cn } from "@/lib/utils";
 
 interface DashboardAttendanceProgressProps {
@@ -29,16 +30,23 @@ export function DashboardAttendanceProgress({
     return subjects
       .filter((sub) => !sub.isCompleted && !isSubjectEnded(sub, attendanceRecords))
       .map((sub) => {
-        const subRecords = attendanceRecords.filter((r) => r.subjectId === sub.id);
-        const attended = calculateAttendedCount(subRecords, todayKey);
-        const total = sub.totalWeeks || 15;
-        const pct = Math.min(100, Math.round((attended / total) * 100));
         const summary = summaryMap.get(sub.id);
+        const subRecords = attendanceRecords.filter((r) => r.subjectId === sub.id);
+        const stats = summary
+          ? null
+          : calculateOptOutAttendanceStats(sub, subRecords, todayKey);
+        const attended = summary
+          ? summary.presentCount + summary.lateCount
+          : stats!.attendedCount;
+        const total = summary?.totalWeeks || stats?.totalScheduled || sub.totalWeeks || 15;
+        const absences = summary?.totalAbsences ?? stats?.totalAbsences ?? 0;
+        const pct = Math.min(100, Math.round((attended / Math.max(1, total)) * 100));
 
         return {
           subject: sub,
           attended,
           total,
+          absences,
           pct,
           isAtRisk: summary?.isAtRisk ?? false,
           isBarred: summary?.isBarredFromExam ?? false,
@@ -86,12 +94,11 @@ export function DashboardAttendanceProgress({
               key={row.subject.id}
               type="button"
               onClick={() => onSelectSubject(row.subject)}
-              className="w-full text-left px-2 py-2 rounded-md hover:bg-muted/45 active:scale-[0.99] transition-[background-color,transform] duration-150 cursor-pointer flex items-center gap-2.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB]"
+              className="w-full text-left px-2 py-2 rounded-md hover:bg-muted/45 active:scale-[0.99] transition-[background-color,transform] duration-150 cursor-pointer flex items-center gap-2.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
-              {/* Mã môn cố định w-14 theo Rule 1.17 */}
+              {/* Mã môn cố định w-14 đơn sắc trung tính theo chuẩn Unslop */}
               <span
-                className="w-14 h-5 inline-flex items-center justify-center text-center shrink-0 font-mono font-bold text-[10px] sm:text-[11px] rounded-xs text-white truncate"
-                style={{ backgroundColor: row.subject.color || "#7D39EB" }}
+                className="w-14 h-5 inline-flex items-center justify-center text-center shrink-0 font-mono font-semibold text-[10px] sm:text-[11px] rounded-xs bg-muted/70 text-foreground border border-border/80 truncate"
                 title={row.subject.code}
               >
                 {row.subject.code}
@@ -100,20 +107,22 @@ export function DashboardAttendanceProgress({
               {/* Tên môn + thanh tiến độ mảnh quét mượt */}
               <div className="min-w-0 flex-1 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-foreground truncate group-hover:text-[#7D39EB] transition-colors">
+                  <span className="text-xs font-medium text-foreground truncate group-hover:text-primary transition-colors">
                     {row.subject.name}
                   </span>
                   <span
                     className={cn(
                       "text-[11px] font-mono tabular-nums shrink-0",
-                      row.isBarred
-                        ? "text-rose-600 dark:text-rose-400 font-semibold"
-                        : row.isAtRisk
-                        ? "text-amber-600 dark:text-amber-400 font-semibold"
+                      row.isBarred || row.isAtRisk
+                        ? "text-rose-500 font-semibold"
                         : "text-muted-foreground"
                     )}
+                    title={row.absences > 0 ? `Vắng ${row.absences} buổi` : "Chưa vắng buổi nào"}
                   >
                     {row.attended}/{row.total}
+                    {row.absences > 0 && (
+                      <span className="ml-1 text-rose-500">· -{row.absences}</span>
+                    )}
                   </span>
                 </div>
                 <div className="h-1.5 w-full rounded-xs bg-muted overflow-hidden">
@@ -127,11 +136,9 @@ export function DashboardAttendanceProgress({
                     }}
                     className={cn(
                       "h-full rounded-xs",
-                      row.isBarred
+                      row.isBarred || row.isAtRisk
                         ? "bg-rose-500"
-                        : row.isAtRisk
-                        ? "bg-amber-500"
-                        : "bg-[#7D39EB]"
+                        : "bg-primary"
                     )}
                     style={{ width: `${row.pct}%`, transformOrigin: "left" }}
                   />

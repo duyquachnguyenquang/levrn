@@ -461,12 +461,12 @@ export function GroupProjectModal({
                 <span>Gán trọng số điểm từ Quản lý điểm số</span>
               </Label>
               <Link
-                href="/grades"
+                href="/subjects"
                 target="_blank"
                 className="text-[11px] font-semibold text-[#7D39EB] hover:underline flex items-center gap-1"
-                title="Xem bảng điểm môn học"
+                title="Xem môn học và bảng điểm"
               >
-                <span>Quản lý điểm số</span>
+                <span>Môn học & Điểm</span>
                 <ExternalLink className="h-3 w-3" />
               </Link>
             </div>

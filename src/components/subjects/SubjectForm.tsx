@@ -29,7 +29,13 @@ import {
   WeeklyScheduleSlot,
   ScheduleException,
   ScheduleExceptionType,
+  AttendanceRecord,
+  CourseGrade,
+  CourseGradeFormData,
 } from "@/lib/types";
+import { SubjectGradePanel } from "./SubjectGradePanel";
+import { motion } from "motion/react";
+import { LAYOUT_SPRING } from "@/components/ui/motion";
 import {
   STUDY_SHIFTS,
   CAMPUSES,
@@ -106,6 +112,11 @@ interface SubjectFormProps {
   ) => Promise<{ success: boolean; error?: string }> | { success: boolean; error?: string };
   initialData?: Subject | null;
   mode: "create" | "edit";
+  initialTab?: "info" | "grades";
+  courseGrade?: CourseGrade | null;
+  attendanceRecords?: AttendanceRecord[];
+  onSaveGrade?: (subject: Subject, data: CourseGradeFormData) => Promise<void>;
+  onAdjustParticipation?: (subject: Subject, delta: number) => Promise<void>;
   onDelete?: (id: string) => void;
   onUpdateSubject?: (id: string, updates: Partial<Subject>) => void;
 }
@@ -338,9 +349,15 @@ export function SubjectForm({
   onSubmit,
   initialData,
   mode,
+  initialTab = "info",
+  courseGrade = null,
+  attendanceRecords = [],
+  onSaveGrade,
+  onAdjustParticipation,
   onDelete,
   onUpdateSubject,
 }: SubjectFormProps) {
+  const [activeTab, setActiveTab] = useState<"info" | "grades">(initialTab);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
@@ -409,6 +426,7 @@ export function SubjectForm({
   // Khởi tạo dữ liệu form khi mở hoặc chuyển mode
   useEffect(() => {
     setIsEditing(mode === "create");
+    setActiveTab(mode === "edit" ? initialTab : "info");
     if (initialData && mode === "edit") {
       setCode(initialData.code);
       setName(initialData.name);
@@ -514,7 +532,7 @@ export function SubjectForm({
     setEditingExceptionId(null);
     setErrorMessage(null);
     setDriveHelpNotice(null);
-  }, [initialData, mode, open]);
+  }, [initialData, mode, open, initialTab]);
 
   // Xử lý khi đổi ngày bắt đầu: tự động gán thứ của buổi đầu tiên nếu chỉ có 1 buổi chưa cấu hình
   const handleStartDateChange = (val: string) => {
@@ -909,8 +927,8 @@ export function SubjectForm({
                   }}
                   className={`h-8 w-8 rounded-md transition-colors active:scale-95 ${
                     isEditing
-                      ? "bg-[#7D39EB] text-white hover:bg-[#682BCA] border-[#7D39EB]"
-                      : "text-muted-foreground hover:text-foreground hover:bg-muted border border-border/80 shadow-2xs"
+                      ? "bg-[#C6FF33] text-[#7D39EB] hover:bg-[#b8f224] border-[#C6FF33]"
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted border border-border/80"
                   }`}
                   title={isEditing ? "Hủy chỉnh sửa, quay lại xem chi tiết" : "Chỉnh sửa thông tin môn học"}
                   aria-label={isEditing ? "Hủy chỉnh sửa" : "Chỉnh sửa thông tin môn học"}
@@ -937,8 +955,58 @@ export function SubjectForm({
           </DialogDescription>
         </DialogHeader>
 
-        {/* 1. CHẾ ĐỘ XEM CỐ ĐỊNH (VIEW MODE): Phân cấp rõ nét, tinh gọn, khoa học, đầy đủ chức năng */}
-        {!isEditing && mode === "edit" ? (
+        {/* Thanh chuyển 2 tab: Thông tin | Điểm số (chỉ hiện khi xem/sửa môn đã có) */}
+        {mode === "edit" && initialData && onSaveGrade && (
+          <div className="flex items-center gap-4 border-b border-border/60 -mt-1">
+            {[
+              { id: "info" as const, label: "Thông tin" },
+              { id: "grades" as const, label: "Điểm số" },
+            ].map((tab) => {
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(tab.id);
+                    setIsEditing(false);
+                    setErrorMessage(null);
+                  }}
+                  className={`relative pb-2.5 pt-1 text-xs font-semibold transition-colors cursor-pointer ${
+                    isActive
+                      ? "text-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {tab.label}
+                  {isActive && (
+                    <motion.span
+                      layoutId="subject-modal-tab-underline"
+                      transition={LAYOUT_SPRING}
+                      className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-full"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* TAB ĐIỂM SỐ (NHÚNG TRỰC TIẾP TRONG POP-UP MÔN HỌC) */}
+        {mode === "edit" && initialData && activeTab === "grades" && onSaveGrade ? (
+          <div className="pt-2">
+            <SubjectGradePanel
+              subject={initialData}
+              courseGrade={courseGrade}
+              attendanceRecords={attendanceRecords}
+              isEditing={isEditing}
+              onSaveGrade={(data) => onSaveGrade(initialData, data)}
+              onAdjustParticipation={onAdjustParticipation}
+              onRequestEdit={() => setIsEditing(true)}
+              onCancelEdit={() => setIsEditing(false)}
+            />
+          </div>
+        ) : !isEditing && mode === "edit" ? (
           <div className="space-y-4 pt-3">
             {/* KHỐI 1: TÊN MÔN HỌC & CÁC BADGE NHẬN DIỆN */}
             <div className="space-y-2">

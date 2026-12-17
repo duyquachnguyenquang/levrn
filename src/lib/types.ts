@@ -332,6 +332,19 @@ export type GradingMethod = "final_only" | "components";
 export type LetterGrade = "A" | "B+" | "B" | "C+" | "C" | "D+" | "D" | "F" | "--";
 
 /**
+ * Cấu hình liên kết cột điểm thành phần với hệ thống Điểm danh & Phát biểu
+ */
+export interface AttendanceGradeLinkConfig {
+  enabled: boolean;
+  maxAttendancePoints: number;       // Mặc định 10 (full cột); đặt 7, 8... cho môn chia phần
+  deductionMode: "proportional" | "fixed";
+  fixedDeductionPerAbsence?: number; // Số điểm trừ mỗi buổi vắng khi deductionMode === "fixed" (VD: 1, 2)
+  excusedWeight?: number;            // Trọng số vắng có phép: 0 (không trừ), 0.5 (nửa buổi), 1 (như vắng)
+  participationCount?: number;       // Số lần phát biểu đã ghi nhận
+  pointsPerParticipation?: number;   // Điểm cộng mỗi lần phát biểu (mặc định 0.5)
+}
+
+/**
  * Thành phần điểm (cột điểm) trong một môn học
  */
 export interface GradeComponent {
@@ -341,6 +354,7 @@ export interface GradeComponent {
   score?: number | null;   // Điểm số đạt được (thang 10, VD: 8.5)
   maxScore?: number;       // Điểm tối đa (mặc định 10)
   note?: string;           // Ghi chú thêm
+  attendanceLink?: AttendanceGradeLinkConfig; // Liên kết tự động với Điểm danh & Phát biểu
 }
 
 /**

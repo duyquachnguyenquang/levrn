@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   BookOpen,
-  GraduationCap,
   CalendarRange,
   Users,
   Bell,
@@ -35,11 +34,6 @@ export const navigationItems = [
     name: "Nhóm",
     href: "/groups",
     icon: Users,
-  },
-  {
-    name: "Điểm số",
-    href: "/grades",
-    icon: GraduationCap,
   },
   {
     name: "Kế hoạch",
@@ -134,6 +128,14 @@ export function Sidebar({ className }: SidebarProps) {
                     aria-hidden="true"
                   />
                 )}
+                {isActive && (
+                  <motion.span
+                    layoutId="sidebar-active-pill"
+                    transition={LAYOUT_SPRING}
+                    className="absolute inset-0 rounded-md bg-[#C6FF33] pointer-events-none"
+                    aria-hidden="true"
+                  />
+                )}
                 <Link
                   href={item.href}
                   className={cn(
@@ -142,23 +144,15 @@ export function Sidebar({ className }: SidebarProps) {
                       ? "justify-center h-9 w-full"
                       : "gap-3 px-3 h-9",
                     isActive
-                      ? "bg-white/[0.08] text-white font-semibold"
+                      ? "text-[#7D39EB] font-semibold"
                       : "text-zinc-400 hover:text-zinc-100"
                   )}
                 >
-                  {isActive && (
-                    <motion.span
-                      layoutId="sidebar-active-bar"
-                      transition={LAYOUT_SPRING}
-                      className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-r-xs bg-[#7D39EB]"
-                      aria-hidden="true"
-                    />
-                  )}
                   <Icon
                     className={cn(
                       "h-4 w-4 transition-colors duration-150 shrink-0",
                       isActive
-                        ? "text-white"
+                        ? "text-[#7D39EB]"
                         : "text-zinc-400 group-hover:text-zinc-100"
                     )}
                   />

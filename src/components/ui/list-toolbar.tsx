@@ -74,7 +74,7 @@ export function ListToolbar({
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder={searchPlaceholder}
-          className="w-full min-h-[40px] h-10 sm:h-9 pl-8 pr-8 text-xs bg-card rounded-md border-border/80 focus-visible:ring-[#7D39EB] focus-visible:border-[#7D39EB] transition-colors"
+          className="w-full min-h-[40px] h-10 sm:h-9 pl-8 pr-8 text-xs bg-card rounded-md border-border/80 focus-visible:ring-primary focus-visible:border-primary transition-colors"
         />
         {searchQuery && (
           <button
@@ -99,7 +99,7 @@ export function ListToolbar({
             className={cn(
               "min-h-[40px] min-w-[40px] h-10 w-10 sm:min-h-0 sm:min-w-0 sm:h-9 sm:w-9 rounded-md border bg-card shrink-0 cursor-pointer transition-colors",
               isSortActive
-                ? "border-[#7D39EB] text-[#7D39EB] bg-[#7D39EB]/10"
+                ? "border-primary text-primary bg-primary/10"
                 : "border-border/80 text-muted-foreground hover:text-foreground hover:border-border"
             )}
             title={sortTitle}
@@ -128,7 +128,7 @@ export function ListToolbar({
                 className={cn(
                   "w-full px-2.5 py-2 rounded-md text-xs font-medium flex items-center justify-between gap-2 cursor-pointer transition-colors text-left",
                   selected
-                    ? "bg-[#7D39EB]/15 text-[#7D39EB] font-semibold"
+                    ? "bg-primary/12 text-primary font-semibold"
                     : "text-foreground/85 hover:bg-muted"
                 )}
               >
@@ -150,7 +150,7 @@ export function ListToolbar({
             className={cn(
               "relative min-h-[40px] min-w-[40px] h-10 w-10 sm:min-h-0 sm:min-w-0 sm:h-9 sm:w-9 rounded-md border bg-card shrink-0 cursor-pointer transition-colors",
               isFilterActive
-                ? "border-[#7D39EB] text-[#7D39EB] bg-[#7D39EB]/10"
+                ? "border-primary text-primary bg-primary/10"
                 : "border-border/80 text-muted-foreground hover:text-foreground hover:border-border"
             )}
             title={filterTitle}
@@ -158,7 +158,7 @@ export function ListToolbar({
           >
             <Filter className="h-4 w-4" />
             {isFilterActive && (
-              <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-xs bg-[#7D39EB] text-white text-[10px] font-mono tabular-nums font-semibold flex items-center justify-center pointer-events-none">
+              <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-xs bg-[#C6FF33] text-[#7D39EB] text-[10px] font-mono tabular-nums font-bold flex items-center justify-center pointer-events-none">
                 {activeFilterCount}
               </span>
             )}

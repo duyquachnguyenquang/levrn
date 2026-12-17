@@ -25,10 +25,20 @@ Mọi màn hình, component, modal, bảng dữ liệu và trang mới trong d�
 - **CẤM `italic`** để nhấn mạnh ghi chú/trạng thái trống; phân biệt bằng màu `text-muted-foreground`.
 - Luôn dùng `tabular-nums` (font mono) cho số liệu, điểm số, thời gian và đếm ngược.
 
-## 3. Surfaces, Glows & Color Discipline
+## 3. Surfaces, Glows & Adaptive Neon Color Discipline
 - **CẤM colored glows (`shadow-[0_0_...]`), blurred color blobs (`blur-2xl`/`blur-3xl`), hue gradients (`bg-gradient-to-*`) và gradient text (`bg-clip-text`)** trên nền, card, nút bấm và thanh điều hướng.
 - Chiều sâu Dark Mode đến từ chênh lệch bề mặt (`#090A0E` → `#14151B` → `#1B1D26`) và viền mảnh hairline (`border-border/70`–`80`), không dùng bóng phát sáng màu.
-- **Kỷ luật màu nhấn**: Giữ chrome trung tính; **Lime `#C6FF33`** dành cho Primary CTA chính hoặc chỉ báo hoàn thành; **Violet `#7D39EB`** cho trạng thái đang chọn/tương tác.
+- **Hệ màu chính thích ứng theo chế độ (Adaptive Primary Token `--primary`):**
+  - **Chế độ tối (Dark Mode):** Xanh lá neon **`#C6FF33`** là màu chính (`text-primary`, `border-primary`, `ring-primary`, viền focus, gạch chân tab, số KPI nổi bật, cột biểu đồ, liên kết nhấn).
+  - **Chế độ sáng (Light Mode):** Tím neon **`#7D39EB`** là màu chính (`text-primary`, `border-primary`, `ring-primary`, viền focus, gạch chân tab, số KPI nổi bật, cột biểu đồ, liên kết nhấn).
+- **Điểm nhấn kiểu Logo LEVRN (`levrn-cta` / `bg-[#C6FF33] text-[#7D39EB]`):**
+  - Dành riêng cho các phần tử cần làm nổi bật cao nhất ở cả 2 chế độ: **Nút hành động chính** (`+ Thêm mới`, `Lưu`, CTA chính), **Ngày đang chọn trên Lịch học** và **Mục đang chọn trên Sidebar / Điều hướng**.
+- **Đơn sắc trung tính cho toàn bộ chrome & tiện ích phụ (Chống loè loẹt):**
+  - **Thẻ mã môn (`w-14`), badge phân loại nhiệm vụ (`Lịch học` / `Cá nhân` / `Nhóm` / `Ngoài`), nút liên kết (`Course` / `Drive` / `Maps`), điểm chữ `A–D` và trạng thái hoàn thành/đạt** đưa về **đơn sắc trung tính** (`bg-muted/60 text-foreground border border-border/80`, hoặc nhấn bằng `text-primary` khi cần).
+  - Chỉ giữ **1 chấm màu nhỏ (`h-1.5 w-1.5`)** trên lưới lịch nếu cần phân biệt buổi học, không tô nền màu cầu vồng đặc lên thẻ hay nút.
+- **Duy nhất 1 màu cảnh báo ngữ nghĩa (Single Alert Color):**
+  - Chỉ dùng **đỏ trầm (`text-rose-500` / `bg-rose-500/10` / `border-rose-500/30` / `destructive`)** cho lỗi, quá hạn, vắng không phép, cấm thi và điểm `F`.
+  - **KHÔNG** dùng bảng màu loè loẹt nhiều sắc (amber, blue, cyan, emerald, pink, orange) tràn lan ở các badge/nút phụ.
 
 ## 4. Copy & Icons
 - **CẤM emoji** trong giao diện (`👋`, `💡`, `🎯`, `🎉`, `✨`, `🔥`, `🚀`...): Dùng icon Lucide đơn sắc đồng bộ hoặc chữ thuần.

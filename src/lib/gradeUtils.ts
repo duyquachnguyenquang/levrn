@@ -75,47 +75,29 @@ export function getLetterGradeStyle(letter: LetterGrade): {
   switch (letter) {
     case "A":
       return {
-        bg: "rgba(16, 185, 129, 0.15)",
-        text: "#10B981",
-        border: "rgba(16, 185, 129, 0.35)",
-        badgeClass: "bg-emerald-500/15 text-emerald-500 border-emerald-500/30",
+        bg: "hsl(var(--primary) / 0.12)",
+        text: "hsl(var(--primary))",
+        border: "hsl(var(--primary) / 0.35)",
+        badgeClass: "bg-primary/12 text-primary border-primary/35",
       };
     case "B+":
-      return {
-        bg: "rgba(6, 182, 212, 0.15)",
-        text: "#06B6D4",
-        border: "rgba(6, 182, 212, 0.35)",
-        badgeClass: "bg-cyan-500/15 text-cyan-500 border-cyan-500/30",
-      };
     case "B":
-      return {
-        bg: "rgba(59, 130, 246, 0.15)",
-        text: "#3B82F6",
-        border: "rgba(59, 130, 246, 0.35)",
-        badgeClass: "bg-blue-500/15 text-blue-500 border-blue-500/30",
-      };
     case "C+":
     case "C":
-      return {
-        bg: "rgba(245, 158, 11, 0.15)",
-        text: "#F59E0B",
-        border: "rgba(245, 158, 11, 0.35)",
-        badgeClass: "bg-amber-500/15 text-amber-500 border-amber-500/30",
-      };
     case "D+":
     case "D":
       return {
-        bg: "rgba(249, 115, 22, 0.15)",
-        text: "#F97316",
-        border: "rgba(249, 115, 22, 0.35)",
-        badgeClass: "bg-orange-500/15 text-orange-500 border-orange-500/30",
+        bg: "hsl(var(--muted))",
+        text: "hsl(var(--foreground))",
+        border: "hsl(var(--border))",
+        badgeClass: "bg-muted/70 text-foreground border-border/80",
       };
     case "F":
       return {
-        bg: "rgba(239, 68, 68, 0.15)",
-        text: "#EF4444",
-        border: "rgba(239, 68, 68, 0.35)",
-        badgeClass: "bg-red-500/15 text-red-500 border-red-500/30",
+        bg: "rgba(244, 63, 94, 0.12)",
+        text: "#F43F5E",
+        border: "rgba(244, 63, 94, 0.3)",
+        badgeClass: "bg-rose-500/10 text-rose-500 border-rose-500/30",
       };
     case "--":
     default:

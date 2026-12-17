@@ -316,7 +316,7 @@ export default function PlansPage() {
         />
       ) : isLoading ? (
         <div className="flex-1 flex flex-col items-center justify-center space-y-3">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#7D39EB] border-t-transparent" />
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
           <p className="text-xs text-muted-foreground font-medium">Đang tải kế hoạch học tập...</p>
         </div>
       ) : (

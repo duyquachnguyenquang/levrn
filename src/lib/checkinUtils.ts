@@ -29,7 +29,7 @@ export function getLocalDateKey(date: Date = new Date()): string {
  * Kiểm tra xem một ca học (theo ngày YYYY-MM-DD và giờ bắt đầu HH:mm) đã đến giờ mở điểm danh chưa.
  * - Ngày tương lai (> hôm nay): khóa.
  * - Ngày hôm nay: chỉ mở từ đúng giờ bắt đầu (startTime) trở đi.
- * - Ngày quá khứ (< hôm nay): mở (điểm danh bù).
+ * - Ngày quá khứ (< hôm nay): đã diễn ra.
  */
 export function isSessionOpenForCheckin(
   dateStr: string,

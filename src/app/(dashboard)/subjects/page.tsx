@@ -1,7 +1,10 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
+import { toast } from "sonner";
 import { useSubjects } from "@/hooks/useSubjects";
+import { useCourseGrades } from "@/hooks/useCourseGrades";
+import { useAttendance } from "@/hooks/useAttendance";
 import { SubjectList } from "@/components/subjects/SubjectList";
 import { SubjectForm } from "@/components/subjects/SubjectForm";
 import { SubjectBatchEditDialog } from "@/components/subjects/SubjectBatchEditDialog";
@@ -9,8 +12,9 @@ import { Button } from "@/components/ui/button";
 import { KpiStrip } from "@/components/ui/kpi-strip";
 import { AnimatedNumber } from "@/components/ui/motion";
 import { isSubjectCompleted } from "@/lib/semesterUtils";
-import { Subject, SubjectFormData } from "@/lib/types";
-import { Plus, BookOpen, Database, RefreshCw, AlertCircle, CheckCircle2, Layers } from "lucide-react";
+import { score10ToScore4 } from "@/lib/gradeUtils";
+import { CourseGradeFormData, Subject, SubjectFormData } from "@/lib/types";
+import { Plus, RefreshCw, AlertCircle, Layers, Download } from "lucide-react";
 
 /**
  * Trang Quản lý Môn học (/subjects) kết nối trực tiếp với Supabase Database
@@ -29,8 +33,19 @@ export default function SubjectsPage() {
     refreshSubjects,
   } = useSubjects();
 
+  const {
+    grades,
+    cumulativeGPA,
+    addCourseGrade,
+    updateCourseGrade,
+    syncAttendanceGradeForSubject,
+    refreshGrades,
+  } = useCourseGrades();
+  const { records: attendanceRecords } = useAttendance(subjects);
+
   const [formOpen, setFormOpen] = useState(false);
   const [formMode, setFormMode] = useState<"create" | "edit">("create");
+  const [formInitialTab, setFormInitialTab] = useState<"info" | "grades">("info");
   const [selectedSubject, setSelectedSubject] = useState<Subject | null>(null);
   const [batchDialogOpen, setBatchDialogOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -38,12 +53,21 @@ export default function SubjectsPage() {
   const handleAddNew = () => {
     setSelectedSubject(null);
     setFormMode("create");
+    setFormInitialTab("info");
     setFormOpen(true);
   };
 
   const handleEdit = (subject: Subject) => {
     setSelectedSubject(subject);
     setFormMode("edit");
+    setFormInitialTab("info");
+    setFormOpen(true);
+  };
+
+  const handleOpenGrades = (subject: Subject) => {
+    setSelectedSubject(subject);
+    setFormMode("edit");
+    setFormInitialTab("grades");
     setFormOpen(true);
   };
 
@@ -56,9 +80,70 @@ export default function SubjectsPage() {
     return { success: false, error: "Đã xảy ra lỗi không xác định." };
   };
 
+  const handleSaveGrade = async (subject: Subject, data: CourseGradeFormData) => {
+    const existing = grades.find(
+      (g) => g.subjectId === subject.id || g.subjectCode === subject.code
+    );
+    if (existing) {
+      await updateCourseGrade(existing.id, data);
+    } else {
+      await addCourseGrade(data);
+    }
+    toast.success(`Đã lưu điểm môn [${subject.code}]`);
+  };
+
+  const handleAdjustParticipation = async (subject: Subject, delta: number) => {
+    const synced = await syncAttendanceGradeForSubject(subject, attendanceRecords, {
+      participationDelta: delta,
+      autoLinkDefault: true,
+    });
+    if (synced.synced && synced.score !== undefined) {
+      if (delta === 0) {
+        toast.success(`Đã liên kết [${subject.code}] · ${synced.componentName}: ${synced.score.toFixed(2)}`);
+      } else {
+        toast.success(
+          `Phát biểu [${subject.code}]: ${synced.participationCount} lần · ${synced.componentName}: ${synced.score.toFixed(2)}`
+        );
+      }
+    }
+  };
+
+  const selectedCourseGrade = useMemo(() => {
+    if (!selectedSubject) return null;
+    return (
+      grades.find(
+        (g) => g.subjectId === selectedSubject.id || g.subjectCode === selectedSubject.code
+      ) || null
+    );
+  }, [grades, selectedSubject]);
+
+  const handleExportCSV = () => {
+    if (grades.length === 0) return;
+    const headers = ["Mã môn", "Tên môn", "Số tín chỉ", "Học kỳ", "Cơ chế", "Điểm hệ 10", "Điểm hệ 4", "Ghi chú"];
+    const rows = grades.map((g) => [
+      g.subjectCode,
+      `"${g.subjectName}"`,
+      g.credits,
+      `"${g.semester}"`,
+      g.gradingMethod === "final_only" ? "Điểm trung bình" : "Điểm thành phần",
+      g.finalScore ?? "",
+      g.finalScore !== null && g.finalScore !== undefined ? score10ToScore4(g.finalScore).toFixed(1) : "",
+      `"${g.notes || ""}"`,
+    ]);
+    const csvContent = "\uFEFF" + [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", `bang_diem_levrn_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   const handleRefresh = async () => {
     setIsRefreshing(true);
-    await refreshSubjects();
+    await Promise.all([refreshSubjects(), refreshGrades()]);
     setIsRefreshing(false);
   };
 
@@ -94,13 +179,25 @@ export default function SubjectsPage() {
           Môn học
         </h2>
 
-        {/* Nút thao tác: Chỉnh sửa hàng loạt (icon) + Làm mới (icon) + Thêm môn học (+) */}
+        {/* Nút thao tác: Xuất CSV + Chỉnh sửa hàng loạt + Làm mới + Thêm môn học (+) */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <Button
             variant="outline"
             size="icon"
+            onClick={handleExportCSV}
+            disabled={grades.length === 0}
+            className="rounded-md min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 border-border/70 text-muted-foreground hover:text-foreground transition-colors active:scale-95 shrink-0"
+            title="Xuất bảng điểm CSV"
+            aria-label="Xuất bảng điểm CSV"
+          >
+            <Download className="h-4 w-4" />
+          </Button>
+
+          <Button
+            variant="outline"
+            size="icon"
             onClick={() => setBatchDialogOpen(true)}
-            className="rounded-md min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 border-border/70 text-muted-foreground hover:text-[#7D39EB] hover:border-[#7D39EB]/50 hover:bg-[#7D39EB]/10 transition-colors active:scale-95 shrink-0"
+            className="rounded-md min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 border-border/70 text-muted-foreground hover:text-primary hover:border-primary/50 hover:bg-primary/10 transition-colors active:scale-95 shrink-0"
             title="Chỉnh sửa hàng loạt môn học"
             aria-label="Chỉnh sửa hàng loạt môn học"
           >
@@ -122,7 +219,7 @@ export default function SubjectsPage() {
           <Button
             size="icon"
             onClick={handleAddNew}
-            className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 bg-[#7D39EB] hover:bg-[#6826d4] text-white rounded-md transition-colors duration-150 active:scale-95 shrink-0 cursor-pointer"
+            className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33] rounded-md transition-colors duration-150 active:scale-95 shrink-0 cursor-pointer"
             title="Thêm môn học"
             aria-label="Thêm môn học"
           >
@@ -131,25 +228,39 @@ export default function SubjectsPage() {
         </div>
       </div>
 
-      {/* 2. Thanh KPI Strip hairline đồng bộ Dashboard */}
+      {/* 2. Thanh KPI Strip 4 chỉ số hợp nhất: GPA · Tín chỉ · Đang học · Đã hoàn thành */}
       <KpiStrip
         className="shrink-0"
         items={[
           {
-            label: "Môn học",
-            value: <AnimatedNumber value={subjectStats.total} />,
-            meta: `${subjectStats.totalCredits} TC`,
+            label: "GPA tích lũy",
+            value:
+              cumulativeGPA.totalCourses > 0 && cumulativeGPA.cumulativeGPA10 > 0 ? (
+                <AnimatedNumber value={cumulativeGPA.cumulativeGPA4} decimals={2} />
+              ) : (
+                "--"
+              ),
+            meta:
+              cumulativeGPA.totalCourses > 0 && cumulativeGPA.cumulativeGPA10 > 0
+                ? `${cumulativeGPA.cumulativeGPA10.toFixed(1)}/10 · ${cumulativeGPA.academicStanding}`
+                : "Chưa có điểm",
+            valueTone:
+              cumulativeGPA.cumulativeGPA4 >= 3.2 ? "accent" : "default",
+          },
+          {
+            label: "Tín chỉ",
+            value: (
+              <>
+                <AnimatedNumber value={cumulativeGPA.earnedCredits} />/{subjectStats.totalCredits}
+              </>
+            ),
+            meta: "Đã tích lũy",
           },
           {
             label: "Đang học",
             value: <AnimatedNumber value={subjectStats.activeCount} />,
-            meta: `${subjectStats.activeCredits} TC`,
+            meta: `${subjectStats.activeCredits} TC kỳ này`,
             valueTone: subjectStats.activeCount > 0 ? "accent" : "default",
-          },
-          {
-            label: "Tín chỉ kỳ này",
-            value: <AnimatedNumber value={subjectStats.activeCredits} />,
-            meta: "Đang theo học",
           },
           {
             label: "Đã hoàn thành",
@@ -184,23 +295,31 @@ export default function SubjectsPage() {
         </div>
       )}
 
-      {/* 2. Danh sách môn học dạng Responsive Grid */}
+      {/* 2. Danh sách môn học tích hợp cột Điểm */}
       <SubjectList
         subjects={subjects}
+        grades={grades}
+        attendanceRecords={attendanceRecords}
         isLoading={isLoading}
         onAddNew={handleAddNew}
         onEdit={handleEdit}
+        onOpenGrades={handleOpenGrades}
         onDelete={deleteSubject}
         onUpdateSubject={updateSubject}
       />
 
-      {/* 3. Dialog Thêm / Sửa môn học */}
+      {/* 3. Dialog Chi tiết / Chỉnh sửa môn học (2 tab: Thông tin | Điểm số) */}
       <SubjectForm
         open={formOpen}
         onOpenChange={setFormOpen}
         onSubmit={handleFormSubmit}
         initialData={selectedSubject}
         mode={formMode}
+        initialTab={formInitialTab}
+        courseGrade={selectedCourseGrade}
+        attendanceRecords={attendanceRecords}
+        onSaveGrade={handleSaveGrade}
+        onAdjustParticipation={handleAdjustParticipation}
         onDelete={deleteSubject}
         onUpdateSubject={updateSubject}
       />

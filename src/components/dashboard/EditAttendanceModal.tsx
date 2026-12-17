@@ -272,7 +272,7 @@ export function EditAttendanceModal({
             </Label>
             <Input
               type="text"
-              placeholder="VD: Điểm danh bù ngày quên điểm danh..."
+              placeholder="VD: Nghỉ ốm có giấy phép..."
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               className="rounded-md border-border/80 h-9 text-sm focus-visible:ring-[#7D39EB]"

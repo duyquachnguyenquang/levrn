@@ -461,7 +461,7 @@ function AuthPageContent() {
                 <Button
                   type="submit"
                   disabled={isSubmitting}
-                  className="h-10 px-6 rounded-md bg-[#7D39EB] hover:bg-[#6826d4] text-white font-semibold text-xs transition-colors cursor-pointer"
+                  className="h-10 px-6 rounded-md bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33] font-semibold text-xs transition-colors cursor-pointer"
                 >
                   {isSubmitting
                     ? "Đang xử lý..."

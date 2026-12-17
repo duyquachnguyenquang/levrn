@@ -179,7 +179,7 @@ export default function GroupsPage() {
               setGroupToEdit(null);
               setCreateModalOpen(true);
             }}
-            className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 bg-[#7D39EB] hover:bg-[#6826d4] text-white rounded-md transition-colors duration-150 active:scale-95 shrink-0 cursor-pointer"
+            className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33] rounded-md transition-colors duration-150 active:scale-95 shrink-0 cursor-pointer"
             title="Tạo nhóm mới"
             aria-label="Tạo nhóm mới"
           >
@@ -356,7 +356,7 @@ export default function GroupsPage() {
                         {statusMeta.label}
                       </span>
                       <span className="inline-flex items-center gap-1">
-                        <Users className="h-3 w-3 text-[#7D39EB]" />
+                        <Users className="h-3 w-3 text-muted-foreground" />
                         {group.members?.length || 0}
                       </span>
                       {deadlineFormatted && <span>{deadlineFormatted}</span>}
@@ -474,7 +474,7 @@ export default function GroupsPage() {
                           <div className="min-w-0">
                             <MarqueeText
                               text={group.name}
-                              className="font-bold text-sm text-foreground group-hover:text-[#7D39EB] transition-colors"
+                              className="font-semibold text-sm text-foreground group-hover:text-primary transition-colors"
                             />
                             {group.topic && (
                               <MarqueeText
@@ -485,16 +485,9 @@ export default function GroupsPage() {
                           </div>
                         </td>
 
-                        {/* Trạng thái */}
+                        {/* Trạng thái đơn sắc trung tính */}
                         <td className="py-3 px-2.5 whitespace-nowrap">
-                          <span
-                            className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold border"
-                            style={{
-                              backgroundColor: `${statusMeta.color}18`,
-                              color: statusMeta.color,
-                              borderColor: `${statusMeta.color}40`,
-                            }}
-                          >
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-muted/60 text-foreground border border-border/80">
                             {statusMeta.label}
                           </span>
                         </td>
@@ -504,7 +497,7 @@ export default function GroupsPage() {
                           <div className="flex items-center gap-2">
                             <div className="flex-1 h-1.5 rounded-sm bg-muted overflow-hidden">
                               <div
-                                className="h-full bg-[#7D39EB] rounded-sm transition-colors"
+                                className="h-full bg-primary rounded-sm transition-colors"
                                 style={{ width: `${progress}%` }}
                               />
                             </div>
@@ -517,7 +510,7 @@ export default function GroupsPage() {
                         {/* Thành viên */}
                         <td className="py-3 px-2 whitespace-nowrap text-center font-mono font-bold text-foreground">
                           <span className="inline-flex items-center justify-center gap-1">
-                            <Users className="h-3.5 w-3.5 text-[#7D39EB]" />
+                            <Users className="h-3.5 w-3.5 text-muted-foreground" />
                             {group.members?.length || 0}
                           </span>
                         </td>
@@ -579,7 +572,7 @@ export default function GroupsPage() {
               setGroupToEdit(null);
               setCreateModalOpen(true);
             }}
-            className="mt-4 h-8 text-xs font-bold bg-[#7D39EB] text-white"
+            className="mt-4 h-8 text-xs font-semibold bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33]"
           >
             <Plus className="h-3.5 w-3.5 mr-1" /> Tạo nhóm ngay
           </Button>

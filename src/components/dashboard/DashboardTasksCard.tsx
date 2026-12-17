@@ -337,7 +337,7 @@ export function DashboardTasksCard({
             variant="outline"
             size="icon"
             onClick={() => setIsGoogleTasksOpen(true)}
-            className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-8 rounded-md border border-border/80 text-muted-foreground hover:text-[#7D39EB] hover:border-[#7D39EB]/60 hover:bg-[#7D39EB]/10 transition-colors active:scale-95 shrink-0"
+            className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-8 rounded-md border border-border/80 text-muted-foreground hover:text-primary hover:border-primary/60 hover:bg-primary/10 transition-colors active:scale-95 shrink-0"
             title="Đồng bộ nhiệm vụ lên Google Tasks"
             aria-label="Đồng bộ Google Tasks"
           >
@@ -353,7 +353,7 @@ export function DashboardTasksCard({
                 className={cn(
                   "min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-8 rounded-md border border-border/80 transition-colors active:scale-95 shrink-0",
                   filterType !== "all"
-                    ? "border-[#7D39EB] text-[#7D39EB] bg-[#7D39EB]/10"
+                    ? "border-primary text-primary bg-primary/10"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted"
                 )}
                 title="Bộ lọc nhiệm vụ"
@@ -389,7 +389,7 @@ export function DashboardTasksCard({
                     className={cn(
                       "w-full px-2.5 py-2 rounded-md text-xs font-semibold flex items-center justify-between cursor-pointer transition-colors",
                       isSelected
-                        ? "bg-[#7D39EB]/15 text-[#7D39EB] font-bold"
+                        ? "bg-primary/12 text-primary font-semibold"
                         : "hover:bg-muted text-foreground/80"
                     )}
                   >
@@ -400,7 +400,7 @@ export function DashboardTasksCard({
                     <span
                       className={cn(
                         "px-1.5 py-0.2 rounded text-[10px] font-mono",
-                        isSelected ? "bg-[#7D39EB] text-white" : "bg-muted text-muted-foreground"
+                        isSelected ? "bg-[#C6FF33] text-[#7D39EB] font-bold" : "bg-muted text-muted-foreground"
                       )}
                     >
                       {item.count}
@@ -504,7 +504,7 @@ export function DashboardTasksCard({
                   placeholder="Tìm nhiệm vụ, môn học, nhóm..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-8 h-8 text-xs rounded-md border-border/70 focus-visible:ring-[#7D39EB]"
+                  className="pl-8 h-8 text-xs rounded-md border-border/70 focus-visible:ring-primary"
                   autoFocus
                 />
                 {searchQuery && (
@@ -547,33 +547,25 @@ export function DashboardTasksCard({
                   task.completed
                     ? "bg-muted/20 border-border/40 opacity-70"
                     : isToday
-                    ? "bg-[#7D39EB]/5 border-[#7D39EB]/30 hover:border-[#7D39EB]/55"
+                    ? "bg-primary/5 border-primary/35 hover:border-primary/60"
                     : isOverdue
                     ? "bg-rose-500/5 border-rose-500/25 hover:border-rose-500/50"
                     : "bg-muted/25 border-border/60 hover:border-border"
                 )}
               >
-                {/* Trái: 2 dòng gọn (Dòng 1: Badge cố định w-14 + Tiêu đề rộng rãi; Dòng 2: Mã môn · Ngày giờ · Phòng) */}
+                {/* Trái: 2 dòng gọn (Dòng 1: Badge cố định w-14 đơn sắc + Tiêu đề rộng rãi; Dòng 2: Mã môn · Ngày giờ · Phòng) */}
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-center gap-2 min-w-0">
-                    {/* Badge phân loại cố định w-14 theo Rule 1.17 */}
-                    {task.type === "schedule" ? (
-                      <span className="w-14 h-5 inline-flex items-center justify-center rounded-xs text-[9.5px] font-semibold bg-[#7D39EB]/15 text-[#7D39EB] shrink-0 font-mono text-center truncate">
-                        Lịch học
-                      </span>
-                    ) : task.type === "personal" ? (
-                      <span className="w-14 h-5 inline-flex items-center justify-center rounded-xs text-[9.5px] font-semibold bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 shrink-0 font-mono text-center truncate">
-                        Cá nhân
-                      </span>
-                    ) : task.type === "group" ? (
-                      <span className="w-14 h-5 inline-flex items-center justify-center rounded-xs text-[9.5px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-400 shrink-0 font-mono text-center truncate">
-                        Nhóm
-                      </span>
-                    ) : (
-                      <span className="w-14 h-5 inline-flex items-center justify-center rounded-xs text-[9.5px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 shrink-0 font-mono text-center truncate">
-                        Ngoài
-                      </span>
-                    )}
+                    {/* Badge phân loại cố định w-14 đơn sắc trung tính theo chuẩn Unslop */}
+                    <span className="w-14 h-5 inline-flex items-center justify-center rounded-xs text-[9.5px] font-medium bg-muted/70 text-foreground/85 border border-border/80 shrink-0 font-mono text-center truncate">
+                      {task.type === "schedule"
+                        ? "Lịch học"
+                        : task.type === "personal"
+                        ? "Cá nhân"
+                        : task.type === "group"
+                        ? "Nhóm"
+                        : "Ngoài"}
+                    </span>
 
                     <div className="flex-1 min-w-0 overflow-hidden">
                       <MarqueeText
@@ -599,9 +591,9 @@ export function DashboardTasksCard({
                         task.completed
                           ? "text-muted-foreground/60"
                           : isOverdue
-                          ? "text-rose-600 dark:text-rose-400 font-medium"
+                          ? "text-rose-500 font-medium"
                           : isToday
-                          ? "text-[#7D39EB] dark:text-[#C6FF33] font-medium"
+                          ? "text-primary font-medium"
                           : "text-muted-foreground"
                       )}
                       title={task.date ? `Hạn: ${task.date}${task.time ? ` • ${task.time}` : ""}` : undefined}
@@ -654,7 +646,7 @@ export function DashboardTasksCard({
               <button
                 type="button"
                 onClick={() => setSearchQuery("")}
-                className="text-[11px] text-[#7D39EB] hover:underline font-bold mt-1 cursor-pointer"
+                className="text-[11px] text-primary hover:underline font-semibold mt-1 cursor-pointer"
               >
                 Xóa bộ lọc tìm kiếm
               </button>
