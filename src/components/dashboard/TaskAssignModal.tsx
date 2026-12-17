@@ -173,11 +173,11 @@ function DeadlinePickerPopover({
       <PopoverTrigger asChild>{triggerButton}</PopoverTrigger>
       <PopoverContent
         align="end"
-        className="w-72 p-3.5 rounded-xl border-border/80 shadow-2xl bg-card text-foreground z-50 space-y-3"
+        className="w-72 p-3.5 rounded-lg border-border/80 shadow-sm bg-card text-foreground z-50 space-y-3"
       >
         <div className="flex items-center justify-between pb-2 border-b border-border/60">
           <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
-            <CalendarClock className="h-3.5 w-3.5 text-[#7D39EB]" />
+            <CalendarClock className="h-3.5 w-3.5 text-primary" />
             <span>Chọn hạn chót</span>
           </span>
           <label className="flex items-center gap-1.5 text-xs font-bold text-foreground cursor-pointer select-none">
@@ -188,7 +188,7 @@ function DeadlinePickerPopover({
                 setIsAllDay(e.target.checked);
                 if (e.target.checked) setTimeVal("23:59");
               }}
-              className="rounded border-input text-[#7D39EB] focus:ring-[#7D39EB] cursor-pointer h-3.5 w-3.5"
+              className="rounded border-input text-primary focus:ring-primary cursor-pointer h-3.5 w-3.5"
             />
             <span>Cả ngày</span>
           </label>
@@ -276,7 +276,7 @@ function DeadlinePickerPopover({
             type="button"
             size="sm"
             onClick={handleApply}
-            className="text-xs h-7 px-3 bg-[#7D39EB] hover:bg-[#6826d4] text-white font-bold"
+            className="text-xs h-7 px-3 bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33] font-bold"
           >
             Lưu hạn chót
           </Button>
@@ -527,11 +527,11 @@ export function TaskAssignModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded-xl border border-border/80 bg-card text-foreground shadow-2xl">
+      <DialogContent className="max-w-4xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded-lg border border-border/80 bg-card text-foreground shadow-sm">
         {/* Header Tinh Gọn chuẩn Eduplex */}
         <DialogHeader className="pb-3 border-b border-border/60">
           <DialogTitle className="text-base sm:text-lg font-bold text-foreground flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#7D39EB]" />
+            <span className="h-2.5 w-2.5 rounded-full bg-primary" />
             <span>Thêm nhiệm vụ</span>
           </DialogTitle>
         </DialogHeader>
@@ -542,7 +542,7 @@ export function TaskAssignModal({
             className={cn(
               "p-3 rounded-lg text-xs font-semibold flex items-center justify-between gap-2 animate-in fade-in duration-200 border",
               toastMsg.type === "success"
-                ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400"
+                ? "bg-muted/60 border-border/80 text-primary"
                 : "bg-red-500/10 border-red-500/30 text-red-600 dark:text-red-400"
             )}
           >
@@ -568,7 +568,7 @@ export function TaskAssignModal({
             className={cn(
               "flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-md text-xs sm:text-sm font-bold transition-colors cursor-pointer",
               activeTab === "assign"
-                ? "bg-[#7D39EB] text-white shadow-xs"
+                ? "bg-[#C6FF33] text-[#7D39EB] border border-[#C6FF33] shadow-xs"
                 : "text-muted-foreground hover:text-foreground hover:bg-muted"
             )}
           >
@@ -584,7 +584,7 @@ export function TaskAssignModal({
             className={cn(
               "flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-md text-xs sm:text-sm font-bold transition-colors cursor-pointer",
               activeTab === "create"
-                ? "bg-[#7D39EB] text-white shadow-xs"
+                ? "bg-[#C6FF33] text-[#7D39EB] border border-[#C6FF33] shadow-xs"
                 : "text-muted-foreground hover:text-foreground hover:bg-muted"
             )}
           >
@@ -630,7 +630,7 @@ export function TaskAssignModal({
                     className={cn(
                       "h-9 px-3 gap-1.5 text-xs font-bold rounded-lg border-input bg-background/80 transition-colors cursor-pointer",
                       hasActiveFilter
-                        ? "border-[#7D39EB] text-[#7D39EB] bg-[#7D39EB]/10"
+                        ? "border-primary text-primary bg-primary/10"
                         : "text-muted-foreground hover:text-foreground"
                     )}
                     title="Bộ lọc nhiệm vụ"
@@ -638,17 +638,17 @@ export function TaskAssignModal({
                     <Filter className="h-4 w-4" />
                     <span className="hidden sm:inline">Bộ lọc</span>
                     {hasActiveFilter && (
-                      <span className="h-2 w-2 rounded-full bg-[#7D39EB]" />
+                      <span className="h-2 w-2 rounded-full bg-primary" />
                     )}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent
                   align="end"
-                  className="w-72 p-4 rounded-xl border-border/80 shadow-2xl bg-card text-foreground z-50 space-y-3.5"
+                  className="w-72 p-4 rounded-lg border-border/80 shadow-sm bg-card text-foreground z-50 space-y-3.5"
                 >
                   <div className="flex items-center justify-between pb-2 border-b border-border/60">
                     <span className="font-bold text-xs text-foreground flex items-center gap-1.5">
-                      <Filter className="h-3.5 w-3.5 text-[#7D39EB]" />
+                      <Filter className="h-3.5 w-3.5 text-primary" />
                       <span>Bộ lọc nhiệm vụ</span>
                     </span>
                     {hasActiveFilter && (
@@ -658,7 +658,7 @@ export function TaskAssignModal({
                           setFilterMode("all");
                           setFilterSubjectId("ALL");
                         }}
-                        className="text-[11px] font-semibold text-[#7D39EB] hover:underline flex items-center gap-1 cursor-pointer"
+                        className="text-[11px] font-semibold text-primary hover:underline flex items-center gap-1 cursor-pointer"
                       >
                         <RotateCcw className="h-3 w-3" />
                         <span>Đặt lại</span>
@@ -694,7 +694,7 @@ export function TaskAssignModal({
                           className={cn(
                             "px-2.5 py-1.5 text-xs font-semibold rounded-md text-left transition-colors cursor-pointer flex items-center justify-between",
                             filterMode === item.id
-                              ? "bg-[#7D39EB] text-white font-bold"
+                              ? "bg-[#C6FF33] text-[#7D39EB] border border-[#C6FF33] font-bold"
                               : "hover:bg-muted text-foreground"
                           )}
                         >
@@ -713,7 +713,7 @@ export function TaskAssignModal({
                     <select
                       value={filterSubjectId}
                       onChange={(e) => setFilterSubjectId(e.target.value)}
-                      className="w-full text-xs h-8.5 px-2.5 rounded-lg border border-input bg-background text-foreground cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#7D39EB]"
+                      className="w-full text-xs h-8.5 px-2.5 rounded-lg border border-input bg-background text-foreground cursor-pointer focus:outline-none focus:ring-1 focus:ring-primary"
                     >
                       <option value="ALL">Tất cả môn ({subjects.length})</option>
                       {subjects.map((s) => (
@@ -773,10 +773,10 @@ export function TaskAssignModal({
                         <div
                           key={task.id}
                           className={cn(
-                            "p-3 rounded-xl border flex flex-col justify-between transition-colors duration-200 text-left bg-card hover:shadow-sm",
+                            "p-3 rounded-lg border flex flex-col justify-between transition-colors duration-200 text-left bg-card hover:shadow-sm",
                             isAssigned
-                              ? "border-[#7D39EB]/40 bg-[#7D39EB]/5"
-                              : "border-border/70 hover:border-[#7D39EB]/30"
+                              ? "border-primary/40 bg-primary/5"
+                              : "border-border/70 hover:border-primary/30"
                           )}
                         >
                           <div className="space-y-2">
@@ -803,7 +803,7 @@ export function TaskAssignModal({
                             {/* Trạng thái hạn chót */}
                             <div className="pt-1 text-[11px]">
                               {isAssigned ? (
-                                <div className="flex items-center gap-1 font-semibold text-[#7D39EB] dark:text-[#C6FF33]">
+                                <div className="flex items-center gap-1 font-semibold text-primary dark:text-[#C6FF33]">
                                   <Clock className="h-3 w-3 shrink-0" />
                                   <span className="truncate">
                                     {formatDeadlineDisplay(task.deadline)}
@@ -829,7 +829,7 @@ export function TaskAssignModal({
                                     <Button
                                       size="sm"
                                       variant="outline"
-                                      className="h-7 text-[11px] font-bold px-2 flex-1 border-border/80 hover:border-[#7D39EB] hover:text-[#7D39EB]"
+                                      className="h-7 text-[11px] font-bold px-2 flex-1 border-border/80 hover:border-primary hover:text-primary"
                                       title="Điều chỉnh ngày hạn chót"
                                     >
                                       <CalendarClock className="h-3 w-3 mr-1" />
@@ -855,7 +855,7 @@ export function TaskAssignModal({
                                 triggerButton={
                                   <Button
                                     size="sm"
-                                    className="w-full h-7 text-[11px] font-bold bg-[#7D39EB] hover:bg-[#6826d4] text-white shadow-xs"
+                                    className="w-full h-7 text-[11px] font-bold bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33] shadow-xs"
                                   >
                                     <Plus className="h-3 w-3 mr-1" />
                                     Gán hạn chót
@@ -881,10 +881,10 @@ export function TaskAssignModal({
                         <div
                           key={task.id}
                           className={cn(
-                            "p-3 rounded-xl border transition-colors duration-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left bg-card",
+                            "p-3 rounded-lg border transition-colors duration-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left bg-card",
                             isAssigned
-                              ? "border-[#7D39EB]/40 bg-[#7D39EB]/5"
-                              : "border-border/70 hover:border-[#7D39EB]/30 hover:bg-muted/20"
+                              ? "border-primary/40 bg-primary/5"
+                              : "border-border/70 hover:border-primary/30 hover:bg-muted/20"
                           )}
                         >
                           <div className="space-y-1 flex-1 min-w-0">
@@ -901,7 +901,7 @@ export function TaskAssignModal({
                                 </span>
                               )}
                               {task.status === "completed" && (
-                                <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 text-[9px] px-1.5 py-0">
+                                <Badge className="bg-muted/60 text-primary border-border/80 text-[9px] px-1.5 py-0">
                                   Đã xong
                                 </Badge>
                               )}
@@ -911,7 +911,7 @@ export function TaskAssignModal({
                             </h4>
                             <div className="text-[11px]">
                               {isAssigned ? (
-                                <span className="font-semibold text-[#7D39EB] dark:text-[#C6FF33] flex items-center gap-1">
+                                <span className="font-semibold text-primary dark:text-[#C6FF33] flex items-center gap-1">
                                   <Clock className="h-3 w-3" />
                                   <span>{formatDeadlineDisplay(task.deadline)}</span>
                                 </span>
@@ -935,7 +935,7 @@ export function TaskAssignModal({
                                     <Button
                                       size="sm"
                                       variant="outline"
-                                      className="h-8 text-xs font-bold border-border/80 hover:border-[#7D39EB]"
+                                      className="h-8 text-xs font-bold border-border/80 hover:border-primary"
                                     >
                                       <CalendarClock className="h-3.5 w-3.5 mr-1" />
                                       Đổi ngày
@@ -959,7 +959,7 @@ export function TaskAssignModal({
                                 triggerButton={
                                   <Button
                                     size="sm"
-                                    className="h-8 text-xs font-bold bg-[#7D39EB] hover:bg-[#6826d4] text-white shadow-xs"
+                                    className="h-8 text-xs font-bold bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33] shadow-xs"
                                   >
                                     <Plus className="h-3.5 w-3.5 mr-1" />
                                     Gán hạn chót
@@ -974,7 +974,7 @@ export function TaskAssignModal({
                   </div>
                 )
               ) : (
-                <div className="py-10 text-center space-y-2 border border-dashed border-border/70 rounded-xl">
+                <div className="py-10 text-center space-y-2 border border-dashed border-border/70 rounded-lg">
                   <p className="text-xs font-semibold text-muted-foreground">
                     Không tìm thấy nhiệm vụ nào phù hợp.
                   </p>
@@ -1021,7 +1021,7 @@ export function TaskAssignModal({
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
               <div className="sm:col-span-8 flex flex-col justify-end">
                 <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground h-5 mb-1.5">
-                  <FileText className="h-3.5 w-3.5 text-[#7D39EB]" />
+                  <FileText className="h-3.5 w-3.5 text-primary" />
                   <span>Tiêu đề nhiệm vụ</span>
                   <span className="text-destructive">*</span>
                 </Label>
@@ -1029,14 +1029,14 @@ export function TaskAssignModal({
                   value={createTitle}
                   onChange={(e) => setCreateTitle(e.target.value)}
                   placeholder="VD: Luyện 30 câu trắc nghiệm Cây nhị phân tìm kiếm..."
-                  className="h-10 text-xs sm:text-sm rounded-lg bg-background/80 border-input focus-visible:ring-[#7D39EB]"
+                  className="h-10 text-xs sm:text-sm rounded-lg bg-background/80 border-input focus-visible:ring-primary"
                   autoFocus
                 />
               </div>
 
               <div className="sm:col-span-4 flex flex-col justify-end">
                 <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground h-5 mb-1.5">
-                  <Layers className="h-3.5 w-3.5 text-[#7D39EB]" />
+                  <Layers className="h-3.5 w-3.5 text-primary" />
                   <span>Phân loại</span>
                   <span className="text-destructive">*</span>
                 </Label>
@@ -1045,7 +1045,7 @@ export function TaskAssignModal({
                   onChange={(e) =>
                     setCreateClassification(e.target.value as StudyPlanClassification)
                   }
-                  className="w-full h-10 rounded-lg border border-input bg-background/80 px-3 text-xs sm:text-sm font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-[#7D39EB] cursor-pointer"
+                  className="w-full h-10 rounded-lg border border-input bg-background/80 px-3 text-xs sm:text-sm font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
                 >
                   {(Object.keys(STUDY_CLASSIFICATIONS) as StudyPlanClassification[]).map((key) => (
                     <option key={key} value={key}>
@@ -1060,14 +1060,14 @@ export function TaskAssignModal({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
               <div className="flex flex-col justify-end">
                 <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground h-5 mb-1.5">
-                  <GraduationCap className="h-3.5 w-3.5 text-[#7D39EB]" />
+                  <GraduationCap className="h-3.5 w-3.5 text-primary" />
                   <span>Học kỳ</span>
                   <span className="text-destructive">*</span>
                 </Label>
                 <select
                   value={createSemester}
                   onChange={(e) => handleSemesterChange(e.target.value)}
-                  className="w-full h-10 rounded-lg border border-input bg-background/80 px-3 text-xs sm:text-sm font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-[#7D39EB] cursor-pointer"
+                  className="w-full h-10 rounded-lg border border-input bg-background/80 px-3 text-xs sm:text-sm font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
                 >
                   {availableSemesters.map((sem) => (
                     <option key={sem} value={sem}>
@@ -1079,14 +1079,14 @@ export function TaskAssignModal({
 
               <div className="flex flex-col justify-end">
                 <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground h-5 mb-1.5">
-                  <BookOpen className="h-3.5 w-3.5 text-[#7D39EB]" />
+                  <BookOpen className="h-3.5 w-3.5 text-primary" />
                   <span>Môn học</span>
                   <span className="text-destructive">*</span>
                 </Label>
                 <select
                   value={createSubjectId}
                   onChange={(e) => setCreateSubjectId(e.target.value)}
-                  className="w-full h-10 rounded-lg border border-input bg-background/80 px-3 text-xs sm:text-sm font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-[#7D39EB] cursor-pointer truncate"
+                  className="w-full h-10 rounded-lg border border-input bg-background/80 px-3 text-xs sm:text-sm font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer truncate"
                 >
                   {createSemesterSubjects.map((sub) => (
                     <option key={sub.id} value={sub.id}>
@@ -1098,13 +1098,13 @@ export function TaskAssignModal({
 
               <div className="flex flex-col justify-end">
                 <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground h-5 mb-1.5">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-[#7D39EB]" />
+                  <CheckCircle2 className="h-3.5 w-3.5 text-primary" />
                   <span>Trạng thái</span>
                 </Label>
                 <select
                   value={createStatus}
                   onChange={(e) => setCreateStatus(e.target.value as StudyTaskStatus)}
-                  className="w-full h-10 rounded-lg border border-input bg-background/80 px-3 text-xs sm:text-sm font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-[#7D39EB] cursor-pointer"
+                  className="w-full h-10 rounded-lg border border-input bg-background/80 px-3 text-xs sm:text-sm font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
                 >
                   <option value="todo">Chưa xong</option>
                   <option value="completed">Đã xong</option>
@@ -1116,7 +1116,7 @@ export function TaskAssignModal({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
               <div className="flex flex-col justify-end">
                 <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground h-5 mb-1.5">
-                  <Clock className="h-3.5 w-3.5 text-[#7D39EB]" />
+                  <Clock className="h-3.5 w-3.5 text-primary" />
                   <span>Thời lượng (phút)</span>
                 </Label>
                 <Input
@@ -1132,7 +1132,7 @@ export function TaskAssignModal({
 
               <div className="flex flex-col justify-end">
                 <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground h-5 mb-1.5">
-                  <CalendarClock className="h-3.5 w-3.5 text-[#7D39EB]" />
+                  <CalendarClock className="h-3.5 w-3.5 text-primary" />
                   <span>Hạn chót (Deadline)</span>
                 </Label>
                 <DateTimePicker
@@ -1145,7 +1145,7 @@ export function TaskAssignModal({
 
               <div className="flex flex-col justify-end">
                 <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground h-5 mb-1.5">
-                  <UploadCloud className="h-3.5 w-3.5 text-[#7D39EB]" />
+                  <UploadCloud className="h-3.5 w-3.5 text-primary" />
                   <span>Link nộp bài</span>
                 </Label>
                 <Input
@@ -1161,7 +1161,7 @@ export function TaskAssignModal({
             <div className="space-y-2 pt-2 border-t border-border/50">
               <div className="flex items-center justify-between">
                 <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground">
-                  <FolderArchive className="h-3.5 w-3.5 text-[#7D39EB]" />
+                  <FolderArchive className="h-3.5 w-3.5 text-primary" />
                   <span>Tài liệu</span>
                 </Label>
                 <span className="text-[11px] font-mono text-muted-foreground font-semibold">
@@ -1180,7 +1180,7 @@ export function TaskAssignModal({
                         href={m.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[#7D39EB] dark:text-[#C6FF33] font-bold hover:underline flex items-center gap-1.5 truncate text-xs min-w-0"
+                        className="text-primary dark:text-[#C6FF33] font-bold hover:underline flex items-center gap-1.5 truncate text-xs min-w-0"
                       >
                         <ExternalLink className="h-3 w-3 shrink-0" />
                         <span className="truncate">{m.title || m.url}</span>
@@ -1220,7 +1220,7 @@ export function TaskAssignModal({
                     type="button"
                     variant="outline"
                     onClick={handleAddMaterial}
-                    className="w-full h-10 rounded-lg text-xs font-bold border-border/80 hover:bg-[#7D39EB]/15 hover:text-[#7D39EB] cursor-pointer gap-1"
+                    className="w-full h-10 rounded-lg text-xs font-bold border-border/80 hover:bg-primary/15 hover:text-primary cursor-pointer gap-1"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span>Thêm</span>
@@ -1242,7 +1242,7 @@ export function TaskAssignModal({
               <Button
                 type="submit"
                 disabled={isSubmittingCreate}
-                className="bg-[#C6FF33] hover:bg-[#B5F51B] text-black font-bold text-xs h-10 px-5 rounded-lg shadow-md transition-transform active:scale-95 cursor-pointer"
+                className="bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] font-bold text-xs h-10 px-5 rounded-lg shadow-md transition-transform active:scale-95 cursor-pointer"
               >
                 {isSubmittingCreate ? "Đang tạo..." : "Tạo nhiệm vụ"}
               </Button>

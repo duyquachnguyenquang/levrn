@@ -145,7 +145,7 @@ export function ExternalActivitiesSection({
               <select
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value as "ALL" | ExternalActivityCategory)}
-                className="w-full h-9 px-2.5 rounded-md border border-border/80 bg-background text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB]"
+                className="w-full h-9 px-2.5 rounded-md border border-border/80 bg-background text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <option value="ALL">Tất cả phân loại</option>
                 {Object.values(EXTERNAL_ACTIVITY_CATEGORIES).map((c) => (
@@ -164,7 +164,7 @@ export function ExternalActivitiesSection({
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as "ALL" | ExternalActivityStatus)}
-                className="w-full h-9 px-2.5 rounded-md border border-border/80 bg-background text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB]"
+                className="w-full h-9 px-2.5 rounded-md border border-border/80 bg-background text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <option value="ALL">Tất cả trạng thái</option>
                 <option value="active">Đang chạy</option>
@@ -203,11 +203,10 @@ export function ExternalActivitiesSection({
                   onClick={() => onSelectActivity(act)}
                   className="px-3.5 sm:px-4 py-3 hover:bg-muted/35 transition-colors cursor-pointer grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-3 items-center"
                 >
-                  {/* Mã cố định w-14 + Tên + GVHD */}
+                  {/* Mã cố định w-14 đơn sắc trung tính + Tên + GVHD */}
                   <div className="md:col-span-5 flex items-center gap-2.5 min-w-0">
                     <span
-                      className="w-14 h-5 inline-flex items-center justify-center rounded-xs font-mono font-bold text-[10px] sm:text-[11px] text-white shrink-0 truncate"
-                      style={{ backgroundColor: cat.color }}
+                      className="w-14 h-5 inline-flex items-center justify-center rounded-xs font-mono font-semibold text-[10px] sm:text-[11px] bg-muted/70 text-foreground border border-border/80 shrink-0 truncate"
                       title={act.code}
                     >
                       {act.code}
@@ -224,18 +223,13 @@ export function ExternalActivitiesSection({
                     </div>
                   </div>
 
-                  {/* Phân loại & Trạng thái */}
+                  {/* Phân loại & Trạng thái đơn sắc trung tính */}
                   <div className="md:col-span-2 flex items-center gap-1.5">
-                    <span
-                      className={cn(
-                        "px-1.5 py-0.5 rounded-xs border text-[10px] font-medium",
-                        cat.badgeClass
-                      )}
-                    >
+                    <span className="px-1.5 py-0.5 rounded-xs border border-border/80 bg-muted/60 text-muted-foreground text-[10px] font-medium">
                       {cat.label}
                     </span>
                     {act.status === "completed" && (
-                      <span className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
+                      <span className="text-[10px] font-medium text-primary">
                         Xong
                       </span>
                     )}
@@ -263,7 +257,7 @@ export function ExternalActivitiesSection({
                           delay: Math.min(idx, 7) * 0.03,
                           ease: EASE_OUT_EXPO,
                         }}
-                        className="h-full rounded-xs bg-[#7D39EB]"
+                        className="h-full rounded-xs bg-primary"
                         style={{ width: `${pct}%`, transformOrigin: "left" }}
                       />
                     </div>

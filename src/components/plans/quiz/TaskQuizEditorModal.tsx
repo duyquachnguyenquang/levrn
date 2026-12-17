@@ -123,7 +123,7 @@ export function TaskQuizEditorModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto p-5 rounded-lg border border-border/80 bg-card shadow-2xl [&>button.absolute]:hidden">
+      <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto p-5 rounded-lg border border-border/80 bg-card shadow-sm [&>button.absolute]:hidden">
         <DialogHeader className="flex flex-row items-center justify-between gap-2 pb-3 border-b border-border/60 space-y-0">
           <DialogTitle className="text-base font-bold text-foreground">
             {initialQuestion ? "Chỉnh sửa câu hỏi" : "Thêm câu hỏi mới"}
@@ -149,7 +149,7 @@ export function TaskQuizEditorModal({
           {/* Nội dung câu hỏi */}
           <div className="space-y-1.5">
             <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
-              <HelpCircle className="h-3.5 w-3.5 text-[#7D39EB]" />
+              <HelpCircle className="h-3.5 w-3.5 text-primary" />
               <span>Nội dung câu hỏi *</span>
             </Label>
             <Textarea
@@ -157,7 +157,7 @@ export function TaskQuizEditorModal({
               onChange={(e) => setQuestionText(e.target.value)}
               placeholder="Nhập nội dung câu hỏi trắc nghiệm..."
               rows={3}
-              className="text-sm rounded-md bg-background/80 border-input focus-visible:ring-[#7D39EB]"
+              className="text-sm rounded-md bg-background/80 border-input focus-visible:ring-primary"
               autoFocus
             />
           </div>
@@ -166,14 +166,14 @@ export function TaskQuizEditorModal({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
-                <ListChecks className="h-3.5 w-3.5 text-[#7D39EB]" />
+                <ListChecks className="h-3.5 w-3.5 text-primary" />
                 <span>Các đáp án (chọn 1 đáp án đúng) *</span>
               </Label>
               {options.length < 6 && (
                 <button
                   type="button"
                   onClick={handleAddOption}
-                  className="h-7 w-7 rounded-md border border-border/80 bg-background hover:bg-[#7D39EB]/15 hover:text-[#7D39EB] text-muted-foreground flex items-center justify-center transition-colors cursor-pointer"
+                  className="h-7 w-7 rounded-md border border-border/80 bg-background hover:bg-primary/15 hover:text-primary text-muted-foreground flex items-center justify-center transition-colors cursor-pointer"
                   title="Thêm lựa chọn"
                   aria-label="Thêm lựa chọn"
                 >
@@ -194,7 +194,7 @@ export function TaskQuizEditorModal({
                         "h-9 w-9 rounded-md border font-mono font-bold text-xs flex items-center justify-center shrink-0 transition-colors cursor-pointer",
                         isCorrect
                           ? "bg-[#C6FF33] border-[#C6FF33] text-black shadow-xs"
-                          : "bg-background border-border/80 text-muted-foreground hover:border-[#7D39EB]/60 hover:text-foreground"
+                          : "bg-background border-border/80 text-muted-foreground hover:border-primary/60 hover:text-foreground"
                       )}
                       title={`Đặt ${OPTION_LETTERS[idx]} là đáp án đúng`}
                       aria-label={`Đặt ${OPTION_LETTERS[idx]} là đáp án đúng`}
@@ -230,7 +230,7 @@ export function TaskQuizEditorModal({
           {/* Giải thích (tuỳ chọn) */}
           <div className="space-y-1.5">
             <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
-              <FileText className="h-3.5 w-3.5 text-[#7D39EB]" />
+              <FileText className="h-3.5 w-3.5 text-primary" />
               <span>Giải thích đáp án (tuỳ chọn)</span>
             </Label>
             <Textarea
@@ -238,7 +238,7 @@ export function TaskQuizEditorModal({
               onChange={(e) => setExplanation(e.target.value)}
               placeholder="Ghi chú ngắn giải thích vì sao đáp án này đúng..."
               rows={2}
-              className="text-xs sm:text-sm rounded-md bg-background/80 border-input focus-visible:ring-[#7D39EB]"
+              className="text-xs sm:text-sm rounded-md bg-background/80 border-input focus-visible:ring-primary"
             />
           </div>
 
@@ -254,7 +254,7 @@ export function TaskQuizEditorModal({
             </Button>
             <Button
               type="submit"
-              className="h-9 px-5 text-xs font-bold rounded-md bg-[#C6FF33] hover:bg-[#B5F51B] text-black cursor-pointer"
+              className="h-9 px-5 text-xs font-bold rounded-md bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] cursor-pointer"
             >
               {initialQuestion ? "Lưu thay đổi" : "Thêm câu hỏi"}
             </Button>

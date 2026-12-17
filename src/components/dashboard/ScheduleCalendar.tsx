@@ -932,7 +932,7 @@ export function ScheduleCalendar({
                       type="button"
                       onClick={() => onSelectDate(cell.dateKey)}
                       className={cn(
-                        "relative h-9 sm:h-10 w-full rounded-md flex flex-col items-center justify-between p-1 transition-colors duration-150 cursor-pointer text-xs font-medium select-none group border",
+                        "relative h-12 sm:h-[54px] lg:h-[56px] w-full rounded-md flex flex-col items-stretch justify-between p-1.5 transition-colors duration-150 cursor-pointer text-xs font-medium select-none group border overflow-hidden",
                         cell.isSelected
                           ? "text-[#7D39EB] border-[#C6FF33] font-bold z-10"
                           : cell.isToday
@@ -953,12 +953,12 @@ export function ScheduleCalendar({
                         />
                       )}
                       {/* Hàng trên: Số ngày & Huy hiệu hạn chót */}
-                      <div className="w-full flex items-center justify-between px-0.5">
-                        <span className="text-xs sm:text-sm leading-none font-bold flex items-center gap-1">
+                      <div className="w-full flex items-center justify-between gap-1">
+                        <span className="text-xs sm:text-[13px] leading-none font-bold font-mono tabular-nums flex items-center gap-1">
                           {cell.day}
                           {hasCellAbsent && (
                             <span
-                              className="h-1.5 w-1.5 rounded-full bg-rose-500"
+                              className="h-1.5 w-1.5 rounded-full bg-rose-500 shrink-0"
                               title="Có buổi vắng"
                             />
                           )}
@@ -966,7 +966,7 @@ export function ScheduleCalendar({
                         {hasTasks && (
                           <span
                             className={cn(
-                              "text-[9px] font-semibold px-1 py-0.2 rounded flex items-center gap-0.5 transition-transform font-mono",
+                              "text-[9px] font-semibold px-1 py-0.2 rounded flex items-center gap-0.5 transition-transform font-mono shrink-0",
                               cell.isSelected
                                 ? "bg-[#7D39EB]/15 text-[#7D39EB]"
                                 : "bg-muted text-muted-foreground border border-border/70"
@@ -979,21 +979,21 @@ export function ScheduleCalendar({
                         )}
                       </div>
 
-                      {/* Dấu chấm ca học (giữ chấm 6px tối giản) */}
-                      <div className="w-full flex flex-col items-center gap-0.5 mt-auto">
+                      {/* Hàng dưới: Chip mã môn ngắn (tối đa 2 mã + số dư) */}
+                      <div className="w-full flex items-center gap-1 mt-auto min-w-0 overflow-hidden">
                         {hasSessions ? (
-                          <div className="flex items-center justify-center gap-1">
-                            {cell.sessions.slice(0, 3).map((ses, sIdx) => {
+                          <>
+                            {cell.sessions.slice(0, 2).map((ses, sIdx) => {
                               const attStatus = getSessionAttendanceStatus(ses);
-                              const dotClass = cell.isSelected
-                                ? "bg-[#7D39EB]"
+                              const chipClass = cell.isSelected
+                                ? "bg-[#7D39EB]/15 text-[#7D39EB]"
                                 : attStatus === "absent"
-                                ? "bg-rose-500"
+                                ? "bg-rose-500/15 text-rose-500"
                                 : attStatus === "present"
-                                ? "bg-primary"
-                                : "bg-muted-foreground/60";
+                                ? "bg-primary/12 text-primary"
+                                : "bg-muted text-muted-foreground";
 
-                              const dotTitle =
+                              const chipTitle =
                                 attStatus === "absent"
                                   ? `[${ses.subject.code}] Vắng không phép`
                                   : attStatus === "excused"
@@ -1007,14 +1007,29 @@ export function ScheduleCalendar({
                               return (
                                 <span
                                   key={sIdx}
-                                  className={cn("h-1.5 w-1.5 rounded-full transition-transform", dotClass)}
-                                  title={dotTitle}
-                                />
+                                  className={cn(
+                                    "px-1 py-0.2 rounded-xs text-[9px] font-mono font-semibold leading-tight truncate max-w-full",
+                                    chipClass
+                                  )}
+                                  title={chipTitle}
+                                >
+                                  {ses.subject.code}
+                                </span>
                               );
                             })}
-                          </div>
+                            {cell.sessions.length > 2 && (
+                              <span
+                                className={cn(
+                                  "text-[9px] font-mono font-semibold shrink-0",
+                                  cell.isSelected ? "text-[#7D39EB]" : "text-muted-foreground"
+                                )}
+                              >
+                                +{cell.sessions.length - 2}
+                              </span>
+                            )}
+                          </>
                         ) : (
-                          <span className="h-1.5" />
+                          <span className="h-3" />
                         )}
                       </div>
                     </button>
@@ -1024,215 +1039,139 @@ export function ScheduleCalendar({
             </div>
           )}
 
-          {/* NỘI DUNG 2: CHẾ ĐỘ XEM TUẦN (WEEK VIEW - CUỘN NỘI BỘ GỌN) */}
+          {/* NỘI DUNG 2: CHẾ ĐỘ XEM TUẦN (VERTICAL 7-DAY AGENDA — KHÔNG ÉP CỘT, KHÔNG CHE CHỮ) */}
           {viewMode === "week" && (
-            <div className="shrink-0 max-h-[260px] overflow-y-auto pr-0.5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2">
-                {weekDays.map((wDay) => {
-                  return (
+            <div className="shrink-0 max-h-[58%] overflow-y-auto pr-0.5 space-y-1.5">
+              {weekDays.map((wDay) => {
+                const dateShort = `${String(wDay.dayNumber).padStart(2, "0")}/${String(
+                  wDay.monthNumber
+                ).padStart(2, "0")}`;
+
+                return (
+                  <div
+                    key={wDay.dateKey}
+                    onClick={() => onSelectDate(wDay.dateKey)}
+                    className={cn(
+                      "p-2.5 rounded-lg border flex items-start gap-3 transition-colors duration-150 cursor-pointer bg-card",
+                      wDay.isSelected
+                        ? "border-[#C6FF33] bg-[#C6FF33]/10"
+                        : wDay.isToday
+                        ? "border-primary/60 bg-primary/5"
+                        : "border-border/70 hover:border-primary/40 hover:bg-muted/30"
+                    )}
+                  >
+                    {/* Cột trái: Thứ & Ngày cố định rộng rãi */}
                     <div
-                      key={wDay.dateKey}
-                      onClick={() => onSelectDate(wDay.dateKey)}
                       className={cn(
-                        "p-3 rounded-lg border flex flex-col justify-between transition-colors duration-200 cursor-pointer min-h-[260px] bg-card overflow-hidden",
+                        "w-[72px] shrink-0 rounded-md px-2 py-1.5 text-center border",
                         wDay.isSelected
-                          ? "bg-[#7D39EB]/10 border-[#7D39EB] shadow-xs ring-1 ring-[#7D39EB]"
+                          ? "bg-[#C6FF33] text-[#7D39EB] border-[#C6FF33]"
                           : wDay.isToday
-                          ? "bg-[#C6FF33]/10 border-[#C6FF33]"
-                          : "border-border/70 hover:border-border/90"
+                          ? "bg-primary/12 text-primary border-primary/35"
+                          : "bg-muted/50 text-foreground border-border/70"
                       )}
                     >
-                      {/* Header Ngày trong tuần */}
-                      <div className="flex items-center justify-between pb-2 border-b border-border/50 shrink-0">
-                        <div>
-                          <span className="font-bold text-xs text-foreground block">
-                            {wDay.weekdayFull}
-                          </span>
-                          <span className="text-[10px] text-muted-foreground font-mono">
-                            {String(wDay.dayNumber).padStart(2, "0")}/{String(wDay.monthNumber).padStart(2, "0")}
-                          </span>
-                        </div>
-                        {wDay.isToday && (
-                          <Badge className="bg-[#C6FF33] text-black text-[9px] font-bold px-1.5 py-0 border-0">
-                            Hôm nay
-                          </Badge>
-                        )}
+                      <div className="text-[11px] font-semibold leading-tight">
+                        {wDay.weekdayFull}
                       </div>
-
-                      {/* Thân thẻ: Ca học & Hạn chót nhiệm vụ */}
-                      <div className="py-2 space-y-2 flex-1 flex flex-col justify-between">
-                        {/* 1. Danh sách ca học */}
-                        <div className="space-y-1.5">
-                          {wDay.sessions.length > 0 ? (
-                            wDay.sessions.map((ses, sIdx) => {
-                              const sub = ses.subject;
-                              const subColor = sub.color || "#7D39EB";
-
-                              return (
-                                <div
-                                  key={sIdx}
-                                  className="p-2 rounded-md bg-muted/60 border border-border/60 hover:border-[#7D39EB]/50 transition-colors text-left relative overflow-hidden"
-                                >
-                                  <div
-                                    className="absolute left-0 top-0 bottom-0 w-1"
-                                    style={{ backgroundColor: subColor }}
-                                  />
-                                  <div className="pl-1.5 space-y-0.5">
-                                    {/* Giờ học */}
-                                    <div className="flex items-center justify-between gap-1 text-[10px] font-bold text-foreground font-mono">
-                                      <div className="flex items-center gap-1 min-w-0">
-                                        <Clock className="h-3 w-3 text-[#7D39EB] shrink-0" />
-                                        <span className="truncate">
-                                          {(ses.startTime || sub.startTime) && (ses.endTime || sub.endTime)
-                                            ? `${ses.startTime || sub.startTime} - ${ses.endTime || sub.endTime}`
-                                            : (ses.startTime || sub.startTime)
-                                            ? `Từ ${ses.startTime || sub.startTime}`
-                                            : "Chưa đặt giờ"}
-                                        </span>
-                                      </div>
-                                      {ses.isException && (
-                                        <span
-                                          className={`text-[8.5px] font-mono font-bold px-1 rounded-xs shrink-0 ${
-                                            ses.exceptionType === "extra"
-                                              ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                                              : "bg-[#7D39EB]/15 text-[#7D39EB]"
-                                          }`}
-                                        >
-                                          {ses.exceptionType === "extra" ? "Bù" : "Đổi"}
-                                        </span>
-                                      )}
-                                    </div>
-
-                                    {/* Tên môn & Mã môn */}
-                                    <p className="font-bold text-xs text-foreground line-clamp-1">
-                                      {sub.code}: {sub.name}
-                                    </p>
-
-                                    {/* Phòng học & Cơ sở */}
-                                    {((ses.room || sub.room) || (ses.campus || sub.campus)) && (
-                                      <div className="flex items-center gap-1 text-[10px] text-muted-foreground truncate">
-                                        <MapPin className="h-3 w-3 text-[#C6FF33] shrink-0" />
-                                        <span className="truncate">
-                                          {(ses.room || sub.room) ? `P.${ses.room || sub.room}` : ""}
-                                          {(ses.room || sub.room) && (ses.campus || sub.campus) ? " • " : ""}
-                                          {ses.campus || sub.campus || ""}
-                                        </span>
-                                      </div>
-                                    )}
-
-                                    {/* Trạng thái chuyên cần & Số buổi đã học */}
-                                    {(() => {
-                                      const attStatus = getSessionAttendanceStatus(ses);
-                                      const attendedCount = getSubjectAttendedCount(sub.id);
-                                      const totalWeeks = sub.totalWeeks || 15;
-
-                                      return (
-                                        <div className="pt-1 flex items-center justify-between text-[9px] font-semibold border-t border-border/40 mt-1">
-                                          <span className="text-muted-foreground font-mono tabular-nums">
-                                            {attendedCount}/{totalWeeks}
-                                          </span>
-                                          {attStatus === "absent" ? (
-                                            <span className="text-rose-600 dark:text-rose-400 font-semibold flex items-center gap-0.5">
-                                              <UserX className="h-2.5 w-2.5" /> Vắng
-                                            </span>
-                                          ) : attStatus === "excused" ? (
-                                            <span className="text-blue-600 dark:text-blue-400 font-semibold">
-                                              Có phép
-                                            </span>
-                                          ) : attStatus === "late" ? (
-                                            <span className="text-amber-600 dark:text-amber-400 font-semibold">
-                                              Đi trễ
-                                            </span>
-                                          ) : attStatus === "present" ? (
-                                            <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-0.5">
-                                              <Check className="h-2.5 w-2.5" /> Có mặt
-                                            </span>
-                                          ) : null}
-                                        </div>
-                                      );
-                                    })()}
-                                  </div>
-                                </div>
-                              );
-                            })
-                          ) : wDay.tasks.length === 0 ? (
-                            <div className="py-8 flex items-center justify-center text-center">
-                              <span className="text-[11px] text-muted-foreground/60">
-                                Nghỉ học
-                              </span>
-                            </div>
-                          ) : (
-                            <div className="py-1.5 px-2 rounded-md bg-muted/30 border border-dashed border-border/50 text-center">
-                              <span className="text-[10px] text-muted-foreground/60">
-                                Không có ca học
-                              </span>
-                            </div>
-                          )}
-                        </div>
-
-                        {/* 2. Hạn chót nhiệm vụ trong ngày (Tự động thích ứng gọn gàng) */}
-                        {wDay.tasks.length > 0 && (
-                          <div className="mt-auto pt-2 border-t border-border/60 space-y-1.5">
-                            <div className="flex items-center justify-between text-[10px] font-bold text-amber-500 dark:text-amber-400">
-                              <span className="flex items-center gap-1">
-                                <Clock className="h-3 w-3" /> Hạn chót ({wDay.tasks.length})
-                              </span>
-                            </div>
-                            <div className="space-y-1 max-h-[110px] overflow-y-auto pr-0.5">
-                              {wDay.tasks.map((t) => {
-                                const dlTime = t.deadline?.includes("T")
-                                  ? t.deadline.split("T")[1].substring(0, 5)
-                                  : "";
-                                const isAllDay = dlTime === "23:59" || !dlTime;
-                                const sub = subjects.find((s) => s.id === t.subjectId);
-
-                                return (
-                                  <div
-                                    key={t.id}
-                                    className="p-1.5 rounded-md bg-amber-500/10 border border-amber-500/25 text-left space-y-0.5 hover:border-amber-500/40 transition-colors"
-                                    title={t.title}
-                                  >
-                                    <div className="flex items-center justify-between gap-1">
-                                      {sub && (
-                                        <span
-                                          className="w-12 h-4 inline-flex items-center justify-center rounded text-[9px] font-mono font-bold text-white shrink-0 text-center tracking-tight truncate px-0.5"
-                                          style={{ backgroundColor: sub.color || "#7D39EB" }}
-                                          title={sub.code}
-                                        >
-                                          {sub.code}
-                                        </span>
-                                      )}
-                                      <span className="text-[9px] font-mono font-bold text-amber-600 dark:text-amber-300 ml-auto shrink-0">
-                                        {isAllDay ? "Cả ngày" : dlTime}
-                                      </span>
-                                    </div>
-                                    <span className="text-[10px] font-bold text-foreground line-clamp-1 block">
-                                      {t.title}
-                                    </span>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Footer Số lượng ca học & Hạn chót */}
-                      <div className="pt-2 border-t border-border/50 flex items-center justify-between text-[10px] font-semibold text-muted-foreground shrink-0">
-                        <span>
-                          {wDay.sessions.length > 0 ? `${wDay.sessions.length} ca học` : "Nghỉ học"}
-                        </span>
-                        {wDay.tasks.length > 0 && (
-                          <span className="text-amber-500 font-bold flex items-center gap-0.5">
-                            <Clock className="h-2.5 w-2.5" />
-                            {wDay.tasks.length} hạn chót
-                          </span>
-                        )}
+                      <div className="text-[11px] font-mono tabular-nums opacity-85 mt-0.5">
+                        {dateShort}
                       </div>
                     </div>
-                  );
-                })}
-              </div>
+
+                    {/* Cột phải: Ca học & Hạn chót trải ngang đầy đủ */}
+                    <div className="flex-1 min-w-0 space-y-1.5">
+                      {wDay.sessions.length > 0 ? (
+                        wDay.sessions.map((ses, sIdx) => {
+                          const sub = ses.subject;
+                          const attStatus = getSessionAttendanceStatus(ses);
+                          const timeLabel =
+                            (ses.startTime || sub.startTime) && (ses.endTime || sub.endTime)
+                              ? `${ses.startTime || sub.startTime} - ${ses.endTime || sub.endTime}`
+                              : ses.startTime || sub.startTime || "";
+                          const roomLabel = ses.room || sub.room ? `P.${ses.room || sub.room}` : "";
+
+                          return (
+                            <div
+                              key={sIdx}
+                              className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-md bg-muted/40 border border-border/60 min-w-0"
+                            >
+                              <div className="flex items-center gap-2 min-w-0 flex-1">
+                                <span className="w-14 h-5 inline-flex items-center justify-center shrink-0 rounded-xs font-mono font-semibold text-[10px] bg-muted text-foreground border border-border/80 truncate px-1">
+                                  {sub.code}
+                                </span>
+                                <div className="min-w-0 flex-1">
+                                  <div className="text-xs font-semibold text-foreground truncate">
+                                    {sub.name}
+                                  </div>
+                                  <div className="text-[10.5px] font-mono tabular-nums text-muted-foreground truncate">
+                                    {timeLabel}
+                                    {timeLabel && roomLabel ? " · " : ""}
+                                    {roomLabel}
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                {ses.isException && (
+                                  <span className="text-[9.5px] font-mono font-medium px-1.5 py-0.5 rounded-xs bg-muted text-muted-foreground border border-border/70">
+                                    {ses.exceptionType === "extra" ? "Học bù" : "Đổi lịch"}
+                                  </span>
+                                )}
+                                {attStatus === "absent" ? (
+                                  <span className="text-[10px] font-semibold text-rose-500 flex items-center gap-0.5">
+                                    <UserX className="h-3 w-3" /> Vắng
+                                  </span>
+                                ) : attStatus === "excused" ? (
+                                  <span className="text-[10px] font-medium text-muted-foreground">
+                                    Có phép
+                                  </span>
+                                ) : attStatus === "late" ? (
+                                  <span className="text-[10px] font-medium text-muted-foreground">
+                                    Đi trễ
+                                  </span>
+                                ) : attStatus === "present" ? (
+                                  <span className="text-[10px] font-medium text-primary flex items-center gap-0.5">
+                                    <Check className="h-3 w-3" /> Có mặt
+                                  </span>
+                                ) : null}
+                              </div>
+                            </div>
+                          );
+                        })
+                      ) : (
+                        <div className="py-1.5 text-xs text-muted-foreground/65">
+                          Nghỉ học
+                        </div>
+                      )}
+
+                      {wDay.tasks.length > 0 && (
+                        <div className="flex items-center flex-wrap gap-1.5 pt-0.5">
+                          {wDay.tasks.map((t) => {
+                            const dlTime = t.deadline?.includes("T")
+                              ? t.deadline.split("T")[1].substring(0, 5)
+                              : "";
+                            const isAllDay = dlTime === "23:59" || !dlTime;
+                            return (
+                              <span
+                                key={t.id}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xs bg-muted/60 border border-border/70 text-[10.5px] text-foreground max-w-full"
+                                title={t.title}
+                              >
+                                <Clock className="h-2.5 w-2.5 text-primary shrink-0" />
+                                <span className="truncate max-w-[180px] font-medium">{t.title}</span>
+                                <span className="font-mono text-[9.5px] text-muted-foreground shrink-0">
+                                  {isAllDay ? "Cả ngày" : dlTime}
+                                </span>
+                              </span>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
 

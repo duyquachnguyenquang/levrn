@@ -236,7 +236,7 @@ export function AttendanceDetailModal({
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       {/* Bo góc 5-10% (rounded-lg) và ẩn nút đóng mặc định theo Rule 1.6 & 1.12 */}
-      <DialogContent className="sm:max-w-[560px] rounded-lg border border-border/80 bg-card p-6 shadow-xl [&>button.absolute]:hidden max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[560px] rounded-lg border border-border/80 bg-card p-6 shadow-sm [&>button.absolute]:hidden max-h-[90vh] overflow-y-auto">
         {/* Header 3 thành phần cùng hàng đồng kích thước (Rule 1.10 & 1.12) */}
         <DialogHeader className="p-0 space-y-0">
           <div className="flex items-center justify-between gap-3 pb-3 border-b border-border/60">
@@ -313,7 +313,7 @@ export function AttendanceDetailModal({
             <div className="grid grid-cols-3 gap-3 pt-1">
               <div className="space-y-1">
                 <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
                   Có mặt
                 </Label>
                 <div className="text-sm font-semibold text-foreground font-mono tabular-nums">
@@ -338,7 +338,7 @@ export function AttendanceDetailModal({
 
               <div className="space-y-1">
                 <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-amber-500" />
+                  <Clock className="w-3.5 h-3.5 text-muted-foreground" />
                   Đi trễ
                 </Label>
                 <div className="text-sm font-semibold text-foreground font-mono tabular-nums">
@@ -396,7 +396,7 @@ export function AttendanceDetailModal({
                           variant="outline"
                           size="icon"
                           onClick={() => onAdjustParticipation(subject, 1)}
-                          className="h-8 w-8 rounded-md border-[#7D39EB]/60 text-[#7D39EB] hover:bg-[#7D39EB]/10"
+                          className="h-8 w-8 rounded-md border-primary/60 text-primary hover:bg-primary/10"
                           title={`Cộng 1 lần phát biểu (+${linkedComp.attendanceLink.pointsPerParticipation}đ)`}
                           aria-label="Cộng 1 lần phát biểu"
                         >
@@ -415,7 +415,7 @@ export function AttendanceDetailModal({
                       type="button"
                       variant="outline"
                       onClick={() => onAdjustParticipation(subject, 0)}
-                      className="h-8 px-3 rounded-md text-xs font-medium border-[#7D39EB]/50 text-[#7D39EB] hover:bg-[#7D39EB]/10"
+                      className="h-8 px-3 rounded-md text-xs font-medium border-primary/50 text-primary hover:bg-primary/10"
                     >
                       Liên kết cột {defaultAttendanceComp.name}
                     </Button>
@@ -479,7 +479,7 @@ export function AttendanceDetailModal({
                     setStatus("absent");
                     setIsEditing(true);
                   }}
-                  className="text-xs font-medium text-[#7D39EB] hover:underline cursor-pointer flex items-center gap-1"
+                  className="text-xs font-medium text-primary hover:underline cursor-pointer flex items-center gap-1"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Ghi nhận vắng</span>
@@ -597,7 +597,7 @@ export function AttendanceDetailModal({
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
                 required
-                className="rounded-md border-border/80 h-9 text-sm font-medium focus-visible:ring-[#7D39EB]"
+                className="rounded-md border-border/80 h-9 text-sm font-medium focus-visible:ring-primary"
               />
             </div>
 
@@ -612,7 +612,7 @@ export function AttendanceDetailModal({
                 value={time}
                 onChange={(e) => setTime(e.target.value)}
                 required
-                className="rounded-md border-border/80 h-9 text-sm font-mono font-medium focus-visible:ring-[#7D39EB]"
+                className="rounded-md border-border/80 h-9 text-sm font-mono font-medium focus-visible:ring-primary"
               />
             </div>
 
@@ -625,7 +625,7 @@ export function AttendanceDetailModal({
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as AttendanceStatus)}
-                className="w-full h-9 rounded-md border border-border/80 bg-background px-3 text-sm font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-[#7D39EB]"
+                className="w-full h-9 rounded-md border border-border/80 bg-background px-3 text-sm font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               >
                 <option value="absent">Vắng không phép</option>
                 <option value="excused">Vắng có phép</option>
@@ -645,7 +645,7 @@ export function AttendanceDetailModal({
                 placeholder="VD: Nghỉ ốm có giấy phép..."
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                className="rounded-md border-border/80 h-9 text-sm focus-visible:ring-[#7D39EB]"
+                className="rounded-md border-border/80 h-9 text-sm focus-visible:ring-primary"
               />
             </div>
 

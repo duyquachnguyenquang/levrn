@@ -74,7 +74,7 @@ export function GroupTaskModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md rounded-lg border-border shadow-2xl p-5">
+      <DialogContent className="max-w-md rounded-lg border-border shadow-sm p-5">
         <DialogHeader className="pb-3 border-b border-border/60">
           <DialogTitle className="text-base font-bold text-foreground">
             Giao nhiệm vụ mới cho nhóm
@@ -85,7 +85,7 @@ export function GroupTaskModal({
           {/* Tiêu đề nhiệm vụ */}
           <div className="space-y-1.5">
             <Label htmlFor="task-title" className="text-xs font-bold text-foreground flex items-center gap-1.5">
-              <CheckSquare className="h-3.5 w-3.5 text-[#7D39EB]" />
+              <CheckSquare className="h-3.5 w-3.5 text-muted-foreground" />
               <span>Tiêu đề nhiệm vụ</span>
               <span className="text-destructive">*</span>
             </Label>
@@ -108,7 +108,7 @@ export function GroupTaskModal({
               id="task-assignee"
               value={assigneeId}
               onChange={(e) => setAssigneeId(e.target.value)}
-              className="w-full h-9 text-xs px-3 rounded-lg bg-card border border-border/80 text-foreground focus:outline-none focus:ring-1 focus:ring-[#7D39EB]"
+              className="w-full h-9 text-xs px-3 rounded-lg bg-card border border-border/80 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
             >
               <option value="">-- Chưa phân công --</option>
               {members.map((m) => (
@@ -128,7 +128,7 @@ export function GroupTaskModal({
               <select
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as GroupTaskPriority)}
-                className="w-full h-9 text-xs px-3 rounded-lg bg-card border border-border/80 text-foreground focus:outline-none focus:ring-1 focus:ring-[#7D39EB]"
+                className="w-full h-9 text-xs px-3 rounded-lg bg-card border border-border/80 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               >
                 <option value="low">Thấp</option>
                 <option value="medium">Bình thường</option>
@@ -154,7 +154,7 @@ export function GroupTaskModal({
           {/* Mô tả chi tiết */}
           <div className="space-y-1.5">
             <Label htmlFor="task-desc" className="text-xs font-bold text-foreground flex items-center gap-1.5">
-              <FileText className="h-3.5 w-3.5 text-[#7D39EB]" />
+              <FileText className="h-3.5 w-3.5 text-muted-foreground" />
               <span>Mô tả chi tiết / Ghi chú</span>
             </Label>
             <Textarea
@@ -179,7 +179,7 @@ export function GroupTaskModal({
             <Button
               type="submit"
               disabled={!title.trim()}
-              className="text-xs h-8 bg-[#7D39EB] hover:bg-[#6D28D9] text-white font-bold"
+              className="text-xs h-8 bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33] font-semibold"
             >
               Tạo nhiệm vụ
             </Button>

@@ -268,9 +268,9 @@ export default function DashboardPage() {
         />
       </div>
 
-      {/* Tầng 2: Bố cục 3 cột khít 1 màn hình — Lịch học (5/12) · Nhiệm vụ (4/12) · Tập trung + Chuyên cần (3/12) */}
+      {/* Tầng 2: Bố cục 3 cột khít 1 màn hình — Lịch học (6/12) · Nhiệm vụ (3/12) · Tập trung + Chuyên cần (3/12) */}
       <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3.5">
-        <div className="lg:col-span-5 min-h-0 flex flex-col">
+        <div className="lg:col-span-6 min-h-0 flex flex-col">
           <ScheduleCalendar
             subjects={subjects}
             selectedDateStr={selectedDateStr}
@@ -287,7 +287,7 @@ export default function DashboardPage() {
           />
         </div>
 
-        <div className="lg:col-span-4 min-h-0 flex flex-col">
+        <div className="lg:col-span-3 min-h-0 flex flex-col">
           <DashboardTasksCard
             subjects={subjects}
             personalTasks={planTasks}

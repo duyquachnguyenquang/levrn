@@ -6,6 +6,7 @@ import { motion, MotionConfig } from "motion/react";
 import NumberFlow from "@number-flow/react";
 import { cn } from "@/lib/utils";
 import { useAppSettings } from "@/hooks/useAppSettings";
+import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 /**
  * LEVRN Instrument Motion Tokens (Unslop × Swiss Tech)
@@ -34,7 +35,9 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * Chuyển cảnh nhẹ nhàng khi đổi trang trong Dashboard (6px rise + fade, 200ms)
+ * Chuyển cảnh kèm Skeleton Loading (~240ms) khi đổi trang trong Dashboard
+ * - Tự động bỏ qua skeleton khi người dùng bật Giảm chuyển động (reduceMotion)
+ * - Sau khi skeleton kết thúc mới mount trang thật để mọi animation vào trang chạy trọn vẹn
  */
 export function PageTransition({
   children,
@@ -44,12 +47,46 @@ export function PageTransition({
   className?: string;
 }) {
   const pathname = usePathname();
+  const { settings } = useAppSettings();
+  const prevPathRef = useRef<string | null>(null);
+  const [isTransitioning, setIsTransitioning] = useState(false);
+
+  useEffect(() => {
+    // Bỏ qua lần mount đầu tiên và khi người dùng bật Giảm chuyển động
+    if (prevPathRef.current === null) {
+      prevPathRef.current = pathname;
+      return;
+    }
+    if (prevPathRef.current === pathname) return;
+    prevPathRef.current = pathname;
+
+    if (settings.reduceMotion) {
+      setIsTransitioning(false);
+      return;
+    }
+
+    setIsTransitioning(true);
+    const timer = window.setTimeout(() => {
+      setIsTransitioning(false);
+    }, 240);
+
+    return () => window.clearTimeout(timer);
+  }, [pathname, settings.reduceMotion]);
+
+  if (isTransitioning) {
+    return (
+      <div key={`skeleton-${pathname}`} className={className}>
+        <PageSkeleton pathname={pathname} />
+      </div>
+    );
+  }
+
   return (
     <motion.div
       key={pathname}
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+      transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
       className={className}
     >
       {children}

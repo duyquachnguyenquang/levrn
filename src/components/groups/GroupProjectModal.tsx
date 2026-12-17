@@ -325,7 +325,7 @@ export function GroupProjectModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto rounded-lg border-border shadow-2xl p-5 sm:p-6 [&>button.absolute]:hidden">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto rounded-lg border-border shadow-sm p-5 sm:p-6 [&>button.absolute]:hidden">
         {/* 1. Header Dialog: Tiêu đề ngắn gọn, không có đoạn văn dài */}
         <DialogHeader className="pb-3 border-b border-border/60">
           <DialogTitle className="text-base sm:text-lg font-bold text-foreground">
@@ -337,7 +337,7 @@ export function GroupProjectModal({
           {/* 2. Tên nhóm */}
           <div className="space-y-1.5">
             <Label htmlFor="grp-name" className="text-xs font-bold text-foreground flex items-center gap-1.5">
-              <Users className="h-3.5 w-3.5 text-[#7D39EB]" />
+              <Users className="h-3.5 w-3.5 text-primary" />
               <span>Tên nhóm</span>
               <span className="text-destructive">*</span>
             </Label>
@@ -356,14 +356,14 @@ export function GroupProjectModal({
             {/* Học kỳ */}
             <div className="space-y-1.5">
               <Label htmlFor="grp-semester" className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5 text-[#7D39EB]" />
+                <Calendar className="h-3.5 w-3.5 text-primary" />
                 <span>Học kỳ</span>
               </Label>
               <select
                 id="grp-semester"
                 value={selectedSemester}
                 onChange={(e) => handleSelectSemester(e.target.value)}
-                className="w-full h-9 text-xs px-3 rounded-lg bg-card border border-border/80 text-foreground focus:outline-none focus:ring-1 focus:ring-[#7D39EB]"
+                className="w-full h-9 text-xs px-3 rounded-lg bg-card border border-border/80 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               >
                 {semesters.map((sem) => (
                   <option key={sem} value={sem}>
@@ -376,7 +376,7 @@ export function GroupProjectModal({
             {/* Môn học (danh sách lọc theo học kỳ) */}
             <div className="space-y-1.5">
               <Label htmlFor="grp-subject" className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                <BookOpen className="h-3.5 w-3.5 text-[#7D39EB]" />
+                <BookOpen className="h-3.5 w-3.5 text-primary" />
                 <span>Môn học</span>
                 <span className="text-destructive">*</span>
               </Label>
@@ -384,7 +384,7 @@ export function GroupProjectModal({
                 id="grp-subject"
                 value={subjectId}
                 onChange={(e) => handleSelectSubject(e.target.value)}
-                className="w-full h-9 text-xs px-3 rounded-lg bg-card border border-border/80 text-foreground focus:outline-none focus:ring-1 focus:ring-[#7D39EB]"
+                className="w-full h-9 text-xs px-3 rounded-lg bg-card border border-border/80 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               >
                 {filteredSubjects.length > 0 ? (
                   filteredSubjects.map((sub) => (
@@ -402,7 +402,7 @@ export function GroupProjectModal({
           {/* 4. Đề tài đồ án / Báo cáo */}
           <div className="space-y-1.5">
             <Label htmlFor="grp-topic" className="text-xs font-bold text-foreground flex items-center gap-1.5">
-              <FileText className="h-3.5 w-3.5 text-[#7D39EB]" />
+              <FileText className="h-3.5 w-3.5 text-primary" />
               <span>Đề tài đồ án / Báo cáo</span>
               <span className="text-destructive">*</span>
             </Label>
@@ -421,14 +421,14 @@ export function GroupProjectModal({
             {/* Trạng thái đồ án */}
             <div className="space-y-1.5">
               <Label htmlFor="grp-status" className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                <Clock className="h-3.5 w-3.5 text-[#7D39EB]" />
+                <Clock className="h-3.5 w-3.5 text-primary" />
                 <span>Trạng thái đồ án</span>
               </Label>
               <select
                 id="grp-status"
                 value={status}
                 onChange={(e) => setStatus(e.target.value as GroupProjectStatus)}
-                className="w-full h-9 text-xs px-3 rounded-lg bg-card border border-border/80 text-foreground focus:outline-none focus:ring-1 focus:ring-[#7D39EB]"
+                className="w-full h-9 text-xs px-3 rounded-lg bg-card border border-border/80 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               >
                 <option value="planning">Lên kế hoạch</option>
                 <option value="in_progress">Đang thực hiện</option>
@@ -440,7 +440,7 @@ export function GroupProjectModal({
             {/* Hạn nộp bài */}
             <div className="space-y-1.5">
               <Label htmlFor="grp-deadline" className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5 text-[#7D39EB]" />
+                <Calendar className="h-3.5 w-3.5 text-primary" />
                 <span>Hạn nộp bài</span>
               </Label>
               <DateTimePicker
@@ -454,16 +454,16 @@ export function GroupProjectModal({
           </div>
 
           {/* 6. Gán Trọng số điểm từ phần Quản lý điểm số của môn học */}
-          <div className="p-3 rounded-lg border border-[#7D39EB]/30 bg-[#7D39EB]/5 space-y-2 mt-2">
+          <div className="p-3 rounded-lg border border-primary/30 bg-primary/5 space-y-2 mt-2">
             <div className="flex items-center justify-between">
               <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                <Award className="h-3.5 w-3.5 text-[#7D39EB]" />
+                <Award className="h-3.5 w-3.5 text-primary" />
                 <span>Gán trọng số điểm từ Quản lý điểm số</span>
               </Label>
               <Link
                 href="/subjects"
                 target="_blank"
-                className="text-[11px] font-semibold text-[#7D39EB] hover:underline flex items-center gap-1"
+                className="text-[11px] font-semibold text-primary hover:underline flex items-center gap-1"
                 title="Xem môn học và bảng điểm"
               >
                 <span>Môn học & Điểm</span>
@@ -481,7 +481,7 @@ export function GroupProjectModal({
                   id="grade-comp-select"
                   value={gradeComponentId}
                   onChange={(e) => handleSelectGradeComponent(e.target.value)}
-                  className="w-full h-8 text-xs px-2 rounded-md bg-card border border-border/80 text-foreground focus:outline-none focus:ring-1 focus:ring-[#7D39EB]"
+                  className="w-full h-8 text-xs px-2 rounded-md bg-card border border-border/80 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                 >
                   <option value="">-- Chưa gán cột điểm --</option>
                   {currentCourseGrade?.components && currentCourseGrade.components.length > 0 ? (
@@ -532,14 +532,14 @@ export function GroupProjectModal({
                     placeholder="VD: 8.5"
                     value={gradeScore}
                     onChange={(e) => setGradeScore(e.target.value)}
-                    className="h-8 text-xs font-mono font-bold text-[#7D39EB] rounded-md bg-card"
+                    className="h-8 text-xs font-mono font-bold text-primary rounded-md bg-card"
                   />
                 </div>
               </div>
             </div>
 
             {gradeComponentId && (
-              <div className="flex items-center gap-1.5 text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">
+              <div className="flex items-center gap-1.5 text-[10px] text-primary font-medium">
                 <CheckCircle2 className="h-3 w-3 shrink-0" />
                 <span>
                   Đã liên kết với <strong>{gradeComponentName}</strong> ({gradeWeight || 0}%). Điểm nhập ở đây sẽ đồng bộ tức thì sang Quản lý điểm số.
@@ -551,12 +551,12 @@ export function GroupProjectModal({
           {/* 7. Liên kết (Google Drive và Zalo/Discord) */}
           <div className="space-y-2 pt-2 border-t border-border/50">
             <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
-              <Link2 className="h-3.5 w-3.5 text-[#7D39EB]" />
+              <Link2 className="h-3.5 w-3.5 text-primary" />
               <span>Liên kết</span>
             </Label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div className="relative">
-                <Folder className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-amber-500" />
+                <Folder className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                 <Input
                   placeholder="Link Google Drive chung"
                   value={driveUrl}
@@ -565,7 +565,7 @@ export function GroupProjectModal({
                 />
               </div>
               <div className="relative">
-                <MessageCircle className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-emerald-500" />
+                <MessageCircle className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-primary" />
                 <Input
                   placeholder="Link Zalo / Discord nhóm"
                   value={chatUrl}
@@ -580,7 +580,7 @@ export function GroupProjectModal({
           <div className="space-y-2 pt-2 border-t border-border/50">
             <div className="flex items-center justify-between">
               <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                <Users className="h-3.5 w-3.5 text-[#7D39EB]" />
+                <Users className="h-3.5 w-3.5 text-primary" />
                 <span>Thành viên ({members.length})</span>
               </Label>
             </div>
@@ -604,7 +604,7 @@ export function GroupProjectModal({
                 size="icon"
                 onClick={handleAddMember}
                 disabled={!newMemberName.trim()}
-                className="h-8 w-8 bg-[#7D39EB] hover:bg-[#6D28D9] text-white rounded-md shrink-0 self-end sm:self-auto transition-transform active:scale-95"
+                className="h-8 w-8 bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33] rounded-md shrink-0 self-end sm:self-auto transition-transform active:scale-95"
                 title="Thêm thành viên"
                 aria-label="Thêm thành viên"
               >
@@ -619,7 +619,7 @@ export function GroupProjectModal({
                   key={m.id}
                   className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-muted/60 border border-border/80 text-xs"
                 >
-                  {m.role === "leader" && <Crown className="h-3 w-3 text-amber-500 fill-amber-500 shrink-0" />}
+                  {m.role === "leader" && <Crown className="h-3 w-3 text-primary shrink-0" />}
                   <span className="font-semibold text-foreground">{m.name}</span>
                   {m.studentId && (
                     <span className="text-[10px] text-muted-foreground font-mono">
@@ -633,7 +633,7 @@ export function GroupProjectModal({
                     }
                     title="Thay đổi vai trò"
                     aria-label={`Thay đổi vai trò của ${m.name}`}
-                    className="h-5 text-[10px] font-bold px-1 rounded bg-background/80 border border-border/70 text-muted-foreground hover:text-foreground cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#7D39EB]"
+                    className="h-5 text-[10px] font-bold px-1 rounded bg-background/80 border border-border/70 text-muted-foreground hover:text-foreground cursor-pointer focus:outline-none focus:ring-1 focus:ring-primary"
                   >
                     <option value="leader" className="bg-card text-foreground">Trưởng nhóm</option>
                     <option value="secretary" className="bg-card text-foreground">Thư ký</option>
@@ -668,7 +668,7 @@ export function GroupProjectModal({
             <Button
               type="submit"
               disabled={!name.trim() || !topic.trim()}
-              className="text-xs h-8 bg-[#7D39EB] hover:bg-[#6D28D9] text-white font-bold rounded-md"
+              className="text-xs h-8 bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33] font-semibold rounded-md"
             >
               {groupToEdit ? "Lưu thay đổi" : "Tạo nhóm"}
             </Button>

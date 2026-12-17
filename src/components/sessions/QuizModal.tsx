@@ -85,7 +85,7 @@ export function QuizModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded-lg border border-border/80 bg-card shadow-2xl">
+      <DialogContent className="max-w-xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded-lg border border-border/80 bg-card shadow-sm">
         <DialogHeader className="pb-3 border-b border-border/60">
           <DialogTitle className="text-base sm:text-lg font-bold text-foreground flex items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-full bg-[#C6FF33]" />
@@ -104,13 +104,13 @@ export function QuizModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground">
-                <BookOpen className="h-3.5 w-3.5 text-[#7D39EB]" />
+                <BookOpen className="h-3.5 w-3.5 text-primary" />
                 <span>Môn học</span>
               </Label>
               <select
                 value={subjectId}
                 onChange={(e) => setSubjectId(e.target.value)}
-                className="w-full h-9 rounded-md border border-input bg-background/80 px-2.5 text-xs font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-[#7D39EB] cursor-pointer"
+                className="w-full h-9 rounded-md border border-input bg-background/80 px-2.5 text-xs font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
               >
                 {subjects.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -122,7 +122,7 @@ export function QuizModal({
 
             <div className="space-y-1.5">
               <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                <Tag className="h-3.5 w-3.5 text-[#7D39EB]" />
+                <Tag className="h-3.5 w-3.5 text-primary" />
                 <span>Chủ đề bài học</span>
               </Label>
               <Input
@@ -137,7 +137,7 @@ export function QuizModal({
           {/* Câu hỏi */}
           <div className="space-y-1.5">
             <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
-              <HelpCircle className="h-3.5 w-3.5 text-[#7D39EB]" />
+              <HelpCircle className="h-3.5 w-3.5 text-primary" />
               <span>Nội dung câu hỏi</span>
               <span className="text-destructive">*</span>
             </Label>
@@ -155,7 +155,7 @@ export function QuizModal({
           <div className="space-y-2 pt-1 border-t border-border/40">
             <Label className="text-xs font-bold text-foreground flex items-center justify-between">
               <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5 text-[#7D39EB]" />
+                <CheckCircle2 className="h-3.5 w-3.5 text-primary" />
                 <span>Các lựa chọn trả lời</span>
               </span>
               <span className="text-[11px] text-muted-foreground font-normal">
@@ -172,7 +172,7 @@ export function QuizModal({
                   className={`h-7 w-7 rounded-full border-2 flex items-center justify-center font-bold text-xs shrink-0 cursor-pointer transition-colors ${
                     correctIndex === 0
                       ? "bg-[#C6FF33] border-[#C6FF33] text-black shadow-xs font-bold"
-                      : "border-border text-muted-foreground hover:border-[#7D39EB]"
+                      : "border-border text-muted-foreground hover:border-primary"
                   }`}
                   title="Chọn A là đáp án đúng"
                 >
@@ -195,7 +195,7 @@ export function QuizModal({
                   className={`h-7 w-7 rounded-full border-2 flex items-center justify-center font-bold text-xs shrink-0 cursor-pointer transition-colors ${
                     correctIndex === 1
                       ? "bg-[#C6FF33] border-[#C6FF33] text-black shadow-xs font-bold"
-                      : "border-border text-muted-foreground hover:border-[#7D39EB]"
+                      : "border-border text-muted-foreground hover:border-primary"
                   }`}
                   title="Chọn B là đáp án đúng"
                 >
@@ -218,7 +218,7 @@ export function QuizModal({
                   className={`h-7 w-7 rounded-full border-2 flex items-center justify-center font-bold text-xs shrink-0 cursor-pointer transition-colors ${
                     correctIndex === 2
                       ? "bg-[#C6FF33] border-[#C6FF33] text-black shadow-xs font-bold"
-                      : "border-border text-muted-foreground hover:border-[#7D39EB]"
+                      : "border-border text-muted-foreground hover:border-primary"
                   }`}
                   title="Chọn C là đáp án đúng"
                 >
@@ -240,7 +240,7 @@ export function QuizModal({
                   className={`h-7 w-7 rounded-full border-2 flex items-center justify-center font-bold text-xs shrink-0 cursor-pointer transition-colors ${
                     correctIndex === 3
                       ? "bg-[#C6FF33] border-[#C6FF33] text-black shadow-xs font-bold"
-                      : "border-border text-muted-foreground hover:border-[#7D39EB]"
+                      : "border-border text-muted-foreground hover:border-primary"
                   }`}
                   title="Chọn D là đáp án đúng"
                 >
@@ -259,7 +259,7 @@ export function QuizModal({
           {/* Giải thích chi tiết */}
           <div className="space-y-1.5 pt-1 border-t border-border/40">
             <Label className="text-xs font-bold text-muted-foreground flex items-center gap-1.5">
-              <FileText className="h-3.5 w-3.5 text-[#7D39EB]" />
+              <FileText className="h-3.5 w-3.5 text-primary" />
               <span>Giải thích đáp án (Hiển thị sau khi làm bài)</span>
             </Label>
             <Textarea
@@ -284,7 +284,7 @@ export function QuizModal({
             <Button
               type="submit"
               disabled={isSubmitting}
-              className="h-8 px-4 text-xs font-bold bg-[#C6FF33] hover:bg-[#B5F51B] text-black shadow-xs"
+              className="h-8 px-4 text-xs font-bold bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] shadow-xs"
             >
               {isSubmitting ? "Đang lưu..." : "Thêm câu hỏi"}
             </Button>

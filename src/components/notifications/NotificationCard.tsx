@@ -49,81 +49,55 @@ export function NotificationCard({
     return `${diffDays} ngày trước`;
   };
 
-  // Icon theo loại
+  // Icon đơn sắc theo loại (chỉ giữ đỏ trầm cho deadline / warning)
   const getIcon = (type: NotificationType) => {
     switch (type) {
       case "warning":
-        return <AlertTriangle className="h-4 w-4 text-amber-500" />;
+        return <AlertTriangle className="h-4 w-4 text-rose-500" />;
       case "deadline":
-        return <Clock className="h-4 w-4 text-red-500" />;
+        return <Clock className="h-4 w-4 text-rose-500" />;
       case "attendance":
-        return <UserCheck className="h-4 w-4 text-[#7D39EB]" />;
+        return <UserCheck className="h-4 w-4 text-primary" />;
       case "success":
-        return <CheckCircle2 className="h-4 w-4 text-emerald-500" />;
+        return <CheckCircle2 className="h-4 w-4 text-primary" />;
       default:
-        return <Info className="h-4 w-4 text-blue-500" />;
+        return <Info className="h-4 w-4 text-muted-foreground" />;
     }
   };
 
-  // Badge phân loại
+  // Badge phân loại đơn sắc trung tính (bo góc vuông 5-10%, không pill loè loẹt)
   const getCategoryBadge = (cat: NotificationCategory) => {
-    switch (cat) {
-      case "attendance":
-        return (
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#7D39EB]/15 text-[#7D39EB] border border-[#7D39EB]/25">
-            Điểm danh
-          </span>
-        );
-      case "groups":
-        return (
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-500 border border-blue-500/25">
-            Đồ án nhóm
-          </span>
-        );
-      case "schedule":
-        return (
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#C6FF33]/20 text-[#C6FF33] border border-[#C6FF33]/30">
-            Lịch học
-          </span>
-        );
-      case "grades":
-        return (
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-500 border border-amber-500/25">
-            Điểm số GPA
-          </span>
-        );
-      default:
-        return (
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-zinc-500/15 text-zinc-400 border border-zinc-500/25">
-            Hệ thống
-          </span>
-        );
-    }
+    const labelMap: Record<NotificationCategory, string> = {
+      attendance: "Chuyên cần",
+      groups: "Đồ án nhóm",
+      schedule: "Lịch học",
+      grades: "Điểm số",
+      system: "Hệ thống",
+    };
+    return (
+      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-xs bg-muted/70 text-muted-foreground border border-border/80">
+        {labelMap[cat] || "Hệ thống"}
+      </span>
+    );
   };
 
   return (
     <Card
       className={cn(
-        "border transition-colors duration-200 rounded-lg shadow-xs hover:border-[#7D39EB]/40 group/notif",
+        "border transition-colors duration-200 rounded-lg hover:border-primary/45 group/notif",
         notification.read
           ? "bg-card/70 border-border/70"
-          : "bg-card border-[#7D39EB]/35 ring-1 ring-[#7D39EB]/20 shadow-md"
+          : "bg-card border-primary/40"
       )}
     >
-      <CardContent className="p-4 sm:p-4.5 flex items-start gap-3.5">
-        {/* Cột icon */}
+      <CardContent className="p-3.5 sm:p-4 flex items-start gap-3">
+        {/* Cột icon trung tính phẳng */}
         <div
           className={cn(
-            "h-9 w-9 rounded-lg border flex items-center justify-center shrink-0 mt-0.5",
-            notification.type === "warning"
-              ? "bg-amber-500/10 border-amber-500/25"
-              : notification.type === "deadline"
-              ? "bg-red-500/10 border-red-500/25"
-              : notification.type === "attendance"
-              ? "bg-[#7D39EB]/10 border-[#7D39EB]/25"
-              : notification.type === "success"
-              ? "bg-emerald-500/10 border-emerald-500/25"
-              : "bg-blue-500/10 border-blue-500/25"
+            "h-9 w-9 rounded-md border flex items-center justify-center shrink-0 mt-0.5",
+            notification.type === "warning" || notification.type === "deadline"
+              ? "bg-rose-500/10 border-rose-500/30"
+              : "bg-muted/50 border-border/80"
           )}
         >
           {getIcon(notification.type)}
@@ -134,14 +108,14 @@ export function NotificationCard({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 flex-wrap">
               {getCategoryBadge(notification.category)}
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-[11px] font-mono tabular-nums text-muted-foreground">
                 {getRelativeTime(notification.createdAt)}
               </span>
             </div>
 
             {/* Chấm tròn chưa đọc */}
             {!notification.read && (
-              <span className="h-2 w-2 rounded-full bg-[#C6FF33] ring-2 ring-background shrink-0" />
+              <span className="h-2 w-2 rounded-full bg-primary shrink-0" />
             )}
           </div>
 
@@ -149,8 +123,8 @@ export function NotificationCard({
             className={cn(
               "text-xs sm:text-sm mt-1.5 leading-snug",
               notification.read
-                ? "font-semibold text-foreground/90"
-                : "font-bold text-foreground"
+                ? "font-medium text-foreground/85"
+                : "font-semibold text-foreground"
             )}
           >
             {notification.title}
@@ -166,7 +140,7 @@ export function NotificationCard({
               <Link
                 href={notification.link}
                 onClick={() => onMarkAsRead(notification.id)}
-                className="inline-flex items-center gap-1 text-xs font-bold text-[#7D39EB] hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
               >
                 <span>Đi đến trang chi tiết</span>
                 <ArrowUpRight className="h-3.5 w-3.5" />
@@ -182,7 +156,7 @@ export function NotificationCard({
                   size="icon"
                   variant="ghost"
                   onClick={() => onMarkAsRead(notification.id)}
-                  className="h-7 w-7 rounded-md text-muted-foreground hover:text-emerald-500"
+                  className="h-7 w-7 rounded-md text-muted-foreground hover:text-primary"
                   title="Đánh dấu đã đọc"
                   aria-label="Đánh dấu đã đọc"
                 >

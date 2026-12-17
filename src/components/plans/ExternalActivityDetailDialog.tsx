@@ -278,7 +278,7 @@ export function ExternalActivityDetailDialog({
                   "h-8 w-8 rounded-md cursor-pointer",
                   addingTask
                     ? "border-border/80"
-                    : "bg-[#7D39EB] hover:bg-[#6826d4] text-white"
+                    : "bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33]"
                 )}
                 title="Thêm đầu việc / mốc mới"
                 aria-label="Thêm đầu việc"
@@ -296,7 +296,7 @@ export function ExternalActivityDetailDialog({
                   exit={{ opacity: 0, y: -4 }}
                   transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
                   onSubmit={handleCreateTask}
-                  className="pl-3 border-l-2 border-[#7D39EB] space-y-2.5 py-1"
+                  className="pl-3 border-l-2 border-primary space-y-2.5 py-1"
                 >
                   <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                     <div className="sm:col-span-8 space-y-1">
@@ -346,7 +346,7 @@ export function ExternalActivityDetailDialog({
                       <select
                         value={taskPriority}
                         onChange={(e) => setTaskPriority(e.target.value as StudyPriority)}
-                        className="w-full h-10 px-2.5 rounded-md border border-border/80 bg-background text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB]"
+                        className="w-full h-10 px-2.5 rounded-md border border-border/80 bg-background text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                       >
                         {Object.entries(STUDY_PRIORITIES).map(([k, meta]) => (
                           <option key={k} value={k}>
@@ -400,7 +400,7 @@ export function ExternalActivityDetailDialog({
                       type="submit"
                       size="sm"
                       disabled={submittingTask}
-                      className="h-8 px-3 rounded-md bg-[#7D39EB] hover:bg-[#6826d4] text-white text-xs font-semibold cursor-pointer"
+                      className="h-8 px-3 rounded-md bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33] text-xs font-semibold cursor-pointer"
                     >
                       {submittingTask ? "Đang thêm..." : "Thêm"}
                     </Button>
@@ -471,7 +471,7 @@ export function ExternalActivityDetailDialog({
                                 href={task.materialUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="text-[#7D39EB] hover:underline"
+                                className="text-primary hover:underline"
                               >
                                 Tài liệu
                               </a>
@@ -481,7 +481,7 @@ export function ExternalActivityDetailDialog({
                                 href={task.submissionUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="text-[#7D39EB] hover:underline"
+                                className="text-primary hover:underline"
                               >
                                 Nộp bài
                               </a>

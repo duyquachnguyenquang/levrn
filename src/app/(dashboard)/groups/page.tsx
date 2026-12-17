@@ -317,24 +317,17 @@ export default function GroupsPage() {
                 <div
                   key={group.id}
                   onClick={() => handleOpenDetail(group)}
-                  className="w-full rounded-lg border border-border/80 bg-card p-3 flex items-center justify-between gap-2.5 shadow-2xs hover:border-[#7D39EB]/40 transition-colors cursor-pointer"
+                  className="w-full rounded-lg border border-border/80 bg-card p-3 flex items-center justify-between gap-2.5 hover:border-primary/45 transition-colors cursor-pointer"
                 >
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <span
-                        className="w-14 h-5 inline-flex items-center justify-center font-mono font-bold text-[10px] rounded-md shrink-0 text-center truncate px-1"
-                        style={{
-                          backgroundColor: `${accentColor}20`,
-                          color: accentColor,
-                          border: `1px solid ${accentColor}40`,
-                        }}
-                      >
+                      <span className="w-14 h-5 inline-flex items-center justify-center font-mono font-semibold text-[10px] rounded-md shrink-0 text-center truncate px-1 bg-muted/70 text-foreground border border-border/80">
                         {group.subjectCode || "GRP"}
                       </span>
                       <div className="min-w-0 flex-1">
                         <MarqueeText
                           text={group.name}
-                          className="font-bold text-sm text-foreground"
+                          className="font-semibold text-sm text-foreground"
                         />
                       </div>
                     </div>
@@ -345,14 +338,7 @@ export default function GroupsPage() {
                       />
                     )}
                     <div className="flex items-center gap-2.5 text-[11px] text-muted-foreground font-mono pt-0.5">
-                      <span
-                        className="px-1.5 py-0.5 rounded-md text-[10px] font-sans font-bold border"
-                        style={{
-                          backgroundColor: `${statusMeta.color}18`,
-                          color: statusMeta.color,
-                          borderColor: `${statusMeta.color}40`,
-                        }}
-                      >
+                      <span className="px-1.5 py-0.5 rounded-md text-[10px] font-sans font-medium bg-muted/60 text-foreground border border-border/80">
                         {statusMeta.label}
                       </span>
                       <span className="inline-flex items-center gap-1">
@@ -372,7 +358,7 @@ export default function GroupsPage() {
                       variant="outline"
                       size="icon"
                       onClick={() => handleOpenEdit(group)}
-                      className="min-h-[40px] min-w-[40px] h-10 w-10 rounded-md border-border/80 text-muted-foreground hover:text-[#7D39EB] hover:border-[#7D39EB]/50 cursor-pointer"
+                      className="min-h-[40px] min-w-[40px] h-10 w-10 rounded-md border-border/80 text-muted-foreground hover:text-primary hover:border-primary/50 cursor-pointer"
                       title={`Chỉnh sửa nhóm ${group.name}`}
                       aria-label={`Chỉnh sửa nhóm ${group.name}`}
                     >
@@ -454,15 +440,10 @@ export default function GroupsPage() {
                         onClick={() => handleOpenDetail(group)}
                         className="group hover:bg-muted/30 transition-colors cursor-pointer"
                       >
-                        {/* Mã môn (w-14 h-6 giống bảng Môn học) */}
+                        {/* Mã môn đơn sắc trung tính (w-14 h-6 giống bảng Môn học) */}
                         <td className="py-3 px-3 whitespace-nowrap">
                           <span
-                            className="w-14 h-6 inline-flex items-center justify-center font-mono font-bold text-[11px] rounded-md shadow-2xs text-center truncate px-1"
-                            style={{
-                              backgroundColor: `${accentColor}20`,
-                              color: accentColor,
-                              border: `1px solid ${accentColor}40`,
-                            }}
+                            className="w-14 h-6 inline-flex items-center justify-center font-mono font-semibold text-[11px] rounded-md bg-muted/70 text-foreground border border-border/80 text-center truncate px-1"
                             title={group.subjectCode || "GRP"}
                           >
                             {group.subjectCode || "GRP"}
@@ -531,7 +512,7 @@ export default function GroupsPage() {
                               variant="outline"
                               size="icon"
                               onClick={() => handleOpenEdit(group)}
-                              className="h-8 w-8 rounded-md border-border/80 text-muted-foreground hover:text-[#7D39EB] hover:border-[#7D39EB]/50 cursor-pointer"
+                              className="h-8 w-8 rounded-md border-border/80 text-muted-foreground hover:text-primary hover:border-primary/50 cursor-pointer"
                               title={`Chỉnh sửa nhóm ${group.name}`}
                               aria-label={`Chỉnh sửa nhóm ${group.name}`}
                             >

@@ -188,11 +188,11 @@ export function GoogleCalendarModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[480px] rounded-lg border border-border bg-card p-0 overflow-hidden shadow-xl max-h-[90vh] flex flex-col [&>button.absolute]:hidden">
+      <DialogContent className="sm:max-w-[480px] rounded-lg border border-border bg-card p-0 overflow-hidden shadow-sm max-h-[90vh] flex flex-col [&>button.absolute]:hidden">
         {/* Header tuân thủ Rule 1.1 (Không có subtitle) & Rule 1.10 (Header 3 thành phần cùng hàng) */}
         <DialogHeader className="p-4 sm:p-5 border-b border-border/80 flex flex-row items-center justify-between space-y-0 shrink-0">
           <DialogTitle className="flex items-center gap-2 text-base font-bold text-foreground">
-            <CalendarSync className="w-5 h-5 text-[#7D39EB]" />
+            <CalendarSync className="w-5 h-5 text-primary" />
             Google Calendar
           </DialogTitle>
           <button
@@ -212,7 +212,7 @@ export function GoogleCalendarModal({
             <div
               className={`p-3 rounded-md text-xs font-semibold flex items-center gap-2 ${
                 message.type === "success"
-                  ? "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20"
+                  ? "bg-muted/60 text-primary border border-border/80"
                   : "bg-red-500/10 text-red-600 border border-red-500/20"
               }`}
             >
@@ -231,7 +231,7 @@ export function GoogleCalendarModal({
               variant="outline"
               className={`text-xs font-bold rounded-md px-2.5 py-0.5 ${
                 connected
-                  ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/30"
+                  ? "bg-muted/60 text-primary border-border/80"
                   : "bg-muted text-muted-foreground border-border"
               }`}
             >
@@ -263,7 +263,7 @@ export function GoogleCalendarModal({
                     placeholder="Tìm môn học..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="h-8 pl-8 pr-2.5 text-xs rounded-md border-border/80 bg-background focus-visible:ring-1 focus-visible:ring-[#7D39EB]"
+                    className="h-8 pl-8 pr-2.5 text-xs rounded-md border-border/80 bg-background focus-visible:ring-1 focus-visible:ring-primary"
                   />
                 </div>
 
@@ -278,7 +278,7 @@ export function GoogleCalendarModal({
                     disabled={localSubjects.length === 0 || isSyncing}
                     className={cn(
                       "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none",
-                      allSynced ? "bg-[#7D39EB]" : "bg-muted"
+                      allSynced ? "bg-primary" : "bg-muted"
                     )}
                     title={allSynced ? "Tắt tất cả" : "Bật tất cả"}
                   >
@@ -310,7 +310,7 @@ export function GoogleCalendarModal({
                         className={cn(
                           "p-2.5 rounded-lg border transition-colors flex items-center justify-between gap-3 cursor-pointer select-none",
                           isSynced
-                            ? "bg-card border-border hover:border-[#7D39EB]/40 shadow-2xs"
+                            ? "bg-card border-border hover:border-primary/40 shadow-2xs"
                             : "bg-muted/20 border-border/40 opacity-60 hover:opacity-90"
                         )}
                       >
@@ -334,8 +334,8 @@ export function GoogleCalendarModal({
                           className={cn(
                             "h-5 w-5 rounded-md border flex items-center justify-center transition-colors shrink-0",
                             isSynced
-                              ? "bg-[#7D39EB] border-[#7D39EB] text-white shadow-2xs"
-                              : "border-border bg-background hover:border-[#7D39EB]/50"
+                              ? "bg-primary border-primary text-white shadow-2xs"
+                              : "border-border bg-background hover:border-primary/50"
                           )}
                           title={isSynced ? "Bỏ chọn môn này" : "Chọn đồng bộ môn này"}
                         >
@@ -365,7 +365,7 @@ export function GoogleCalendarModal({
                 href="https://calendar.google.com"
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs text-[#7D39EB] font-bold hover:underline py-1.5 cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs text-primary font-bold hover:underline py-1.5 cursor-pointer"
                 title="Mở Google Calendar trên tab mới"
               >
                 <span>Google Calendar</span>
@@ -390,7 +390,7 @@ export function GoogleCalendarModal({
                   onClick={handleSyncAll}
                   disabled={isSyncing || isDisconnecting}
                   title="Đồng bộ lịch lên Google Calendar"
-                  className="bg-[#7D39EB] hover:bg-[#6C2BD9] text-white rounded-md font-bold text-xs h-9 px-4 cursor-pointer"
+                  className="bg-primary hover:bg-[#6C2BD9] text-white rounded-md font-bold text-xs h-9 px-4 cursor-pointer"
                 >
                   <RefreshCw className={cn("w-3.5 h-3.5 mr-1.5", isSyncing && "animate-spin")} />
                   {isSyncing ? "Đang đồng bộ..." : "Đồng bộ"}
@@ -403,7 +403,7 @@ export function GoogleCalendarModal({
                 type="button"
                 onClick={handleConnect}
                 disabled={isLoading}
-                className="bg-[#7D39EB] hover:bg-[#6C2BD9] text-white rounded-md font-bold text-xs h-9 px-4 cursor-pointer"
+                className="bg-primary hover:bg-[#6C2BD9] text-white rounded-md font-bold text-xs h-9 px-4 cursor-pointer"
               >
                 <CalendarSync className="w-4 h-4 mr-2" />
                 Kết nối Google Calendar

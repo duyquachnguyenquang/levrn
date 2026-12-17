@@ -381,7 +381,7 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
                             <CheckCircle2
                               className={cn(
                                 "h-3.5 w-3.5",
-                                googleConnected ? "text-emerald-500" : "text-muted-foreground"
+                                googleConnected ? "text-primary" : "text-muted-foreground"
                               )}
                             />
                             <span>Tài khoản Google</span>

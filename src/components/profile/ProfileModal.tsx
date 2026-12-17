@@ -84,7 +84,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl max-h-[90vh] flex flex-col p-0 overflow-hidden rounded-lg border-border shadow-2xl [&>button.absolute]:hidden">
+      <DialogContent className="max-w-xl max-h-[90vh] flex flex-col p-0 overflow-hidden rounded-lg border-border shadow-sm [&>button.absolute]:hidden">
         {/* Header 3 thành phần cùng hàng: Tiêu đề, Nút Bút chì / Mắt, Nút Thoát */}
         <div className="px-5 py-3.5 border-b border-border/60 shrink-0 bg-card flex items-center justify-between gap-3">
           <DialogTitle className="text-base sm:text-lg font-bold text-foreground tracking-tight">
@@ -105,7 +105,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
               className={cn(
                 "h-8 w-8 rounded-md border border-border/80 flex items-center justify-center transition-colors",
                 isEditing
-                  ? "bg-[#7D39EB] text-white hover:bg-[#6D28D9] border-[#7D39EB]"
+                  ? "bg-[#C6FF33] text-[#7D39EB] hover:bg-[#b8f224] border border-[#C6FF33] border-primary"
                   : "bg-background hover:bg-muted text-muted-foreground hover:text-foreground"
               )}
               title={isEditing ? "Chuyển sang chế độ xem" : "Chỉnh sửa thông tin"}
@@ -147,7 +147,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
                   {formData.fullName}
                 </h3>
                 {formData.studentId && (
-                  <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-[#7D39EB]/15 text-[#7D39EB] border border-[#7D39EB]/30">
+                  <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-primary/15 text-primary border border-primary/30">
                     {formData.studentId}
                   </span>
                 )}
@@ -428,7 +428,7 @@ export function ProfileModal({ open, onOpenChange }: ProfileModalProps) {
               form="profile-form"
               size="sm"
               disabled={isSaving || !formData.fullName.trim()}
-              className="h-8 text-xs font-bold rounded-md bg-[#7D39EB] text-white hover:bg-[#6D28D9] shadow-xs"
+              className="h-8 text-xs font-bold rounded-md bg-[#C6FF33] text-[#7D39EB] hover:bg-[#b8f224] border border-[#C6FF33] shadow-xs"
             >
               {isSaving ? "Đang lưu..." : "Lưu thay đổi"}
             </Button>

@@ -153,8 +153,8 @@ export function TaskListView({
               className={cn(
                 "w-full rounded-lg border p-3 flex items-center justify-between gap-2.5 shadow-2xs transition-colors cursor-pointer",
                 isOverdue
-                  ? "border-destructive/60 bg-destructive/[0.07] hover:border-destructive"
-                  : "border-border/80 bg-card hover:border-[#7D39EB]/40",
+                  ? "border-rose-500/50 bg-rose-500/[0.06] hover:border-rose-500"
+                  : "border-border/80 bg-card hover:border-primary/45",
                 isDone && "opacity-70"
               )}
             >
@@ -168,8 +168,8 @@ export function TaskListView({
                   className={cn(
                     "mt-0.5 h-5 w-5 rounded flex items-center justify-center border transition-colors cursor-pointer shrink-0",
                     isDone
-                      ? "bg-[#C6FF33] border-[#C6FF33] text-black"
-                      : "border-border/80 bg-background hover:border-[#C6FF33]"
+                      ? "bg-[#C6FF33] border-[#C6FF33] text-[#7D39EB]"
+                      : "border-border/80 bg-background hover:border-primary"
                   )}
                   title={isDone ? "Đánh dấu chưa xong" : "Đánh dấu đã hoàn thành"}
                   aria-label={isDone ? "Đánh dấu chưa xong" : "Đánh dấu đã hoàn thành"}
@@ -181,28 +181,14 @@ export function TaskListView({
 
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span
-                      className="w-14 h-5 inline-flex items-center justify-center font-mono font-bold text-[10px] rounded-md shrink-0 text-center truncate px-1"
-                      style={{
-                        backgroundColor: `${subColor}20`,
-                        color: subColor,
-                        border: `1px solid ${subColor}40`,
-                      }}
-                    >
+                    <span className="w-14 h-5 inline-flex items-center justify-center font-mono font-semibold text-[10px] rounded-md shrink-0 text-center truncate px-1 bg-muted/70 text-foreground border border-border/80">
                       {sub?.code || "MÔN"}
                     </span>
-                    <span
-                      className="px-1.5 py-0.5 rounded-md text-[10px] font-bold border shrink-0"
-                      style={{
-                        backgroundColor: clsMeta.bgColor,
-                        borderColor: clsMeta.borderColor,
-                        color: clsMeta.color,
-                      }}
-                    >
+                    <span className="px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-muted/60 text-muted-foreground border border-border/70 shrink-0">
                       {clsMeta.shortLabel}
                     </span>
                     {isOverdue && (
-                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-destructive/15 text-destructive border border-destructive/40 shrink-0">
+                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-rose-500/10 text-rose-500 border border-rose-500/35 shrink-0">
                         <AlertTriangle className="h-2.5 w-2.5" />
                         Quá hạn
                       </span>
@@ -213,7 +199,7 @@ export function TaskListView({
                     <MarqueeText
                       text={task.title}
                       className={cn(
-                        "font-bold text-sm text-foreground",
+                        "font-semibold text-sm text-foreground",
                         isDone && "line-through text-muted-foreground"
                       )}
                     />
@@ -228,8 +214,8 @@ export function TaskListView({
                         </span>
                       )}
                       {showDuration && (
-                        <span className="inline-flex items-center gap-1 text-foreground font-semibold">
-                          <Clock className="h-3 w-3 text-[#7D39EB]" />
+                        <span className="inline-flex items-center gap-1 text-foreground font-medium">
+                          <Clock className="h-3 w-3 text-muted-foreground" />
                           {task.durationMinutes}p
                         </span>
                       )}
@@ -245,7 +231,7 @@ export function TaskListView({
                 {(normalizedCls === "quiz" || normalizedCls === "review") && (
                   <Link
                     href={`/plans/${task.id}/quiz`}
-                    className="relative min-h-[40px] min-w-[40px] h-10 w-10 rounded-md inline-flex items-center justify-center bg-[#C6FF33]/15 text-[#1F3E00] dark:text-[#C6FF33] hover:bg-[#C6FF33] hover:text-black border border-[#C6FF33]/40 transition-colors"
+                    className="relative min-h-[40px] min-w-[40px] h-10 w-10 rounded-md inline-flex items-center justify-center bg-[#C6FF33] text-[#7D39EB] hover:bg-[#b8f224] border border-[#C6FF33] transition-colors"
                     title={`Ôn tập trắc nghiệm (${task.quizQuestions?.length || 0} câu)`}
                     aria-label="Ôn tập trắc nghiệm"
                   >
@@ -257,7 +243,7 @@ export function TaskListView({
                   variant="outline"
                   size="icon"
                   onClick={() => onEditTask(task)}
-                  className="min-h-[40px] min-w-[40px] h-10 w-10 rounded-md border-border/80 text-muted-foreground hover:text-[#7D39EB] hover:border-[#7D39EB]/50 cursor-pointer"
+                  className="min-h-[40px] min-w-[40px] h-10 w-10 rounded-md border-border/80 text-muted-foreground hover:text-primary hover:border-primary/50 cursor-pointer"
                   title="Chỉnh sửa nhiệm vụ"
                   aria-label="Chỉnh sửa nhiệm vụ"
                 >
@@ -350,8 +336,8 @@ export function TaskListView({
                         className={cn(
                           "h-5 w-5 rounded inline-flex items-center justify-center border transition-colors cursor-pointer",
                           isDone
-                            ? "bg-[#C6FF33] border-[#C6FF33] text-black"
-                            : "border-border/80 bg-background hover:border-[#C6FF33]"
+                            ? "bg-[#C6FF33] border-[#C6FF33] text-[#7D39EB]"
+                            : "border-border/80 bg-background hover:border-primary"
                         )}
                         title={isDone ? "Đánh dấu chưa xong" : "Đánh dấu đã hoàn thành"}
                         aria-label={isDone ? "Đánh dấu chưa xong" : "Đánh dấu đã hoàn thành"}
@@ -362,32 +348,22 @@ export function TaskListView({
                       </button>
                     </td>
 
-                    {/* Mã môn (w-14 cố định giống bảng Môn học) */}
+                    {/* Mã môn đơn sắc trung tính (w-14 cố định giống bảng Môn học) */}
                     <td className="py-3 px-2 whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => onEditTask(task)}
-                        className="w-14 h-6 inline-flex items-center justify-center font-mono font-bold text-[11px] rounded-md shadow-2xs active:scale-95 transition-colors cursor-pointer text-center truncate px-1"
-                        style={{
-                          backgroundColor: `${subColor}20`,
-                          color: subColor,
-                          border: `1px solid ${subColor}40`,
-                        }}
+                        className="w-14 h-6 inline-flex items-center justify-center font-mono font-semibold text-[11px] rounded-md bg-muted/70 text-foreground border border-border/80 hover:border-primary/50 hover:text-primary active:scale-95 transition-colors cursor-pointer text-center truncate px-1"
                         title={sub ? `[${sub.code}] ${sub.name}` : "Môn học"}
                       >
                         {sub?.code || "MÔN"}
                       </button>
                     </td>
 
-                    {/* Phân loại (đưa lên trước cột Nhiệm vụ) */}
+                    {/* Phân loại đơn sắc trung tính */}
                     <td className="py-3 px-2.5 whitespace-nowrap">
                       <span
-                        className="inline-flex items-center justify-center px-2 py-0.5 rounded-md text-[11px] font-bold border max-w-full truncate"
-                        style={{
-                          backgroundColor: clsMeta.bgColor,
-                          borderColor: clsMeta.borderColor,
-                          color: clsMeta.color,
-                        }}
+                        className="inline-flex items-center justify-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-muted/60 text-muted-foreground border border-border/70 max-w-full truncate"
                         title={clsMeta.label}
                       >
                         {clsMeta.label}
@@ -401,23 +377,23 @@ export function TaskListView({
                           type="button"
                           onClick={() => onEditTask(task)}
                           className={cn(
-                            "font-bold text-sm transition-colors text-left flex-1 min-w-0 cursor-pointer",
+                            "font-semibold text-sm transition-colors text-left flex-1 min-w-0 cursor-pointer",
                             isOverdue
-                              ? "text-destructive hover:text-destructive/80"
-                              : "text-foreground hover:text-[#7D39EB] group-hover:text-[#7D39EB]"
+                              ? "text-rose-500 hover:text-rose-400"
+                              : "text-foreground hover:text-primary group-hover:text-primary"
                           )}
                           title={task.title}
                         >
                           <MarqueeText
                             text={task.title}
                             className={cn(
-                              "font-bold text-sm",
+                              "font-semibold text-sm",
                               isDone && "line-through text-muted-foreground"
                             )}
                           />
                         </button>
                         {isOverdue && (
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-destructive/15 text-destructive border border-destructive/40 shrink-0">
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-rose-500/10 text-rose-500 border border-rose-500/35 shrink-0">
                             <AlertTriangle className="h-3 w-3" />
                             Quá hạn
                           </span>
@@ -458,12 +434,12 @@ export function TaskListView({
                             <PopoverTrigger asChild>
                               <button
                                 type="button"
-                                className="relative h-8 w-8 rounded-md inline-flex items-center justify-center bg-cyan-500/10 text-cyan-500 hover:bg-cyan-500/20 border border-cyan-500/30 transition-colors active:scale-95 cursor-pointer"
+                                className="relative h-8 w-8 rounded-md inline-flex items-center justify-center bg-muted/50 text-muted-foreground hover:text-primary hover:bg-primary/10 border border-border/80 hover:border-primary/40 transition-colors active:scale-95 cursor-pointer"
                                 title={`${materialsCount} tài liệu đính kèm`}
                                 aria-label={`${materialsCount} tài liệu đính kèm`}
                               >
                                 <FolderArchive className="h-3.5 w-3.5" />
-                                <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-cyan-500 text-black text-[9px] font-mono font-bold flex items-center justify-center">
+                                <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-xs bg-[#C6FF33] text-[#7D39EB] text-[9px] font-mono font-bold flex items-center justify-center">
                                   {materialsCount}
                                 </span>
                               </button>
@@ -471,14 +447,14 @@ export function TaskListView({
                             <PopoverContent
                               align="end"
                               side="bottom"
-                              className="w-64 p-2 rounded-lg border border-border/80 bg-card text-foreground shadow-2xl z-50 space-y-1"
+                              className="w-64 p-2 rounded-lg border border-border/80 bg-card text-foreground shadow-sm z-50 space-y-1"
                             >
-                              <div className="px-2 py-1 text-[10px] font-bold text-muted-foreground border-b border-border/50 mb-1 flex items-center justify-between">
+                              <div className="px-2 py-1 text-[10px] font-semibold text-muted-foreground border-b border-border/50 mb-1 flex items-center justify-between">
                                 <span className="flex items-center gap-1.5">
-                                  <FolderArchive className="h-3 w-3 text-cyan-400" />
+                                  <FolderArchive className="h-3 w-3 text-muted-foreground" />
                                   <span>Tài liệu đính kèm</span>
                                 </span>
-                                <span className="font-mono text-[10px] font-bold bg-cyan-500/20 text-cyan-400 px-1.5 rounded-full">
+                                <span className="font-mono text-[10px] font-semibold bg-muted text-foreground px-1.5 rounded-xs">
                                   {materialsCount}
                                 </span>
                               </div>
@@ -489,13 +465,13 @@ export function TaskListView({
                                     href={m.url}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="flex items-center justify-between gap-2 p-1.5 rounded-md text-xs font-semibold hover:bg-[#7D39EB]/15 hover:text-[#C6FF33] transition-colors group/mat"
+                                    className="flex items-center justify-between gap-2 p-1.5 rounded-md text-xs font-medium hover:bg-primary/10 hover:text-primary transition-colors group/mat"
                                   >
                                     <div className="flex items-center gap-1.5 truncate min-w-0">
-                                      <ExternalLink className="h-3 w-3 shrink-0 text-cyan-400 group-hover/mat:text-[#C6FF33]" />
+                                      <ExternalLink className="h-3 w-3 shrink-0 text-muted-foreground group-hover/mat:text-primary" />
                                       <span className="truncate">{m.title || m.url}</span>
                                     </div>
-                                    <ArrowRight className="h-3 w-3 opacity-0 group-hover/mat:opacity-100 shrink-0 text-[#C6FF33] transition-opacity" />
+                                    <ArrowRight className="h-3 w-3 opacity-0 group-hover/mat:opacity-100 shrink-0 text-primary transition-opacity" />
                                   </a>
                                 ))}
                               </div>
@@ -512,7 +488,7 @@ export function TaskListView({
                             href={task.submissionUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="h-8 w-8 rounded-md inline-flex items-center justify-center bg-[#7D39EB]/10 text-[#7D39EB] hover:bg-[#7D39EB]/20 border border-[#7D39EB]/30 transition-colors active:scale-95"
+                            className="h-8 w-8 rounded-md inline-flex items-center justify-center bg-muted/50 text-muted-foreground hover:text-primary hover:bg-primary/10 border border-border/80 hover:border-primary/40 transition-colors active:scale-95"
                             title={`Mở link nộp bài: ${task.submissionUrl}`}
                             aria-label="Mở link nộp bài"
                           >
@@ -528,13 +504,13 @@ export function TaskListView({
                         {(normalizedCls === "quiz" || normalizedCls === "review") && (
                           <Link
                             href={`/plans/${task.id}/quiz`}
-                            className="relative h-8 w-8 rounded-md inline-flex items-center justify-center bg-[#C6FF33]/15 text-[#1F3E00] dark:text-[#C6FF33] hover:bg-[#C6FF33] hover:text-black border border-[#C6FF33]/40 transition-colors active:scale-95"
+                            className="relative h-8 w-8 rounded-md inline-flex items-center justify-center bg-[#C6FF33] text-[#7D39EB] hover:bg-[#b8f224] border border-[#C6FF33] transition-colors active:scale-95"
                             title={`Ôn tập trắc nghiệm (${task.quizQuestions?.length || 0} câu)`}
                             aria-label={`Ôn tập trắc nghiệm: ${task.title}`}
                           >
                             <Play className="h-3.5 w-3.5 fill-current" />
                             {(task.quizQuestions?.length || 0) > 0 && (
-                              <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[#7D39EB] text-white text-[9px] font-mono font-bold flex items-center justify-center">
+                              <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-xs bg-foreground text-background text-[9px] font-mono font-semibold flex items-center justify-center">
                                 {task.quizQuestions!.length}
                               </span>
                             )}
@@ -545,7 +521,7 @@ export function TaskListView({
                           variant="outline"
                           size="icon"
                           onClick={() => onEditTask(task)}
-                          className="h-8 w-8 rounded-md border-border/80 text-muted-foreground hover:text-[#7D39EB] hover:border-[#7D39EB]/50 cursor-pointer"
+                          className="h-8 w-8 rounded-md border-border/80 text-muted-foreground hover:text-primary hover:border-primary/50 cursor-pointer"
                           title={`Chỉnh sửa: ${task.title}`}
                           aria-label={`Chỉnh sửa: ${task.title}`}
                         >

@@ -58,11 +58,11 @@ export function CreateNotificationModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md rounded-lg border-border shadow-2xl p-5">
+      <DialogContent className="max-w-md rounded-lg border-border shadow-sm p-5">
         <DialogHeader className="pb-3 border-b border-border/60">
-          <DialogTitle className="text-base font-bold text-foreground flex items-center gap-2">
-            <Bell className="h-4 w-4 text-[#7D39EB]" />
-            Tạo lời nhắc / Thông báo mới
+          <DialogTitle className="text-base font-semibold text-foreground flex items-center gap-2">
+            <Bell className="h-4 w-4 text-muted-foreground" />
+            Tạo lời nhắc
           </DialogTitle>
         </DialogHeader>
 
@@ -70,7 +70,7 @@ export function CreateNotificationModal({
           {/* Tiêu đề thông báo */}
           <div className="space-y-1.5">
             <Label htmlFor="notif-title" className="text-xs font-bold text-foreground flex items-center gap-1.5">
-              <Bell className="h-3.5 w-3.5 text-[#7D39EB]" />
+              <Bell className="h-3.5 w-3.5 text-muted-foreground" />
               <span>Tiêu đề thông báo</span>
               <span className="text-destructive">*</span>
             </Label>
@@ -88,13 +88,13 @@ export function CreateNotificationModal({
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                <Tag className="h-3.5 w-3.5 text-[#7D39EB]" />
+                <Tag className="h-3.5 w-3.5 text-muted-foreground" />
                 <span>Phân loại</span>
               </Label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as NotificationCategory)}
-                className="w-full h-9 text-xs px-3 rounded-lg bg-card border border-border/80 text-foreground focus:outline-none focus:ring-1 focus:ring-[#7D39EB]"
+                className="w-full h-9 text-xs px-3 rounded-md bg-card border border-border/80 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               >
                 <option value="system">Hệ thống</option>
                 <option value="attendance">Điểm danh</option>
@@ -106,13 +106,13 @@ export function CreateNotificationModal({
 
             <div className="space-y-1.5">
               <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                <Flag className="h-3.5 w-3.5 text-[#7D39EB]" />
+                <Flag className="h-3.5 w-3.5 text-muted-foreground" />
                 <span>Mức độ</span>
               </Label>
               <select
                 value={type}
                 onChange={(e) => setType(e.target.value as NotificationType)}
-                className="w-full h-9 text-xs px-3 rounded-lg bg-card border border-border/80 text-foreground focus:outline-none focus:ring-1 focus:ring-[#7D39EB]"
+                className="w-full h-9 text-xs px-3 rounded-md bg-card border border-border/80 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               >
                 <option value="info">Thông tin (Info)</option>
                 <option value="warning">Cảnh báo (Warning)</option>
@@ -125,7 +125,7 @@ export function CreateNotificationModal({
           {/* Nội dung chi tiết */}
           <div className="space-y-1.5">
             <Label htmlFor="notif-msg" className="text-xs font-bold text-foreground flex items-center gap-1.5">
-              <FileText className="h-3.5 w-3.5 text-[#7D39EB]" />
+              <FileText className="h-3.5 w-3.5 text-muted-foreground" />
               <span>Nội dung thông báo</span>
               <span className="text-destructive">*</span>
             </Label>
@@ -143,7 +143,7 @@ export function CreateNotificationModal({
           {/* Đường dẫn liên kết tuỳ chọn */}
           <div className="space-y-1.5">
             <Label htmlFor="notif-link" className="text-xs font-bold text-foreground flex items-center gap-1.5">
-              <Link2 className="h-3.5 w-3.5 text-[#7D39EB]" />
+              <Link2 className="h-3.5 w-3.5 text-muted-foreground" />
               <span>Đường dẫn liên kết (tuỳ chọn)</span>
             </Label>
             <Input
@@ -167,7 +167,7 @@ export function CreateNotificationModal({
             <Button
               type="submit"
               disabled={!title.trim() || !message.trim()}
-              className="text-xs h-8 bg-[#7D39EB] hover:bg-[#6D28D9] text-white font-bold"
+              className="text-xs h-8 bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33] font-semibold"
             >
               Tạo thông báo
             </Button>

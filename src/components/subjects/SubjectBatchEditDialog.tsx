@@ -332,12 +332,12 @@ export function SubjectBatchEditDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[700px] max-h-[92vh] flex flex-col p-4 sm:p-6 border-border shadow-2xl rounded-lg bg-card [&>button.absolute]:hidden">
+      <DialogContent className="sm:max-w-[700px] max-h-[92vh] flex flex-col p-4 sm:p-6 border-border shadow-sm rounded-lg bg-card [&>button.absolute]:hidden">
         {/* HEADER: Tiêu đề và nút đóng cùng một hàng, đồng kích thước h-8 w-8 */}
         <DialogHeader className="pb-3 border-b border-border/50 shrink-0">
           <div className="flex items-center justify-between gap-3">
             <DialogTitle className="flex items-center gap-2 text-base sm:text-lg font-bold text-foreground">
-              <div className="h-8 w-8 rounded-md bg-[#7D39EB]/15 flex items-center justify-center text-[#7D39EB] shrink-0">
+              <div className="h-8 w-8 rounded-md bg-primary/15 flex items-center justify-center text-primary shrink-0">
                 <Layers className="h-4 w-4" />
               </div>
               <span className="truncate">Chỉnh sửa hàng loạt</span>
@@ -362,7 +362,7 @@ export function SubjectBatchEditDialog({
 
         {/* THÔNG BÁO KẾT QUẢ NẾU CÓ */}
         {successMessage && (
-          <div className="mt-2 p-2.5 rounded-md bg-emerald-500/10 border border-emerald-500/30 flex items-center gap-2 text-xs font-bold text-emerald-600 dark:text-emerald-400 animate-in fade-in-50">
+          <div className="mt-2 p-2.5 rounded-md bg-muted/60 border border-border/80 flex items-center gap-2 text-xs font-bold text-primary animate-in fade-in-50">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             <span>{successMessage}</span>
           </div>
@@ -382,13 +382,13 @@ export function SubjectBatchEditDialog({
             {/* Chọn Hạng mục */}
             <div className="space-y-1.5">
               <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                <Tag className="w-3.5 h-3.5 text-[#7D39EB]" />
+                <Tag className="w-3.5 h-3.5 text-primary" />
                 <span>Hạng mục</span>
               </Label>
               <select
                 value={selectedField}
                 onChange={(e) => setSelectedField(e.target.value as BatchFieldCategory)}
-                className="w-full h-9 rounded-md border border-border bg-background px-2.5 text-xs font-bold text-foreground focus:outline-hidden focus:ring-1 focus:ring-[#7D39EB]"
+                className="w-full h-9 rounded-md border border-border bg-background px-2.5 text-xs font-bold text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
               >
                 <option value="campus">Cơ sở học & Google Maps</option>
                 <option value="shift">Ca học & Giờ học</option>
@@ -406,7 +406,7 @@ export function SubjectBatchEditDialog({
             {/* Chọn Giá trị tương ứng */}
             <div className="space-y-1.5">
               <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-[#7D39EB]" />
+                <Sparkles className="w-3.5 h-3.5 text-primary" />
                 <span>Giá trị</span>
               </Label>
 
@@ -415,7 +415,7 @@ export function SubjectBatchEditDialog({
                   <select
                     value={campusId}
                     onChange={(e) => setCampusId(e.target.value)}
-                    className="w-full h-9 rounded-md border border-border bg-background px-2.5 text-xs font-bold text-foreground focus:outline-hidden focus:ring-1 focus:ring-[#7D39EB]"
+                    className="w-full h-9 rounded-md border border-border bg-background px-2.5 text-xs font-bold text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
                   >
                     {CAMPUSES.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -430,7 +430,7 @@ export function SubjectBatchEditDialog({
                   <select
                     value={shiftId}
                     onChange={(e) => setShiftId(Number(e.target.value))}
-                    className="w-full h-9 rounded-md border border-border bg-background px-2.5 text-xs font-bold text-foreground focus:outline-hidden focus:ring-1 focus:ring-[#7D39EB]"
+                    className="w-full h-9 rounded-md border border-border bg-background px-2.5 text-xs font-bold text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
                   >
                     {STUDY_SHIFTS.map((s) => (
                       <option key={s.id} value={s.id}>
@@ -446,7 +446,7 @@ export function SubjectBatchEditDialog({
                     <select
                       value={semesterValue}
                       onChange={(e) => setSemesterValue(e.target.value)}
-                      className="w-full h-9 rounded-md border border-border bg-background px-2.5 text-xs font-bold text-foreground focus:outline-hidden focus:ring-1 focus:ring-[#7D39EB]"
+                      className="w-full h-9 rounded-md border border-border bg-background px-2.5 text-xs font-bold text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
                     >
                       {allSemesterOptions.map((sem) => (
                         <option key={sem} value={sem}>
@@ -463,7 +463,7 @@ export function SubjectBatchEditDialog({
                   <select
                     value={categoryValue}
                     onChange={(e) => setCategoryValue(e.target.value as SubjectCategory)}
-                    className="w-full h-9 rounded-md border border-border bg-background px-2.5 text-xs font-bold text-foreground focus:outline-hidden focus:ring-1 focus:ring-[#7D39EB]"
+                    className="w-full h-9 rounded-md border border-border bg-background px-2.5 text-xs font-bold text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
                   >
                     {SUBJECT_CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
@@ -483,7 +483,7 @@ export function SubjectBatchEditDialog({
                         onClick={() => setCreditsValue(tc)}
                         className={`flex-1 h-9 rounded-md text-xs font-bold border transition-colors ${
                           creditsValue === tc
-                            ? "bg-[#7D39EB] text-white border-[#7D39EB] shadow-xs"
+                            ? "bg-[#C6FF33] text-[#7D39EB] border border-[#C6FF33] border-primary shadow-xs"
                             : "bg-background border-border/80 text-foreground hover:bg-muted"
                         }`}
                         title={tc === 0 ? "Môn điều kiện (không tính GPA)" : `${tc} tín chỉ`}
@@ -504,7 +504,7 @@ export function SubjectBatchEditDialog({
                         onClick={() => setTotalWeeksValue(w)}
                         className={`flex-1 h-9 rounded-md text-xs font-bold border transition-colors ${
                           totalWeeksValue === w
-                            ? "bg-[#7D39EB] text-white border-[#7D39EB] shadow-xs"
+                            ? "bg-[#C6FF33] text-[#7D39EB] border border-[#C6FF33] border-primary shadow-xs"
                             : "bg-background border-border/80 text-foreground hover:bg-muted"
                         }`}
                       >
@@ -594,10 +594,10 @@ export function SubjectBatchEditDialog({
             {/* Header: Tiêu đề + 2 nút thao tác 'Tất cả' & 'Chưa có' ngang hàng căn phải chuẩn Rule 1.13 */}
             <div className="flex items-center justify-between gap-2">
               <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                <CheckSquare className="w-3.5 h-3.5 text-[#7D39EB]" />
+                <CheckSquare className="w-3.5 h-3.5 text-primary" />
                 <span>
                   Chọn môn học (
-                  <strong className="text-[#7D39EB] font-bold">
+                  <strong className="text-primary font-bold">
                     {selectedSubjectIds.length}
                   </strong>
                   /{filteredSubjects.length})
@@ -621,7 +621,7 @@ export function SubjectBatchEditDialog({
                   variant="outline"
                   size="sm"
                   onClick={handleSelectMissing}
-                  className="h-7 px-2.5 text-xs font-bold rounded-md border-border/80 hover:border-[#7D39EB]/50 hover:bg-[#7D39EB]/10 hover:text-[#7D39EB] transition-colors active:scale-95"
+                  className="h-7 px-2.5 text-xs font-bold rounded-md border-border/80 hover:border-primary/50 hover:bg-primary/10 hover:text-primary transition-colors active:scale-95"
                   title="Tự động chọn những môn chưa có thông tin ở hạng mục này"
                 >
                   Chưa có
@@ -636,7 +636,7 @@ export function SubjectBatchEditDialog({
                 placeholder="Tìm môn theo tên hoặc mã môn..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="h-9 pl-8 pr-8 text-xs rounded-md w-full border-border/80 bg-background focus-visible:ring-1 focus-visible:ring-[#7D39EB]"
+                className="h-9 pl-8 pr-8 text-xs rounded-md w-full border-border/80 bg-background focus-visible:ring-1 focus-visible:ring-primary"
               />
               {searchQuery && (
                 <button
@@ -670,7 +670,7 @@ export function SubjectBatchEditDialog({
                       onClick={() => toggleSelectSubject(sub.id)}
                       className={`p-2 rounded-md border transition-colors cursor-pointer flex items-center justify-between gap-2.5 select-none ${
                         isChecked
-                          ? "bg-[#7D39EB]/10 border-[#7D39EB]/50 text-foreground shadow-2xs"
+                          ? "bg-primary/10 border-primary/50 text-foreground shadow-2xs"
                           : "bg-card/50 border-border/60 hover:bg-muted/40 text-foreground"
                       }`}
                     >
@@ -679,7 +679,7 @@ export function SubjectBatchEditDialog({
                         <div
                           className={`h-4.5 w-4.5 rounded flex items-center justify-center shrink-0 border transition-colors ${
                             isChecked
-                              ? "bg-[#7D39EB] border-[#7D39EB] text-white"
+                              ? "bg-primary border-primary text-white"
                               : "border-border bg-background"
                           }`}
                         >
@@ -710,9 +710,9 @@ export function SubjectBatchEditDialog({
 
                         {isChecked && (
                           <>
-                            <ArrowRight className="h-3 w-3 text-[#7D39EB] shrink-0" />
+                            <ArrowRight className="h-3 w-3 text-primary shrink-0" />
                             <span
-                              className="font-bold text-[#7D39EB] max-w-[110px] sm:max-w-[140px] truncate"
+                              className="font-bold text-primary max-w-[110px] sm:max-w-[140px] truncate"
                               title={`Mới: ${newVal}`}
                             >
                               {newVal}
@@ -744,7 +744,7 @@ export function SubjectBatchEditDialog({
             type="button"
             onClick={handleApplyBatch}
             disabled={isSubmitting || selectedSubjectIds.length === 0}
-            className="h-9 px-4 rounded-md text-xs font-bold bg-[#C6FF33] hover:bg-[#B5F51B] text-black shadow-md transition-colors active:scale-95 flex items-center gap-1.5 disabled:opacity-50"
+            className="h-9 px-4 rounded-md text-xs font-bold bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] shadow-md transition-colors active:scale-95 flex items-center gap-1.5 disabled:opacity-50"
           >
             {isSubmitting ? (
               <span>Đang cập nhật...</span>

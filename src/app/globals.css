@@ -114,8 +114,43 @@
   .levrn-cta {
     @apply bg-[#C6FF33] text-[#7D39EB] hover:bg-[#b8f224] border border-[#C6FF33] font-semibold transition-colors duration-150;
   }
+  .levrn-skeleton {
+    position: relative;
+    overflow: hidden;
+    background-color: hsl(var(--muted) / 0.72);
+  }
+  .levrn-skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.08) 50%,
+      transparent 100%
+    );
+    animation: levrn-shimmer 1.15s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+  :root:not(.dark) .levrn-skeleton::after {
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.55) 50%,
+      transparent 100%
+    );
+  }
   .tech-interactive {
     @apply transition-transform duration-150 active:scale-95 cursor-pointer;
+  }
+}
+
+@keyframes levrn-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
   }
 }
 

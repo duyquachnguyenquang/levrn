@@ -59,3 +59,11 @@ Mọi màn hình, component, modal, bảng dữ liệu và trang mới trong d�
   2. **Nút Sắp xếp (Icon-only `<ArrowUpDown />`):** `min-h-[40px] min-w-[40px] h-10 w-10 sm:min-h-0 sm:min-w-0 sm:h-9 sm:w-9 rounded-md border border-border/80 bg-card shrink-0`, mở `Popover` chọn tiêu chí sắp xếp; nhấn màu `#7D39EB` khi đang sắp xếp khác mặc định.
   3. **Nút Bộ lọc (Icon-only `<Filter />`):** `min-h-[40px] min-w-[40px] h-10 w-10 sm:min-h-0 sm:min-w-0 sm:h-9 sm:w-9 rounded-md border border-border/80 bg-card shrink-0`, mở `Popover` chọn điều kiện lọc; hiện badge số lượng nhỏ ở góc khi đang bật bộ lọc.
 - **Ưu tiên tái sử dụng component chuẩn `<ListToolbar />`** tại `src/components/ui/list-toolbar.tsx`.
+
+## 7. Skeleton Loading khi chuyển trang & chuyển tab
+- **Chuyển trang / tab điều hướng chính (Route Transition):** Khi đổi trang trong `(dashboard)`, luôn hiển thị **Skeleton Loading có cấu trúc khớp bố cục trang đích** (Header + KpiStrip + ListToolbar + Bảng hoặc 3 cột Dashboard) trong khoảng ngắn **~220–260ms** trước khi mount nội dung thật, giúp các animation vào trang (`AnimatedNumber`, biểu đồ cột, thanh tiến độ) chạy rõ ràng, mượt mà.
+- **Chuyển tab nội bộ (VD: `Môn học` ↔ `Hoạt động ngoài` ở `/plans`):** Áp dụng cùng nhịp skeleton ngắn (~180–220ms) cho vùng nội dung tab.
+- **Phong cách Skeleton chuẩn Swiss Tech:**
+  - Khung bo góc cứng cáp (`rounded-lg` cho container, `rounded-md`/`rounded-xs` cho thanh giữ chỗ), viền mảnh `border-border/70`, nền `bg-card` và thanh giữ chỗ `.levrn-skeleton`.
+  - Dùng hiệu ứng quét sáng ngang mượt (shimmer CSS `levrn-shimmer`), **KHÔNG** dùng `animate-pulse` nhấp nháy thô và **KHÔNG** dùng màu loè loẹt.
+  - Tự động bỏ qua độ trễ skeleton khi người dùng bật **Giảm chuyển động (`reduceMotion`)** trong Cài đặt.

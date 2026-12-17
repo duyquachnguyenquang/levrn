@@ -192,7 +192,7 @@ export function ExternalActivityModal({
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as ExternalActivityCategory)}
-                className="w-full h-10 px-3 rounded-md border border-border/80 bg-background text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB]"
+                className="w-full h-10 px-3 rounded-md border border-border/80 bg-background text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 {Object.values(EXTERNAL_ACTIVITY_CATEGORIES).map((cat) => (
                   <option key={cat.key} value={cat.key}>
@@ -210,7 +210,7 @@ export function ExternalActivityModal({
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as ExternalActivityStatus)}
-                className="w-full h-10 px-3 rounded-md border border-border/80 bg-background text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB]"
+                className="w-full h-10 px-3 rounded-md border border-border/80 bg-background text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <option value="active">Đang chạy</option>
                 <option value="paused">Tạm dừng</option>
@@ -305,7 +305,7 @@ export function ExternalActivityModal({
             <Button
               type="submit"
               disabled={saving}
-              className="h-10 sm:h-9 px-4 rounded-md bg-[#7D39EB] hover:bg-[#6826d4] text-white text-xs font-semibold cursor-pointer"
+              className="h-10 sm:h-9 px-4 rounded-md bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33] text-xs font-semibold cursor-pointer"
             >
               {saving ? "Đang lưu..." : "Lưu"}
             </Button>

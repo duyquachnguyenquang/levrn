@@ -138,7 +138,7 @@ function ScheduleDatePicker({
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="w-full h-10 px-3 rounded-md border border-border/80 bg-background text-left text-xs font-semibold flex items-center justify-between gap-2 hover:border-[#7D39EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB] transition-colors cursor-pointer"
+          className="w-full h-10 px-3 rounded-md border border-border/80 bg-background text-left text-xs font-semibold flex items-center justify-between gap-2 hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors cursor-pointer"
         >
           <span className={cn("truncate font-mono", value ? "text-foreground" : "text-muted-foreground")}>
             {value ? formatDateDisplayVi(value) : placeholder}
@@ -148,7 +148,7 @@ function ScheduleDatePicker({
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="w-[272px] p-3 rounded-lg border border-border/80 shadow-xl bg-card text-foreground z-50"
+        className="w-[272px] p-3 rounded-lg border border-border/80 shadow-sm bg-card text-foreground z-50"
       >
         <div className="flex items-center justify-between pb-2 border-b border-border/60">
           <button
@@ -161,7 +161,7 @@ function ScheduleDatePicker({
             <ChevronLeft className="h-4 w-4" />
           </button>
           <span className="text-xs font-bold text-foreground">
-            <span className="text-[#7D39EB]">{MONTH_NAMES[viewMonth]}</span> {viewYear}
+            <span className="text-primary">{MONTH_NAMES[viewMonth]}</span> {viewYear}
           </span>
           <button
             type="button"
@@ -176,7 +176,7 @@ function ScheduleDatePicker({
 
         <div className="grid grid-cols-7 gap-1 text-center py-1.5 text-[10px] font-bold text-muted-foreground">
           {DAY_HEADERS.map((d, idx) => (
-            <div key={d} className={idx >= 5 ? "text-amber-500/80" : ""}>
+            <div key={d} className={idx >= 5 ? "text-muted-foreground/80" : ""}>
               {d}
             </div>
           ))}
@@ -203,7 +203,7 @@ function ScheduleDatePicker({
                 className={cn(
                   "h-7 w-7 rounded-md font-semibold flex items-center justify-center transition-colors cursor-pointer text-xs",
                   isSelected
-                    ? "bg-[#7D39EB] text-white font-bold shadow-xs"
+                    ? "bg-[#C6FF33] text-[#7D39EB] border border-[#C6FF33] font-bold shadow-xs"
                     : isToday
                     ? "border border-[#C6FF33] bg-[#C6FF33]/15 text-foreground font-bold"
                     : "hover:bg-muted text-foreground/90"
@@ -477,7 +477,7 @@ export function ScheduleExceptionModal({
               <select
                 value={subjectId}
                 onChange={(e) => handleSubjectChange(e.target.value)}
-                className="w-full h-10 px-3 rounded-md border border-border/80 bg-background text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB]"
+                className="w-full h-10 px-3 rounded-md border border-border/80 bg-background text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 {activeSubjects.map((sub) => (
                   <option key={sub.id} value={sub.id}>
@@ -536,7 +536,7 @@ export function ScheduleExceptionModal({
               <select
                 value={shiftSelectValue}
                 onChange={(e) => handleShiftSelect(e.target.value)}
-                className="w-full h-10 px-2.5 rounded-md border border-border/80 bg-background text-xs font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB]"
+                className="w-full h-10 px-2.5 rounded-md border border-border/80 bg-background text-xs font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <option value="">-- Ca --</option>
                 {STUDY_SHIFTS.map((shift) => (
@@ -569,7 +569,7 @@ export function ScheduleExceptionModal({
               <select
                 value={campus}
                 onChange={(e) => handleCampusSelect(e.target.value)}
-                className="w-full h-10 px-2.5 rounded-md border border-border/80 bg-background text-xs font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB]"
+                className="w-full h-10 px-2.5 rounded-md border border-border/80 bg-background text-xs font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <option value="">-- Cơ sở --</option>
                 {CAMPUSES.map((c) => (
@@ -642,7 +642,7 @@ export function ScheduleExceptionModal({
             <Button
               type="submit"
               disabled={saving || (!lockedSubject && activeSubjects.length === 0)}
-              className="h-10 sm:h-9 px-4 rounded-md bg-[#7D39EB] hover:bg-[#6826d4] text-white text-xs font-bold cursor-pointer"
+              className="h-10 sm:h-9 px-4 rounded-md bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33] text-xs font-bold cursor-pointer"
             >
               {saving ? "Đang lưu..." : "Lưu"}
             </Button>

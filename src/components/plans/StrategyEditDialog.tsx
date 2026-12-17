@@ -126,10 +126,10 @@ export function StrategyEditDialog({
           <div className="space-y-1.5">
             <Label className="text-xs font-bold flex items-center justify-between">
               <div className="flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-[#7D39EB]" />
+                <Clock className="w-3.5 h-3.5 text-primary" />
                 <span>Mục tiêu tự học hàng tuần</span>
               </div>
-              <span className="font-bold text-[#7D39EB] dark:text-[#A78BFA]">
+              <span className="font-bold text-primary dark:text-[#A78BFA]">
                 {targetHours} giờ / tuần
               </span>
             </Label>
@@ -151,7 +151,7 @@ export function StrategyEditDialog({
           {/* Phương pháp học tập trọng tâm */}
           <div className="space-y-1.5">
             <Label className="text-xs font-bold flex items-center gap-1.5">
-              <Compass className="w-3.5 h-3.5 text-[#7D39EB]" />
+              <Compass className="w-3.5 h-3.5 text-primary" />
               <span>Phương pháp học tập trọng tâm</span>
             </Label>
             <div className="grid grid-cols-2 gap-2">
@@ -191,7 +191,7 @@ export function StrategyEditDialog({
           {/* Trọng tâm ôn luyện / Chủ đề quan trọng */}
           <div className="space-y-2">
             <Label className="text-xs font-bold flex items-center gap-1.5">
-              <Target className="w-3.5 h-3.5 text-[#7D39EB]" />
+              <Target className="w-3.5 h-3.5 text-primary" />
               <span>Chủ đề trọng tâm cần ôn luyện</span>
             </Label>
 
@@ -247,7 +247,7 @@ export function StrategyEditDialog({
           {/* Ghi chú chiến lược cá nhân */}
           <div className="space-y-1.5">
             <Label className="text-xs font-bold flex items-center gap-1.5">
-              <FileText className="w-3.5 h-3.5 text-[#7D39EB]" />
+              <FileText className="w-3.5 h-3.5 text-primary" />
               <span>Ghi chú chiến lược riêng</span>
             </Label>
             <Textarea
@@ -272,7 +272,7 @@ export function StrategyEditDialog({
             type="button"
             disabled={isSaving}
             onClick={handleSave}
-            className="bg-[#C6FF33] hover:bg-[#B5F51B] text-black font-bold text-xs h-9 rounded-md px-4 shadow-md"
+            className="bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] font-bold text-xs h-9 rounded-md px-4 shadow-md"
           >
             {isSaving ? "Đang lưu..." : "Lưu chiến lược"}
           </Button>

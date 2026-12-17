@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useState, useMemo, useCallback } from "react";
+import React, { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import { useSubjects } from "@/hooks/useSubjects";
 import { useStudyPlans } from "@/hooks/useStudyPlans";
 import { useGroups } from "@/hooks/useGroups";
 import { useExternalActivities } from "@/hooks/useExternalActivities";
+import { useAppSettings } from "@/hooks/useAppSettings";
 import { PlanHeader, PlanSectionTab } from "@/components/plans/PlanHeader";
 import { PlanToolbar, PlanSortKey } from "@/components/plans/PlanToolbar";
 import { TaskListView } from "@/components/plans/TaskListView";
@@ -13,6 +14,7 @@ import { ExternalActivitiesSection } from "@/components/plans/ExternalActivities
 import { ExternalActivityModal } from "@/components/plans/ExternalActivityModal";
 import { ExternalActivityDetailDialog } from "@/components/plans/ExternalActivityDetailDialog";
 import { GoogleTasksModal } from "@/components/tasks/GoogleTasksModal";
+import { TabContentSkeleton } from "@/components/ui/page-skeleton";
 import {
   StudyTask,
   StudyTaskFormData,
@@ -54,7 +56,30 @@ export default function PlansPage() {
     refreshActivities,
   } = useExternalActivities();
 
+  const { settings } = useAppSettings();
   const [activeSection, setActiveSection] = useState<PlanSectionTab>("subjects");
+  const [isSwitchingSection, setIsSwitchingSection] = useState(false);
+  const switchTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (switchTimerRef.current) window.clearTimeout(switchTimerRef.current);
+    };
+  }, []);
+
+  const handleChangeSection = useCallback(
+    (next: PlanSectionTab) => {
+      if (next === activeSection) return;
+      setActiveSection(next);
+      if (settings.reduceMotion) return;
+      if (switchTimerRef.current) window.clearTimeout(switchTimerRef.current);
+      setIsSwitchingSection(true);
+      switchTimerRef.current = window.setTimeout(() => {
+        setIsSwitchingSection(false);
+      }, 190);
+    },
+    [activeSection, settings.reduceMotion]
+  );
   const [activityModalOpen, setActivityModalOpen] = useState(false);
   const [editingActivity, setEditingActivity] = useState<ExternalActivity | null>(null);
   const [detailActivityId, setDetailActivityId] = useState<string | null>(null);
@@ -277,7 +302,7 @@ export default function PlansPage() {
         <PlanHeader
           stats={stats}
           activeSection={activeSection}
-          onChangeSection={setActiveSection}
+          onChangeSection={handleChangeSection}
           externalCount={externalActivities.length}
           isRefreshing={isRefreshing}
           onRefresh={handleRefresh}
@@ -308,7 +333,9 @@ export default function PlansPage() {
       </div>
 
       {/* 3. Khu vực hiển thị danh sách theo phân khu đang chọn */}
-      {activeSection === "external" ? (
+      {isSwitchingSection ? (
+        <TabContentSkeleton rows={6} />
+      ) : activeSection === "external" ? (
         <ExternalActivitiesSection
           activities={externalActivities}
           stats={externalStats}

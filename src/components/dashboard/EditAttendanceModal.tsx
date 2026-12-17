@@ -165,12 +165,12 @@ export function EditAttendanceModal({
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       {/* Tuân thủ Rule 1.6 bo góc 5-10% (rounded-lg) và Rule 1.12 ẩn nút đóng mặc định */}
-      <DialogContent className="sm:max-w-[500px] rounded-lg border border-border/80 bg-card p-6 shadow-xl [&>button.absolute]:hidden">
+      <DialogContent className="sm:max-w-[500px] rounded-lg border border-border/80 bg-card p-6 shadow-sm [&>button.absolute]:hidden">
         {/* 1. Header cùng hàng đồng kích thước & Nút chữ x vuông bo góc 5-10% (Rule 1.10, 1.12) */}
         <DialogHeader className="p-0 space-y-0">
           <div className="flex items-center justify-between gap-3 pb-3 border-b border-border/60">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="h-8 w-8 rounded-md bg-[#7D39EB]/15 text-[#7D39EB] flex items-center justify-center shrink-0">
+              <div className="h-8 w-8 rounded-md bg-primary/15 text-primary flex items-center justify-center shrink-0">
                 <Pencil className="h-4 w-4" />
               </div>
               {/* Header tinh gọn, không có subtitle dài bên dưới (Rule 1.1) */}
@@ -227,7 +227,7 @@ export function EditAttendanceModal({
               value={date}
               onChange={(e) => setDate(e.target.value)}
               required
-              className="rounded-md border-border/80 h-9 text-sm font-medium focus-visible:ring-[#7D39EB]"
+              className="rounded-md border-border/80 h-9 text-sm font-medium focus-visible:ring-primary"
             />
           </div>
 
@@ -242,7 +242,7 @@ export function EditAttendanceModal({
               value={time}
               onChange={(e) => setTime(e.target.value)}
               required
-              className="rounded-md border-border/80 h-9 text-sm font-mono font-medium focus-visible:ring-[#7D39EB]"
+              className="rounded-md border-border/80 h-9 text-sm font-mono font-medium focus-visible:ring-primary"
             />
           </div>
 
@@ -255,7 +255,7 @@ export function EditAttendanceModal({
             <select
               value={status}
               onChange={(e) => setStatus(e.target.value as AttendanceStatus)}
-              className="w-full h-9 rounded-md border border-border/80 bg-background px-3 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-[#7D39EB]"
+              className="w-full h-9 rounded-md border border-border/80 bg-background px-3 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
             >
               <option value="present">Có mặt (Đúng giờ)</option>
               <option value="late">Đi trễ</option>
@@ -275,7 +275,7 @@ export function EditAttendanceModal({
               placeholder="VD: Nghỉ ốm có giấy phép..."
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="rounded-md border-border/80 h-9 text-sm focus-visible:ring-[#7D39EB]"
+              className="rounded-md border-border/80 h-9 text-sm focus-visible:ring-primary"
             />
           </div>
 
@@ -291,7 +291,7 @@ export function EditAttendanceModal({
                   <button
                     type="button"
                     onClick={handleResetToNew}
-                    className="text-[11px] font-semibold text-[#7D39EB] hover:underline cursor-pointer"
+                    className="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
                   >
                     + Tạo buổi điểm danh mới
                   </button>
@@ -310,7 +310,7 @@ export function EditAttendanceModal({
                       className={cn(
                         "p-2 rounded-md border text-xs flex items-center justify-between cursor-pointer transition-colors",
                         isSelected
-                          ? "border-[#7D39EB] bg-[#7D39EB]/10 font-bold"
+                          ? "border-primary bg-primary/10 font-bold"
                           : "border-border/60 hover:bg-muted/40"
                       )}
                       title="Bấm để chọn và sửa thời gian của buổi này"
@@ -372,7 +372,7 @@ export function EditAttendanceModal({
             <Button
               type="submit"
               disabled={isSubmitting}
-              className="rounded-md h-9 px-4 text-xs font-bold bg-[#7D39EB] hover:bg-[#6C2DD4] text-white active:scale-95"
+              className="rounded-md h-9 px-4 text-xs font-bold bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33] active:scale-95"
             >
               {isSubmitting ? "Đang lưu..." : "Lưu thay đổi"}
             </Button>

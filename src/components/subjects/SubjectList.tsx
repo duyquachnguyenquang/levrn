@@ -274,7 +274,7 @@ export function SubjectList({
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[300px] space-y-3">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#7D39EB] border-t-transparent" />
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
         <p className="text-xs text-muted-foreground font-medium">Đang tải danh sách môn học...</p>
       </div>
     );
@@ -283,7 +283,7 @@ export function SubjectList({
   if (subjects.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[420px] rounded-lg border border-dashed border-border/80 bg-card p-8 text-center animate-in fade-in-50 duration-300">
-        <div className="h-14 w-14 rounded-md bg-[#7D39EB]/10 flex items-center justify-center text-[#7D39EB] mb-4 shadow-inner">
+        <div className="h-14 w-14 rounded-md bg-primary/10 flex items-center justify-center text-primary mb-4 shadow-inner">
           <BookOpen className="h-7 w-7" />
         </div>
         <h3 className="text-lg font-bold text-foreground">
@@ -339,7 +339,7 @@ export function SubjectList({
               <select
                 value={selectedSemester}
                 onChange={(e) => setSelectedSemester(e.target.value)}
-                className="w-full h-9 text-xs font-medium rounded-md border border-border/80 bg-background px-2.5 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB]"
+                className="w-full h-9 text-xs font-medium rounded-md border border-border/80 bg-background px-2.5 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <option value="ALL">Tất cả học kỳ</option>
                 {semesterOptions.map((sem) => {
@@ -363,7 +363,7 @@ export function SubjectList({
               <select
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
-                className="w-full h-9 text-xs font-medium rounded-md border border-border/80 bg-background px-2.5 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB]"
+                className="w-full h-9 text-xs font-medium rounded-md border border-border/80 bg-background px-2.5 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <option value="ALL">Tất cả phân loại</option>
                 {SUBJECT_CATEGORIES.map((cat) => (
@@ -382,7 +382,7 @@ export function SubjectList({
               <select
                 value={selectedCredits}
                 onChange={(e) => setSelectedCredits(e.target.value)}
-                className="w-full h-9 text-xs font-medium rounded-md border border-border/80 bg-background px-2.5 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7D39EB]"
+                className="w-full h-9 text-xs font-medium rounded-md border border-border/80 bg-background px-2.5 py-1 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <option value="ALL">Tất cả tín chỉ</option>
                 {creditOptions.map((c) => (
@@ -474,7 +474,7 @@ export function SubjectList({
                           <button
                             type="button"
                             onClick={() => onOpenGrades(subject)}
-                            className="min-h-[36px] h-9 px-2 rounded-md border border-border/80 bg-muted/40 hover:border-[#7D39EB]/60 flex items-center gap-1 transition-colors cursor-pointer"
+                            className="min-h-[36px] h-9 px-2 rounded-md border border-border/80 bg-muted/40 hover:border-primary/60 flex items-center gap-1 transition-colors cursor-pointer"
                             title="Xem & sửa điểm môn học"
                           >
                             <span className="text-xs font-mono font-semibold tabular-nums text-foreground">
@@ -655,7 +655,7 @@ export function SubjectList({
                             <button
                               type="button"
                               onClick={() => onOpenGrades(subject)}
-                              className="inline-flex items-center justify-center gap-1 px-2 py-1 rounded-md border border-transparent hover:border-[#7D39EB]/50 hover:bg-[#7D39EB]/10 transition-colors cursor-pointer"
+                              className="inline-flex items-center justify-center gap-1 px-2 py-1 rounded-md border border-transparent hover:border-primary/50 hover:bg-primary/10 transition-colors cursor-pointer"
                               title="Xem & chỉnh sửa điểm môn học"
                             >
                               <span

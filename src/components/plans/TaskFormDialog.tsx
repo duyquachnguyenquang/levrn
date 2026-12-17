@@ -391,7 +391,7 @@ export function TaskFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded-lg border border-border/80 bg-card shadow-2xl">
+      <DialogContent className="max-w-2xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded-lg border border-border/80 bg-card shadow-sm">
         <DialogHeader className="pb-3 border-b border-border/60">
           <DialogTitle className="text-base sm:text-lg font-bold text-foreground flex items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-full bg-[#C6FF33]" />
@@ -413,14 +413,14 @@ export function TaskFormDialog({
             {/* Phân loại (Drop-box đứng đầu) */}
             <div className="sm:col-span-4 flex flex-col justify-end">
               <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground h-5 mb-1.5">
-                <Layers className="h-3.5 w-3.5 text-[#7D39EB]" />
+                <Layers className="h-3.5 w-3.5 text-primary" />
                 <span>Phân loại</span>
                 <span className="text-destructive">*</span>
               </Label>
               <select
                 value={classification}
                 onChange={(e) => setClassification(e.target.value as StudyPlanClassification)}
-                className="w-full h-10 rounded-lg border border-input bg-background/80 px-3 text-xs sm:text-sm font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-[#7D39EB] cursor-pointer"
+                className="w-full h-10 rounded-lg border border-input bg-background/80 px-3 text-xs sm:text-sm font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
               >
                 {(Object.keys(STUDY_CLASSIFICATIONS) as StudyPlanClassification[]).map((key) => (
                   <option key={key} value={key}>
@@ -433,7 +433,7 @@ export function TaskFormDialog({
             {/* Tiêu đề */}
             <div className="sm:col-span-8 flex flex-col justify-end">
               <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground h-5 mb-1.5">
-                <FileText className="h-3.5 w-3.5 text-[#7D39EB]" />
+                <FileText className="h-3.5 w-3.5 text-primary" />
                 <span>Tiêu đề nhiệm vụ</span>
                 <span className="text-destructive">*</span>
               </Label>
@@ -441,7 +441,7 @@ export function TaskFormDialog({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="VD: Xem trước Chương 1..."
-                className="h-10 text-xs sm:text-sm rounded-lg bg-background/80 border-input focus-visible:ring-[#7D39EB]"
+                className="h-10 text-xs sm:text-sm rounded-lg bg-background/80 border-input focus-visible:ring-primary"
                 autoFocus
               />
             </div>
@@ -454,14 +454,14 @@ export function TaskFormDialog({
             {/* Học kỳ */}
             <div className="flex flex-col justify-end">
               <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground h-5 mb-1.5">
-                <GraduationCap className="h-3.5 w-3.5 text-[#7D39EB]" />
+                <GraduationCap className="h-3.5 w-3.5 text-primary" />
                 <span>Học kỳ</span>
                 <span className="text-destructive">*</span>
               </Label>
               <select
                 value={semester}
                 onChange={(e) => handleSemesterChange(e.target.value)}
-                className="w-full h-10 rounded-lg border border-input bg-background/80 px-3 text-xs sm:text-sm font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-[#7D39EB] cursor-pointer"
+                className="w-full h-10 rounded-lg border border-input bg-background/80 px-3 text-xs sm:text-sm font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
               >
                 {availableSemesters.map((sem) => (
                   <option key={sem} value={sem}>
@@ -474,14 +474,14 @@ export function TaskFormDialog({
             {/* Môn học: Chỉ hiển thị môn thuộc học kỳ, cấu trúc '[CODE] Tên' */}
             <div className="flex flex-col justify-end">
               <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground h-5 mb-1.5">
-                <BookOpen className="h-3.5 w-3.5 text-[#7D39EB]" />
+                <BookOpen className="h-3.5 w-3.5 text-primary" />
                 <span>Môn học</span>
                 <span className="text-destructive">*</span>
               </Label>
               <select
                 value={subjectId}
                 onChange={(e) => setSubjectId(e.target.value)}
-                className="w-full h-10 rounded-lg border border-input bg-background/80 px-3 text-xs sm:text-sm font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-[#7D39EB] cursor-pointer truncate"
+                className="w-full h-10 rounded-lg border border-input bg-background/80 px-3 text-xs sm:text-sm font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer truncate"
               >
                 {semesterSubjects.map((sub) => (
                   <option key={sub.id} value={sub.id}>
@@ -499,7 +499,7 @@ export function TaskFormDialog({
             <div className="flex flex-col justify-end">
               <div className="flex items-center justify-between gap-2 mb-1.5">
                 <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground h-5">
-                  <HardDrive className="h-3.5 w-3.5 text-[#7D39EB]" />
+                  <HardDrive className="h-3.5 w-3.5 text-primary" />
                   <span>
                     File bài giảng từ Google Drive
                     {driveFolderStack.length > 0
@@ -541,14 +541,14 @@ export function TaskFormDialog({
                   </span>
                 </div>
               ) : driveNeedsAuth ? (
-                <div className="h-10 px-3 rounded-lg border border-[#7D39EB]/40 bg-[#7D39EB]/10 text-xs flex items-center justify-between gap-2">
+                <div className="h-10 px-3 rounded-lg border border-primary/40 bg-primary/10 text-xs flex items-center justify-between gap-2">
                   <span className="text-foreground truncate">
                     {driveError || "Cần cấp quyền đọc Google Drive để chọn file bài giảng."}
                   </span>
                   <button
                     type="button"
                     onClick={handleAuthorizeGoogleDrive}
-                    className="px-2.5 py-1 rounded-md bg-[#7D39EB] hover:bg-[#6D28D9] text-white font-bold text-[11px] shrink-0 transition-colors cursor-pointer"
+                    className="px-2.5 py-1 rounded-md bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33] font-bold text-[11px] shrink-0 transition-colors cursor-pointer"
                   >
                     Cấp quyền Drive
                   </button>
@@ -563,7 +563,7 @@ export function TaskFormDialog({
                     value={selectedDriveValue}
                     onChange={(e) => handleSelectDriveItem(e.target.value)}
                     disabled={driveLoading}
-                    className="w-full h-10 rounded-lg border border-input bg-background/80 px-3 text-xs sm:text-sm font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-[#7D39EB] cursor-pointer disabled:opacity-60"
+                    className="w-full h-10 rounded-lg border border-input bg-background/80 px-3 text-xs sm:text-sm font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer disabled:opacity-60"
                   >
                     <option value="">
                       {driveLoading
@@ -579,7 +579,7 @@ export function TaskFormDialog({
                     ))}
                   </select>
                   {driveLoading && (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#7D39EB] absolute right-8 pointer-events-none" />
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-primary absolute right-8 pointer-events-none" />
                   )}
                 </div>
               )}
@@ -596,7 +596,7 @@ export function TaskFormDialog({
             {!isTheory && (
               <div className="flex flex-col justify-end">
                 <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground h-5 mb-1.5">
-                  <Clock className="h-3.5 w-3.5 text-[#7D39EB]" />
+                  <Clock className="h-3.5 w-3.5 text-primary" />
                   <span>Thời lượng (phút)</span>
                 </Label>
                 <Input
@@ -614,7 +614,7 @@ export function TaskFormDialog({
             {/* Hạn chót (Drop-down calendar) */}
             <div className="flex flex-col justify-end">
               <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground h-5 mb-1.5">
-                <CalendarClock className="h-3.5 w-3.5 text-[#7D39EB]" />
+                <CalendarClock className="h-3.5 w-3.5 text-primary" />
                 <span>Hạn chót (Deadline)</span>
               </Label>
               <DateTimePicker
@@ -630,7 +630,7 @@ export function TaskFormDialog({
             {!isTheory && (
               <div className="flex flex-col justify-end">
                 <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground h-5 mb-1.5">
-                  <UploadCloud className="h-3.5 w-3.5 text-[#7D39EB]" />
+                  <UploadCloud className="h-3.5 w-3.5 text-primary" />
                   <span>Link nộp bài</span>
                 </Label>
                 <Input
@@ -649,7 +649,7 @@ export function TaskFormDialog({
           <div className="space-y-2 pt-2 border-t border-border/50">
             <div className="flex items-center justify-between">
               <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground">
-                <FolderArchive className="h-3.5 w-3.5 text-[#7D39EB]" />
+                <FolderArchive className="h-3.5 w-3.5 text-primary" />
                 <span>Tài liệu</span>
               </Label>
               <span className="text-[11px] font-mono text-muted-foreground font-semibold">
@@ -669,7 +669,7 @@ export function TaskFormDialog({
                       href={m.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[#7D39EB] dark:text-[#C6FF33] font-bold hover:underline flex items-center gap-1.5 truncate text-xs min-w-0"
+                      className="text-primary dark:text-[#C6FF33] font-bold hover:underline flex items-center gap-1.5 truncate text-xs min-w-0"
                     >
                       <ExternalLink className="h-3 w-3 shrink-0" />
                       <span className="truncate">{m.title || m.url}</span>
@@ -705,7 +705,7 @@ export function TaskFormDialog({
                 type="button"
                 variant="outline"
                 onClick={handleAddMaterial}
-                className="h-10 w-full sm:w-10 p-0 shrink-0 rounded-lg text-xs font-bold border-border/80 hover:bg-[#7D39EB]/15 hover:text-[#7D39EB] cursor-pointer flex items-center justify-center"
+                className="h-10 w-full sm:w-10 p-0 shrink-0 rounded-lg text-xs font-bold border-border/80 hover:bg-primary/15 hover:text-primary cursor-pointer flex items-center justify-center"
                 title="Thêm tài liệu"
                 aria-label="Thêm tài liệu"
               >
@@ -727,7 +727,7 @@ export function TaskFormDialog({
             <Button
               type="submit"
               disabled={isSubmitting}
-              className="bg-[#C6FF33] hover:bg-[#B5F51B] text-black font-bold text-xs h-10 px-5 rounded-lg shadow-md transition-transform active:scale-95 cursor-pointer"
+              className="bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33] font-semibold text-xs h-10 px-5 rounded-md transition-colors active:scale-95 cursor-pointer"
             >
               {isSubmitting ? "Đang lưu..." : initialData ? "Lưu thay đổi" : "Tạo nhiệm vụ"}
             </Button>

@@ -146,11 +146,11 @@ export function GoogleTasksModal({
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       {/* Container Dialog bo tròn 5-10% (rounded-lg) theo Rule 1.6 & 1.12 */}
-      <DialogContent className="sm:max-w-[560px] p-5 rounded-lg border border-border/80 bg-card shadow-2xl [&>button.absolute]:hidden">
+      <DialogContent className="sm:max-w-[560px] p-5 rounded-lg border border-border/80 bg-card shadow-sm [&>button.absolute]:hidden">
         {/* Header Tinh gọn - Không subtitle thừa bên dưới (Rule 1.1), Nút X chuẩn Rule 1.12 */}
         <DialogHeader className="p-0 border-b border-border/60 pb-3 flex flex-row items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-md bg-[#7D39EB]/15 text-[#7D39EB] flex items-center justify-center shrink-0">
+            <div className="h-8 w-8 rounded-md bg-primary/15 text-primary flex items-center justify-center shrink-0">
               <CheckSquare className="h-4 w-4" />
             </div>
             <DialogTitle className="text-base font-bold text-foreground">
@@ -177,12 +177,12 @@ export function GoogleTasksModal({
               className={cn(
                 "p-3 rounded-md text-xs font-semibold flex items-center gap-2 border animate-in fade-in-50 duration-200",
                 message.type === "success"
-                  ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
+                  ? "bg-muted/60 border-border/80 text-primary"
                   : "bg-rose-500/15 border-rose-500/30 text-rose-700 dark:text-rose-300"
               )}
             >
               {message.type === "success" ? (
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
               ) : (
                 <X className="h-4 w-4 shrink-0 text-rose-500" />
               )}
@@ -198,7 +198,7 @@ export function GoogleTasksModal({
             <div className="p-3 rounded-md bg-muted/40 border border-border/70 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="h-7 w-7 rounded-md bg-background border border-border/80 flex items-center justify-center shrink-0">
-                  <Mail className="h-3.5 w-3.5 text-[#7D39EB]" />
+                  <Mail className="h-3.5 w-3.5 text-primary" />
                 </div>
                 <div className="min-w-0">
                   {connected && email ? (
@@ -207,13 +207,13 @@ export function GoogleTasksModal({
                         {email}
                       </p>
                       {needsReauth ? (
-                        <span className="text-[10px] text-amber-600 dark:text-amber-400 font-bold flex items-center gap-1">
-                          <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                        <span className="text-[10px] text-muted-foreground font-bold flex items-center gap-1">
+                          <span className="h-1.5 w-1.5 rounded-full bg-muted/60" />
                           Cần cấp thêm quyền Google Tasks
                         </span>
                       ) : (
-                        <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                        <span className="text-[10px] text-primary font-bold flex items-center gap-1">
+                          <span className="h-1.5 w-1.5 rounded-full bg-muted/60" />
                           Đã liên kết tài khoản Google
                         </span>
                       )}
@@ -259,7 +259,7 @@ export function GoogleTasksModal({
                   type="button"
                   onClick={handleConnect}
                   disabled={isLoading}
-                  className="h-8 px-3 rounded-md bg-[#7D39EB] hover:bg-[#6826d4] text-white text-xs font-bold shrink-0 shadow-xs cursor-pointer active:scale-95"
+                  className="h-8 px-3 rounded-md bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33] text-xs font-bold shrink-0 shadow-xs cursor-pointer active:scale-95"
                 >
                   Kết nối Google
                 </Button>
@@ -269,9 +269,9 @@ export function GoogleTasksModal({
 
           {/* Cảnh báo thiếu quyền & nút cấp quyền nhanh */}
           {needsReauth && (
-            <div className="p-3 rounded-md bg-amber-500/10 border border-amber-500/30 text-xs space-y-2 animate-in fade-in-50 duration-200">
-              <div className="flex items-center gap-2 font-bold text-amber-700 dark:text-amber-300">
-                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-500" />
+            <div className="p-3 rounded-md bg-muted/60 border border-border/80 text-xs space-y-2 animate-in fade-in-50 duration-200">
+              <div className="flex items-center gap-2 font-bold text-muted-foreground">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-muted-foreground" />
                 <span>Yêu cầu cấp thêm quyền Google Tasks</span>
               </div>
               <p className="text-[11px] leading-relaxed text-muted-foreground">
@@ -280,7 +280,7 @@ export function GoogleTasksModal({
               <Button
                 type="button"
                 onClick={handleConnect}
-                className="h-8 px-3 rounded-md bg-[#7D39EB] hover:bg-[#6826d4] text-white text-xs font-bold cursor-pointer active:scale-95 w-full sm:w-auto"
+                className="h-8 px-3 rounded-md bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33] text-xs font-bold cursor-pointer active:scale-95 w-full sm:w-auto"
               >
                 Cấp quyền Google Tasks ngay
               </Button>
@@ -289,9 +289,9 @@ export function GoogleTasksModal({
 
           {/* Cảnh báo API chưa được Bật trên Google Cloud */}
           {apiDisabledUrl && (
-            <div className="p-3 rounded-md bg-amber-500/10 border border-amber-500/30 text-xs space-y-2 animate-in fade-in-50 duration-200">
-              <div className="flex items-center gap-2 font-bold text-amber-700 dark:text-amber-300">
-                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-500" />
+            <div className="p-3 rounded-md bg-muted/60 border border-border/80 text-xs space-y-2 animate-in fade-in-50 duration-200">
+              <div className="flex items-center gap-2 font-bold text-muted-foreground">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-muted-foreground" />
                 <span>Google Tasks API chưa được Bật trên Google Cloud</span>
               </div>
               <p className="text-[11px] leading-relaxed text-muted-foreground">
@@ -301,7 +301,7 @@ export function GoogleTasksModal({
                 href={apiDisabledUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-[#7D39EB] hover:bg-[#6826d4] text-white text-xs font-bold transition-colors cursor-pointer active:scale-95 shadow-xs"
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33] text-xs font-bold transition-colors cursor-pointer active:scale-95 shadow-xs"
               >
                 <span>Mở Google Cloud Console để Bật Tasks API</span>
                 <ExternalLink className="h-3.5 w-3.5" />
@@ -316,7 +316,7 @@ export function GoogleTasksModal({
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
-                    <User className="h-3.5 w-3.5 text-[#7D39EB]" />
+                    <User className="h-3.5 w-3.5 text-primary" />
                     <span className="font-bold text-foreground text-xs">
                       My Tasks
                     </span>
@@ -360,7 +360,7 @@ export function GoogleTasksModal({
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
-                    <Users className="h-3.5 w-3.5 text-amber-500" />
+                    <Users className="h-3.5 w-3.5 text-muted-foreground" />
                     <span className="font-bold text-foreground text-xs">
                       Groupworks
                     </span>
@@ -416,7 +416,7 @@ export function GoogleTasksModal({
             type="button"
             onClick={handleSyncAll}
             disabled={!connected || isSyncing}
-            className="h-9 px-4 rounded-md bg-[#7D39EB] hover:bg-[#6826d4] text-white text-xs font-bold shadow-sm flex items-center gap-1.5 cursor-pointer active:scale-95"
+            className="h-9 px-4 rounded-md bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33] text-xs font-bold shadow-sm flex items-center gap-1.5 cursor-pointer active:scale-95"
           >
             <RefreshCw className={cn("h-3.5 w-3.5", isSyncing && "animate-spin")} />
             <span>Đồng bộ tất cả ({personalTasks.length + totalGroupTasks} nhiệm vụ)</span>
