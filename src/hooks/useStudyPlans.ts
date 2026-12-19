@@ -10,6 +10,7 @@ import {
   TaskQuizAttempt,
 } from "@/lib/types";
 import { supabase } from "@/lib/supabase";
+import { GOOGLE_PULLED_EVENT, notifyGoogleTasksChanged } from "@/hooks/useGoogleAutoSync";
 
 const LOCAL_STORAGE_TASKS_KEY = "levrn_study_tasks_data";
 const LOCAL_STORAGE_STRATEGIES_KEY = "levrn_study_strategies_data";
@@ -234,12 +235,15 @@ export function useStudyPlans() {
   const [isSupabaseActive, setIsSupabaseActive] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Lưu bản sao dự phòng vào localStorage
-  const backupToLocalStorage = (list: StudyTask[]) => {
+  // Lưu bản sao dự phòng vào localStorage (+ phát tín hiệu tự động đồng bộ Google Tasks khi có thay đổi)
+  const backupToLocalStorage = (list: StudyTask[], notifySync = true) => {
     try {
       localStorage.setItem(LOCAL_STORAGE_TASKS_KEY, JSON.stringify(list));
     } catch (err) {
       console.error("Lỗi khi lưu backup study tasks vào localStorage:", err);
+    }
+    if (notifySync) {
+      notifyGoogleTasksChanged();
     }
   };
 
@@ -260,7 +264,7 @@ export function useStudyPlans() {
         if (!error && data) {
           const mapped = data.map(mapRowToTask);
           setTasks(mapped);
-          backupToLocalStorage(mapped);
+          backupToLocalStorage(mapped, false);
           setIsSupabaseActive(true);
           setIsLoading(false);
           return;
@@ -290,7 +294,7 @@ export function useStudyPlans() {
       } else {
         const initial = createInitialDemoTasks();
         setTasks(initial);
-        backupToLocalStorage(initial);
+        backupToLocalStorage(initial, false);
       }
     } catch {
       const initial = createInitialDemoTasks();
@@ -302,6 +306,15 @@ export function useStudyPlans() {
 
   useEffect(() => {
     fetchTasks();
+    const handlePulled = () => {
+      fetchTasks();
+    };
+    if (typeof window !== "undefined") {
+      window.addEventListener(GOOGLE_PULLED_EVENT, handlePulled);
+      return () => {
+        window.removeEventListener(GOOGLE_PULLED_EVENT, handlePulled);
+      };
+    }
   }, [fetchTasks]);
 
   // Thêm nhiệm vụ mới

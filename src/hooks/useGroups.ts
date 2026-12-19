@@ -10,6 +10,7 @@ import {
   GroupTaskStatus,
 } from "@/lib/types";
 import { supabase } from "@/lib/supabase";
+import { GOOGLE_PULLED_EVENT, notifyGoogleTasksChanged } from "@/hooks/useGoogleAutoSync";
 import { useUserProfile, UserProfile } from "@/hooks/useUserProfile";
 
 const LOCAL_STORAGE_KEY = "levrn_group_projects_data";
@@ -218,8 +219,10 @@ export function useGroups() {
     };
     if (typeof window !== "undefined") {
       window.addEventListener("levrn_groups_updated", handleSync);
+      window.addEventListener(GOOGLE_PULLED_EVENT, handleSync);
       return () => {
         window.removeEventListener("levrn_groups_updated", handleSync);
+        window.removeEventListener(GOOGLE_PULLED_EVENT, handleSync);
       };
     }
   }, [loadData]);
@@ -231,6 +234,7 @@ export function useGroups() {
       if (typeof window !== "undefined") {
         localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(newGroups));
       }
+      notifyGoogleTasksChanged();
 
       if (supabase && isSupabaseActive) {
         try {

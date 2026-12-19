@@ -330,20 +330,8 @@ export function DashboardTasksCard({
           </span>
         </div>
 
-        {/* Cụm công cụ bên phải: 0. Google Tasks, 1. Bộ lọc, 2. Sắp xếp, 3. Tìm kiếm */}
+        {/* Cụm công cụ bên phải: 1. Bộ lọc, 2. Sắp xếp, 3. Tìm kiếm */}
         <div className="flex items-center gap-2 shrink-0">
-          {/* 0. Nút Đồng bộ Google Tasks */}
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => setIsGoogleTasksOpen(true)}
-            className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-8 rounded-md border border-border/80 text-muted-foreground hover:text-primary hover:border-primary/60 hover:bg-primary/10 transition-colors active:scale-95 shrink-0"
-            title="Đồng bộ nhiệm vụ lên Google Tasks"
-            aria-label="Đồng bộ Google Tasks"
-          >
-            <ExternalLink className="h-4 w-4" />
-          </Button>
-
           {/* 1. Nút Bộ lọc (Icon Đầu lọc) */}
           <Popover open={isFilterOpen} onOpenChange={setIsFilterOpen}>
             <PopoverTrigger asChild>

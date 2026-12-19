@@ -156,6 +156,9 @@ interface ScheduleCalendarProps {
     updates: Partial<SubjectFormData>
   ) => Promise<{ success: boolean; error?: string }>;
   onNotifyScheduleChange?: (message: string) => void;
+  isGoogleConnected?: boolean;
+  isGoogleSyncing?: boolean;
+  onUnifiedGoogleSync?: () => Promise<{ connected: boolean; success: boolean; pulledCount?: number }>;
 }
 
 export function ScheduleCalendar({
@@ -171,6 +174,9 @@ export function ScheduleCalendar({
   onClearAbsence: propOnClearAbsence,
   onUpdateSubject,
   onNotifyScheduleChange,
+  isGoogleConnected = false,
+  isGoogleSyncing = false,
+  onUnifiedGoogleSync,
 }: ScheduleCalendarProps) {
   const [now, setNow] = useState<Date>(() => new Date());
   React.useEffect(() => {
@@ -875,17 +881,31 @@ export function ScheduleCalendar({
                 </PopoverContent>
               </Popover>
 
-              {/* 2. Đồng bộ Google Calendar */}
+              {/* 2. Đồng bộ Google hợp nhất (1 chạm đồng bộ Calendar + Tasks + Kéo hoàn thành 2 chiều) */}
               <Button
                 type="button"
                 variant="outline"
                 size="icon"
-                onClick={() => setIsGCalModalOpen(true)}
-                className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-8 rounded-lg border-border/80 hover:border-[#7D39EB] hover:text-[#7D39EB] text-muted-foreground transition-colors active:scale-95 cursor-pointer flex items-center justify-center shrink-0 bg-background"
-                title="Đồng bộ Google Calendar"
-                aria-label="Đồng bộ Google Calendar"
+                disabled={isGoogleSyncing}
+                onClick={async () => {
+                  if (isGoogleConnected && onUnifiedGoogleSync) {
+                    const res = await onUnifiedGoogleSync();
+                    if (!res.connected) {
+                      setIsGCalModalOpen(true);
+                    }
+                  } else {
+                    setIsGCalModalOpen(true);
+                  }
+                }}
+                className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-8 rounded-md border-border/80 hover:border-primary hover:text-primary text-muted-foreground transition-colors active:scale-95 cursor-pointer flex items-center justify-center shrink-0 bg-background"
+                title={
+                  isGoogleConnected
+                    ? "Đồng bộ Google Calendar & Tasks (2 chiều)"
+                    : "Kết nối Google Calendar & Tasks"
+                }
+                aria-label="Đồng bộ Google Calendar và Tasks"
               >
-                <CalendarSync className="h-4 w-4" />
+                <CalendarSync className={cn("h-4 w-4", isGoogleSyncing && "animate-spin text-primary")} />
               </Button>
 
               {/* 3. Thêm nhiệm vụ (+) — Điểm nhấn kiểu Logo LEVRN */}

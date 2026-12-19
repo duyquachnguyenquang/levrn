@@ -172,7 +172,7 @@ export default function SubjectsPage() {
   }, [subjects]);
 
   return (
-    <div className="flex flex-col gap-3.5 h-[calc(100vh-3.5rem-1.75rem)] sm:h-[calc(100vh-3.5rem-2rem)] lg:h-[calc(100vh-3.5rem-2.5rem)] min-h-[480px] overflow-hidden">
+    <div className="flex flex-col gap-3.5 h-[calc(100vh-3rem-1.75rem)] sm:h-[calc(100vh-3rem-2rem)] lg:h-[calc(100vh-2.5rem)] min-h-[480px] overflow-hidden">
       {/* 1. Header Trang (Ghim cố định phía trên) */}
       <div className="shrink-0 flex flex-row items-center justify-between gap-2 sm:gap-4 pb-2.5 border-b border-border/60">
         <h2 className="text-xl sm:text-2xl font-semibold text-foreground tracking-tight truncate">

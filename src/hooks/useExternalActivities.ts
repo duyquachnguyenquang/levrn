@@ -8,6 +8,7 @@ import {
   ExternalTaskStatus,
 } from "@/lib/types";
 import { supabase } from "@/lib/supabase";
+import { GOOGLE_PULLED_EVENT, notifyGoogleTasksChanged } from "@/hooks/useGoogleAutoSync";
 
 const LOCAL_STORAGE_KEY = "levrn_external_activities_data";
 const SYNC_EVENT = "levrn_external_activities_updated";
@@ -115,7 +116,11 @@ export function useExternalActivities() {
     const handleSync = () => loadData();
     if (typeof window !== "undefined") {
       window.addEventListener(SYNC_EVENT, handleSync);
-      return () => window.removeEventListener(SYNC_EVENT, handleSync);
+      window.addEventListener(GOOGLE_PULLED_EVENT, handleSync);
+      return () => {
+        window.removeEventListener(SYNC_EVENT, handleSync);
+        window.removeEventListener(GOOGLE_PULLED_EVENT, handleSync);
+      };
     }
   }, [loadData]);
 
@@ -127,6 +132,7 @@ export function useExternalActivities() {
       } catch {}
     }
     notifyUpdated();
+    notifyGoogleTasksChanged();
   }, []);
 
   const addActivity = useCallback(

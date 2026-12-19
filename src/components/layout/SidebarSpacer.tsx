@@ -16,7 +16,7 @@ export function SidebarSpacer() {
       aria-hidden="true"
       className={cn(
         "hidden lg:block shrink-0 transition-[width] duration-300 pointer-events-none select-none",
-        isCollapsed ? "w-[72px]" : "w-[240px]"
+        isCollapsed ? "w-[56px]" : "w-[220px]"
       )}
     />
   );

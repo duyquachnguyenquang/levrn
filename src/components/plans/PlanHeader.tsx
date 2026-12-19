@@ -14,7 +14,7 @@ import { AnimatedNumber, LAYOUT_SPRING } from "@/components/ui/motion";
 import { cn } from "@/lib/utils";
 import { motion } from "motion/react";
 
-export type PlanSectionTab = "subjects" | "external";
+export type PlanSectionTab = "personal" | "groups" | "external";
 
 interface PlanHeaderProps {
   stats: {
@@ -27,6 +27,7 @@ interface PlanHeaderProps {
   };
   activeSection?: PlanSectionTab;
   onChangeSection?: (section: PlanSectionTab) => void;
+  groupsCount?: number;
   externalCount?: number;
   isRefreshing: boolean;
   onRefresh: () => void;
@@ -38,8 +39,9 @@ interface PlanHeaderProps {
 
 export function PlanHeader({
   stats,
-  activeSection = "subjects",
+  activeSection = "personal",
   onChangeSection,
+  groupsCount = 0,
   externalCount = 0,
   isRefreshing,
   onRefresh,
@@ -61,7 +63,8 @@ export function PlanHeader({
             <div className="inline-flex items-center p-0.5 rounded-md bg-muted/60 border border-border/70 shrink-0">
               {(
                 [
-                  { key: "subjects", label: "Môn học", count: stats.totalCount },
+                  { key: "personal", label: "Cá nhân", count: stats.totalCount },
+                  { key: "groups", label: "Nhóm", count: groupsCount },
                   { key: "external", label: "Hoạt động ngoài", count: externalCount },
                 ] as const
               ).map((tab) => {
@@ -132,8 +135,20 @@ export function PlanHeader({
             size="icon"
             onClick={onAddNew}
             className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33] rounded-md transition-colors duration-150 active:scale-95 shrink-0 cursor-pointer"
-            title={activeSection === "external" ? "Thêm hoạt động ngoài" : "Thêm nhiệm vụ"}
-            aria-label={activeSection === "external" ? "Thêm hoạt động ngoài" : "Thêm nhiệm vụ"}
+            title={
+              activeSection === "external"
+                ? "Thêm hoạt động ngoài"
+                : activeSection === "groups"
+                ? "Tạo nhóm mới"
+                : "Thêm nhiệm vụ cá nhân"
+            }
+            aria-label={
+              activeSection === "external"
+                ? "Thêm hoạt động ngoài"
+                : activeSection === "groups"
+                ? "Tạo nhóm mới"
+                : "Thêm nhiệm vụ cá nhân"
+            }
           >
             <Plus className="h-4.5 w-4.5 stroke-[3]" />
           </Button>
@@ -163,8 +178,8 @@ export function PlanHeader({
         </div>
       )}
 
-      {/* 2. Thanh KPI Strip hairline đồng bộ Dashboard — chỉ hiển thị cho phân khu Môn học */}
-      {activeSection === "subjects" && (
+      {/* 2. Thanh KPI Strip hairline đồng bộ Dashboard — chỉ hiển thị cho phân khu Cá nhân */}
+      {activeSection === "personal" && (
         <KpiStrip
           items={[
             {

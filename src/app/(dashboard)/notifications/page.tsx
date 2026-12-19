@@ -83,7 +83,7 @@ export default function NotificationsPage() {
   };
 
   return (
-    <div className="flex flex-col gap-3.5 h-[calc(100vh-3.5rem-1.75rem)] sm:h-[calc(100vh-3.5rem-2rem)] lg:h-[calc(100vh-3.5rem-2.5rem)] min-h-[480px] overflow-hidden">
+    <div className="flex flex-col gap-3.5 h-[calc(100vh-3rem-1.75rem)] sm:h-[calc(100vh-3rem-2rem)] lg:h-[calc(100vh-2.5rem)] min-h-[480px] overflow-hidden">
       {/* Header trang phẳng chuẩn Swiss Tech */}
       <div className="shrink-0 flex flex-row items-center justify-between gap-2 sm:gap-4 pb-2.5 border-b border-border/60">
         <div className="flex items-baseline gap-2.5 min-w-0">
@@ -157,10 +157,10 @@ export default function NotificationsPage() {
             {[
               { key: "all", label: `Tất cả (${notifications.length})` },
               { key: "unread", label: `Chưa đọc (${unreadCount})` },
-              { key: "alerts", label: "Cảnh báo & Hạn nộp" },
-              { key: "attendance", label: "Điểm danh" },
-              { key: "groups", label: "Đồ án nhóm" },
-              { key: "system", label: "Hệ thống" },
+              { key: "alerts", label: "Quá hạn & Sắp đến hạn" },
+              { key: "attendance", label: "Cảnh báo chuyên cần" },
+              { key: "groups", label: "Kế hoạch nhóm" },
+              { key: "system", label: "Nhắc nhở cá nhân" },
             ].map((item) => (
               <button
                 key={item.key}

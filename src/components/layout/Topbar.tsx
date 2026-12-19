@@ -47,7 +47,6 @@ import { cn } from "@/lib/utils";
 const pageTitles: Record<string, string> = {
   "/dashboard": "Tổng quan",
   "/subjects": "Môn học",
-  "/groups": "Nhóm",
   "/plans": "Kế hoạch",
   "/notifications": "Thông báo",
   "/sessions": "Tập trung",
@@ -99,7 +98,7 @@ export function Topbar() {
       : "LEVRN");
 
   return (
-    <header className="h-14 sticky top-0 z-40 w-full border-b border-border/80 bg-background/95 backdrop-blur-sm px-4 sm:px-6 lg:px-8 flex items-center justify-between">
+    <header className="lg:hidden h-12 sticky top-0 z-40 w-full border-b border-border/80 bg-background/95 backdrop-blur-sm px-3.5 sm:px-5 flex items-center justify-between">
       {/* Cụm bên trái: Hamburger + Icon logo nhỏ (mobile) + Tiêu đề trang */}
       <div className="flex items-center gap-2.5 min-w-0">
         <div className="flex items-center gap-2 lg:hidden">

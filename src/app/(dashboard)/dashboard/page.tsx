@@ -7,10 +7,10 @@ import { useStudyPlans } from "@/hooks/useStudyPlans";
 import { useGroups } from "@/hooks/useGroups";
 import { useExternalActivities } from "@/hooks/useExternalActivities";
 import { useAttendance } from "@/hooks/useAttendance";
-import { useNotifications } from "@/hooks/useNotifications";
 import { useCourseGrades } from "@/hooks/useCourseGrades";
 import { useSessionsData } from "@/hooks/useSessionsData";
 import { useDailyUsageTime } from "@/hooks/useActiveUsageTime";
+import { useGoogleUnifiedSync } from "@/hooks/useGoogleAutoSync";
 import {
   ScheduleCalendar,
   toDateKey,
@@ -51,6 +51,11 @@ export default function DashboardPage() {
   const { grades, cumulativeGPA, syncAttendanceGradeForSubject } = useCourseGrades();
   const { sessions: studySessions } = useSessionsData();
   const { usageByDate } = useDailyUsageTime();
+  const {
+    isConnected: isGoogleConnected,
+    isSyncing: isGoogleSyncing,
+    syncAllNow: handleUnifiedGoogleSync,
+  } = useGoogleUnifiedSync();
 
   // Quản lý Chuyên cần & Thông báo
   const {
@@ -62,7 +67,6 @@ export default function DashboardPage() {
     editOrAddAttendanceRecord,
     deleteAttendanceRecord,
   } = useAttendance(subjects);
-  const { addNotification } = useNotifications();
   const [viewingAttendanceSubject, setViewingAttendanceSubject] = useState<Subject | null>(null);
 
   const today = useMemo(() => new Date(), []);
@@ -180,14 +184,6 @@ export default function DashboardPage() {
         : "";
 
     toast(`${labelMap[status]} [${subject.code}] ${dateVi}${gradeSuffix}`);
-
-    await addNotification({
-      title: `${labelMap[status]}: [${subject.code}] ngày ${dateVi}`,
-      message: `Đã cập nhật chuyên cần môn ${subject.name}${gradeSuffix}`,
-      type: status === "absent" ? "warning" : "info",
-      category: "attendance",
-      link: "/dashboard",
-    });
   };
 
   // Gỡ ghi nhận vắng/trễ (trả về mặc định tự động có mặt) và đồng bộ lại điểm Chuyên cần
@@ -243,7 +239,7 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="flex flex-col gap-3.5 lg:h-[calc(100vh-3.5rem-2.5rem)] lg:min-h-[540px] lg:overflow-hidden">
+    <div className="flex flex-col gap-3.5 lg:h-[calc(100vh-2.5rem)] lg:min-h-[540px] lg:overflow-hidden">
       {/* Tầng 1: Thanh 4 chỉ số liền mạch (Hairline KPI Strip) */}
       <div className="shrink-0">
         <DashboardKpiStrip
@@ -284,6 +280,9 @@ export default function DashboardPage() {
             onClearAbsence={handleClearAbsence}
             onUpdateSubject={updateSubject}
             onNotifyScheduleChange={handleNotifyScheduleChange}
+            isGoogleConnected={isGoogleConnected}
+            isGoogleSyncing={isGoogleSyncing}
+            onUnifiedGoogleSync={handleUnifiedGoogleSync}
           />
         </div>
 

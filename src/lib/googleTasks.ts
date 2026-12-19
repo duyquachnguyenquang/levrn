@@ -102,8 +102,26 @@ export async function ensureTaskList(accessToken: string, listTitle: string): Pr
 export async function getTaskListItems(
   accessToken: string,
   listId: string
-): Promise<Array<{ id: string; title: string; notes?: string; due?: string; status?: string }>> {
-  const allItems: Array<{ id: string; title: string; notes?: string; due?: string; status?: string }> = [];
+): Promise<
+  Array<{
+    id: string;
+    title: string;
+    notes?: string;
+    due?: string;
+    status?: string;
+    updated?: string;
+    completed?: string;
+  }>
+> {
+  const allItems: Array<{
+    id: string;
+    title: string;
+    notes?: string;
+    due?: string;
+    status?: string;
+    updated?: string;
+    completed?: string;
+  }> = [];
   let pageToken: string | undefined = undefined;
 
   do {
@@ -121,7 +139,15 @@ export async function getTaskListItems(
     }
 
     const data: {
-      items?: Array<{ id: string; title: string; notes?: string; due?: string; status?: string }>;
+      items?: Array<{
+        id: string;
+        title: string;
+        notes?: string;
+        due?: string;
+        status?: string;
+        updated?: string;
+        completed?: string;
+      }>;
       nextPageToken?: string;
     } = await res.json();
     if (Array.isArray(data.items)) {
@@ -131,6 +157,76 @@ export async function getTaskListItems(
   } while (pageToken);
 
   return allItems;
+}
+
+export interface RemoteGoogleTaskStatus {
+  levrnTaskId: string;
+  completed: boolean;
+  googleUpdatedAt: string | null;
+  listType: "personal" | "group" | "external";
+}
+
+/**
+ * Tìm ID của một Task List nếu đã tồn tại (không tự tạo mới)
+ */
+async function findTaskListId(accessToken: string, listTitle: string): Promise<string | null> {
+  const res = await fetch(`${GTASKS_BASE_URL}/users/@me/lists?maxResults=100`, {
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      Accept: "application/json",
+    },
+  });
+  if (!res.ok) return null;
+  const data = await res.json();
+  const items: Array<{ id: string; title: string }> = data.items || [];
+  const found = items.find(
+    (item) => item.title.trim().toLowerCase() === listTitle.trim().toLowerCase()
+  );
+  return found ? found.id : null;
+}
+
+/**
+ * Kéo trạng thái hoàn thành 2 chiều từ Google Tasks (My Tasks, Groupworks, Activities) về LEVRN.
+ * Khi người dùng đánh dấu hoàn thành (hoặc bỏ tick) trên Google Calendar hoặc Google Tasks,
+ * Google Tasks API trả về status = "completed" | "needsAction" kèm mốc updated RFC 3339.
+ */
+export async function pullTaskCompletionsFromGoogle(
+  accessToken: string
+): Promise<RemoteGoogleTaskStatus[]> {
+  const results: RemoteGoogleTaskStatus[] = [];
+
+  const [groupListId, extListId] = await Promise.all([
+    findTaskListId(accessToken, "Groupworks"),
+    findTaskListId(accessToken, "Activities"),
+  ]);
+
+  const [personalItems, groupItems, extItems] = await Promise.all([
+    getTaskListItems(accessToken, "@default"),
+    groupListId ? getTaskListItems(accessToken, groupListId) : Promise.resolve([]),
+    extListId ? getTaskListItems(accessToken, extListId) : Promise.resolve([]),
+  ]);
+
+  const collect = (
+    items: Awaited<ReturnType<typeof getTaskListItems>>,
+    listType: "personal" | "group" | "external"
+  ) => {
+    for (const item of items) {
+      const levrnTaskId = extractLevrnTaskId(item.notes);
+      if (!levrnTaskId) continue;
+      results.push({
+        levrnTaskId,
+        completed: item.status === "completed",
+        googleUpdatedAt: item.updated || item.completed || null,
+        listType,
+      });
+    }
+  };
+
+  collect(personalItems, "personal");
+  collect(groupItems, "group");
+  collect(extItems, "external");
+
+  return results;
 }
 
 /**

@@ -101,7 +101,7 @@ export function PageSkeleton({ pathname }: { pathname: string }) {
   if (pathname === "/dashboard" || pathname === "/") {
     return (
       <div
-        className="flex flex-col gap-3.5 lg:h-[calc(100vh-3.5rem-2.5rem)] lg:min-h-[540px] lg:overflow-hidden"
+        className="flex flex-col gap-3.5 lg:h-[calc(100vh-2.5rem)] lg:min-h-[540px] lg:overflow-hidden"
         aria-busy="true"
         aria-label="Đang tải Tổng quan"
       >
@@ -205,7 +205,7 @@ export function PageSkeleton({ pathname }: { pathname: string }) {
   if (pathname.startsWith("/notifications")) {
     return (
       <div
-        className="flex flex-col gap-3.5 h-[calc(100vh-3.5rem-1.75rem)] sm:h-[calc(100vh-3.5rem-2rem)] lg:h-[calc(100vh-3.5rem-2.5rem)] min-h-[480px] overflow-hidden"
+        className="flex flex-col gap-3.5 h-[calc(100vh-3rem-1.75rem)] sm:h-[calc(100vh-3rem-2rem)] lg:h-[calc(100vh-2.5rem)] min-h-[480px] overflow-hidden"
         aria-busy="true"
         aria-label="Đang tải Thông báo"
       >

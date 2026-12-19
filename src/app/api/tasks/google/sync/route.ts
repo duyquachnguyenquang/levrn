@@ -6,6 +6,7 @@ import {
   syncPersonalTasksToGoogle,
   syncGroupTasksToGoogle,
   syncExternalTasksToGoogle,
+  pullTaskCompletionsFromGoogle,
 } from "@/lib/googleTasks";
 import { mapRowToSubject } from "@/lib/supabase";
 import { getAuthenticatedSupabase } from "@/lib/supabaseServer";
@@ -104,6 +105,156 @@ export async function POST(request: NextRequest) {
     const accessToken = await getValidAccessToken(integration, supabase);
     const body = await request.json().catch(() => ({}));
     const { action = "sync-all" } = body;
+
+    // 0. Kéo trạng thái hoàn thành 2 chiều từ Google Tasks / Google Calendar về LEVRN
+    if (action === "pull-completions") {
+      const remoteStatuses = await pullTaskCompletionsFromGoogle(accessToken);
+      const personalMap = new Map<string, { completed: boolean; googleUpdatedAt: string | null }>();
+      const groupMap = new Map<string, { completed: boolean; googleUpdatedAt: string | null }>();
+      const externalMap = new Map<string, { completed: boolean; googleUpdatedAt: string | null }>();
+
+      for (const rs of remoteStatuses) {
+        if (rs.listType === "personal") personalMap.set(rs.levrnTaskId, rs);
+        else if (rs.listType === "group") groupMap.set(rs.levrnTaskId, rs);
+        else externalMap.set(rs.levrnTaskId, rs);
+      }
+
+      const isGoogleNewer = (googleIso: string | null, localIso?: string | null) => {
+        if (!googleIso) return true;
+        if (!localIso) return true;
+        const gTs = new Date(googleIso).getTime();
+        const lTs = new Date(localIso).getTime();
+        if (isNaN(gTs) || isNaN(lTs)) return true;
+        // Cho phép chênh 3s do đồng hồ/network khi vừa push
+        return gTs > lTs + 3000;
+      };
+
+      const changes: Array<{ id: string; type: "personal" | "group" | "external"; completed: boolean; title: string }> = [];
+      let updatedPersonal = 0;
+      let updatedGroup = 0;
+      let updatedExternal = 0;
+      const nowIso = new Date().toISOString();
+
+      // A. Cập nhật study_tasks (Cá nhân)
+      if (personalMap.size > 0) {
+        const { data: taskRows } = await supabase
+          .from("study_tasks")
+          .select("id, title, status, updated_at");
+        if (taskRows) {
+          for (const row of taskRows) {
+            const remote = personalMap.get(String(row.id));
+            if (!remote) continue;
+            const localDone = row.status === "completed";
+            if (remote.completed !== localDone && isGoogleNewer(remote.googleUpdatedAt, row.updated_at)) {
+              const nextStatus = remote.completed ? "completed" : "todo";
+              const { error } = await supabase
+                .from("study_tasks")
+                .update({ status: nextStatus, updated_at: nowIso })
+                .eq("id", row.id);
+              if (!error) {
+                updatedPersonal += 1;
+                changes.push({
+                  id: String(row.id),
+                  type: "personal",
+                  completed: remote.completed,
+                  title: row.title || "",
+                });
+              }
+            }
+          }
+        }
+      }
+
+      // B. Cập nhật group_projects.tasks (Nhóm)
+      if (groupMap.size > 0) {
+        const { data: groupRows } = await supabase
+          .from("group_projects")
+          .select("id, tasks, updated_at");
+        if (groupRows) {
+          for (const row of groupRows) {
+            const tasksArr: any[] = Array.isArray(row.tasks) ? row.tasks : [];
+            let dirty = false;
+            const nextTasks = tasksArr.map((t) => {
+              const remote = groupMap.get(String(t.id));
+              if (!remote) return t;
+              const localDone = t.status === "done";
+              if (remote.completed !== localDone && isGoogleNewer(remote.googleUpdatedAt, t.updatedAt || row.updated_at)) {
+                dirty = true;
+                updatedGroup += 1;
+                changes.push({
+                  id: String(t.id),
+                  type: "group",
+                  completed: remote.completed,
+                  title: t.title || "",
+                });
+                return {
+                  ...t,
+                  status: remote.completed ? "done" : "in_progress",
+                  updatedAt: nowIso,
+                };
+              }
+              return t;
+            });
+            if (dirty) {
+              await supabase
+                .from("group_projects")
+                .update({ tasks: nextTasks, updated_at: nowIso })
+                .eq("id", row.id);
+            }
+          }
+        }
+      }
+
+      // C. Cập nhật external_activities.tasks (Hoạt động ngoài)
+      if (externalMap.size > 0) {
+        const { data: extRows } = await supabase
+          .from("external_activities")
+          .select("id, tasks, updated_at");
+        if (extRows) {
+          for (const row of extRows) {
+            const tasksArr: any[] = Array.isArray(row.tasks) ? row.tasks : [];
+            let dirty = false;
+            const nextTasks = tasksArr.map((t) => {
+              const remote = externalMap.get(String(t.id));
+              if (!remote) return t;
+              const localDone = t.status === "done";
+              if (remote.completed !== localDone && isGoogleNewer(remote.googleUpdatedAt, t.updatedAt || row.updated_at)) {
+                dirty = true;
+                updatedExternal += 1;
+                changes.push({
+                  id: String(t.id),
+                  type: "external",
+                  completed: remote.completed,
+                  title: t.title || "",
+                });
+                return {
+                  ...t,
+                  status: remote.completed ? "done" : "todo",
+                  updatedAt: nowIso,
+                };
+              }
+              return t;
+            });
+            if (dirty) {
+              await supabase
+                .from("external_activities")
+                .update({ tasks: nextTasks, updated_at: nowIso })
+                .eq("id", row.id);
+            }
+          }
+        }
+      }
+
+      return NextResponse.json({
+        success: true,
+        type: "pull-completions",
+        updatedPersonal,
+        updatedGroup,
+        updatedExternal,
+        totalUpdated: updatedPersonal + updatedGroup + updatedExternal,
+        changes,
+      });
+    }
 
     // Lấy dữ liệu subjects của user hiện tại
     let subjects: Subject[] = body.subjects || [];

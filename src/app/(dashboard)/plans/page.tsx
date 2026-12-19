@@ -14,6 +14,9 @@ import { ExternalActivitiesSection } from "@/components/plans/ExternalActivities
 import { ExternalActivityModal } from "@/components/plans/ExternalActivityModal";
 import { ExternalActivityDetailDialog } from "@/components/plans/ExternalActivityDetailDialog";
 import { GoogleTasksModal } from "@/components/tasks/GoogleTasksModal";
+import { GroupsSection } from "@/components/groups/GroupsSection";
+import { GroupProjectModal } from "@/components/groups/GroupProjectModal";
+import { GroupDetailDialog } from "@/components/groups/GroupDetailDialog";
 import { TabContentSkeleton } from "@/components/ui/page-skeleton";
 import {
   StudyTask,
@@ -21,6 +24,8 @@ import {
   StudyTaskStatus,
   ExternalActivity,
   ExternalActivityFormData,
+  GroupProject,
+  GroupProjectFormData,
 } from "@/lib/types";
 
 // Helper lấy ngày YYYY-MM-DD
@@ -43,7 +48,23 @@ function getTomorrowString(): string {
 
 export default function PlansPage() {
   const { subjects } = useSubjects();
-  const { groups } = useGroups();
+  const {
+    groups,
+    stats: groupStats,
+    isLoading: isGroupsLoading,
+    addGroup,
+    updateGroup,
+    deleteGroup,
+    addMember,
+    addMembers,
+    updateMemberRole,
+    removeMember,
+    addTask: addGroupTask,
+    updateTaskStatus: updateGroupTaskStatus,
+    deleteTask: deleteGroupTask,
+    updateGroupGradeScore,
+    refreshGroups,
+  } = useGroups();
   const {
     activities: externalActivities,
     stats: externalStats,
@@ -57,9 +78,29 @@ export default function PlansPage() {
   } = useExternalActivities();
 
   const { settings } = useAppSettings();
-  const [activeSection, setActiveSection] = useState<PlanSectionTab>("subjects");
+  const [activeSection, setActiveSection] = useState<PlanSectionTab>("personal");
   const [isSwitchingSection, setIsSwitchingSection] = useState(false);
   const switchTimerRef = useRef<number | null>(null);
+
+  // State modal Nhóm đồ án
+  const [groupModalOpen, setGroupModalOpen] = useState(false);
+  const [groupToEdit, setGroupToEdit] = useState<GroupProject | null>(null);
+  const [detailGroupId, setDetailGroupId] = useState<string | null>(null);
+
+  const currentDetailGroup = useMemo(
+    () => groups.find((g) => g.id === detailGroupId) || null,
+    [groups, detailGroupId]
+  );
+
+  // Đọc ?tab=personal|groups|external khi điều hướng vào /plans
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const tab = params.get("tab");
+    if (tab === "groups" || tab === "external" || tab === "personal") {
+      setActiveSection(tab);
+    }
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -71,6 +112,15 @@ export default function PlansPage() {
     (next: PlanSectionTab) => {
       if (next === activeSection) return;
       setActiveSection(next);
+      if (typeof window !== "undefined") {
+        const url = new URL(window.location.href);
+        if (next === "personal") {
+          url.searchParams.delete("tab");
+        } else {
+          url.searchParams.set("tab", next);
+        }
+        window.history.replaceState({}, "", url.toString());
+      }
       if (settings.reduceMotion) return;
       if (switchTimerRef.current) window.clearTimeout(switchTimerRef.current);
       setIsSwitchingSection(true);
@@ -244,7 +294,7 @@ export default function PlansPage() {
   // Làm mới dữ liệu
   const handleRefresh = async () => {
     setIsRefreshing(true);
-    await Promise.all([refreshTasks(), refreshActivities()]);
+    await Promise.all([refreshTasks(), refreshGroups(), refreshActivities()]);
     setIsRefreshing(false);
   };
 
@@ -255,9 +305,22 @@ export default function PlansPage() {
       setActivityModalOpen(true);
       return;
     }
+    if (activeSection === "groups") {
+      setGroupToEdit(null);
+      setGroupModalOpen(true);
+      return;
+    }
     setEditingTask(null);
     setDialogStatus("todo");
     setTaskDialogOpen(true);
+  };
+
+  const handleSaveGroup = async (data: GroupProjectFormData, id?: string) => {
+    if (id) {
+      await updateGroup(id, data);
+    } else {
+      await addGroup(data);
+    }
   };
 
   const handleActivitySubmit = async (formData: ExternalActivityFormData) => {
@@ -296,13 +359,14 @@ export default function PlansPage() {
   };
 
   return (
-    <div className="flex flex-col gap-3.5 h-[calc(100vh-3.5rem-1.75rem)] sm:h-[calc(100vh-3.5rem-2rem)] lg:h-[calc(100vh-3.5rem-2.5rem)] min-h-[480px] overflow-hidden">
+    <div className="flex flex-col gap-3.5 h-[calc(100vh-3rem-1.75rem)] sm:h-[calc(100vh-3rem-2rem)] lg:h-[calc(100vh-2.5rem)] min-h-[480px] overflow-hidden">
       {/* 1. Header Trang + Thanh công cụ (Ghim cố định phía trên) */}
       <div className="shrink-0 space-y-4">
         <PlanHeader
           stats={stats}
           activeSection={activeSection}
           onChangeSection={handleChangeSection}
+          groupsCount={groups.length}
           externalCount={externalActivities.length}
           isRefreshing={isRefreshing}
           onRefresh={handleRefresh}
@@ -312,7 +376,7 @@ export default function PlansPage() {
           errorMessage={errorMessage}
         />
 
-        {activeSection === "subjects" && (
+        {activeSection === "personal" && (
           <PlanToolbar
             searchQuery={searchQuery}
             onSearchQueryChange={setSearchQuery}
@@ -335,6 +399,22 @@ export default function PlansPage() {
       {/* 3. Khu vực hiển thị danh sách theo phân khu đang chọn */}
       {isSwitchingSection ? (
         <TabContentSkeleton rows={6} />
+      ) : activeSection === "groups" ? (
+        <GroupsSection
+          groups={groups}
+          stats={groupStats}
+          isLoading={isGroupsLoading}
+          onSelectGroup={(grp) => setDetailGroupId(grp.id)}
+          onEditGroup={(grp) => {
+            setGroupToEdit(grp);
+            setGroupModalOpen(true);
+          }}
+          onDeleteGroup={deleteGroup}
+          onCreateGroup={() => {
+            setGroupToEdit(null);
+            setGroupModalOpen(true);
+          }}
+        />
       ) : activeSection === "external" ? (
         <ExternalActivitiesSection
           activities={externalActivities}
@@ -396,6 +476,36 @@ export default function PlansPage() {
         }}
         onDeleteTask={async (actId, taskId) => {
           await deleteActivityTask(actId, taskId);
+        }}
+      />
+
+      {/* Dialog Tạo / Sửa Nhóm đồ án */}
+      <GroupProjectModal
+        open={groupModalOpen}
+        onOpenChange={setGroupModalOpen}
+        subjects={subjects}
+        groupToEdit={groupToEdit}
+        onSave={handleSaveGroup}
+      />
+
+      {/* Dialog Chi tiết Nhóm đồ án (Kanban + Thành viên + Điểm) */}
+      <GroupDetailDialog
+        open={Boolean(currentDetailGroup)}
+        onOpenChange={(open) => {
+          if (!open) setDetailGroupId(null);
+        }}
+        group={currentDetailGroup}
+        onAddTask={addGroupTask}
+        onUpdateTaskStatus={updateGroupTaskStatus}
+        onDeleteTask={deleteGroupTask}
+        onAddMember={addMember}
+        onAddMembers={addMembers}
+        onUpdateMemberRole={updateMemberRole}
+        onRemoveMember={removeMember}
+        onUpdateGradeScore={updateGroupGradeScore}
+        onEdit={(grp) => {
+          setGroupToEdit(grp);
+          setGroupModalOpen(true);
         }}
       />
 
