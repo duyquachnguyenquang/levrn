@@ -19,6 +19,7 @@ import { DashboardTasksCard } from "@/components/dashboard/DashboardTasksCard";
 import { DashboardKpiStrip } from "@/components/dashboard/DashboardKpiStrip";
 import { DashboardFocusChart } from "@/components/dashboard/DashboardFocusChart";
 import { DashboardAttendanceProgress } from "@/components/dashboard/DashboardAttendanceProgress";
+import { DashboardActivityHeatmap } from "@/components/dashboard/DashboardActivityHeatmap";
 import { AttendanceDetailModal } from "@/components/dashboard/AttendanceDetailModal";
 import { Subject } from "@/lib/types";
 import { getLocalDateKey } from "@/lib/checkinUtils";
@@ -264,7 +265,7 @@ export default function DashboardPage() {
         />
       </div>
 
-      {/* Tầng 2: Bố cục 3 cột khít 1 màn hình — Lịch học (6/12) · Nhiệm vụ (3/12) · Tập trung + Chuyên cần (3/12) */}
+      {/* Tầng 2: Bố cục 3 cột khít 1 màn hình — Lịch học (6/12) · Nhiệm vụ (3/12) · Heatmap + Chuyên cần (3/12) */}
       <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3.5">
         <div className="lg:col-span-6 min-h-0 flex flex-col">
           <ScheduleCalendar
@@ -304,9 +305,23 @@ export default function DashboardPage() {
           />
         </div>
 
-        <div className="lg:col-span-3 min-h-0 flex flex-col gap-3.5">
-          <div className="lg:h-[44%] shrink-0 min-h-0">
+        <div className="lg:col-span-3 min-h-0 flex flex-col gap-3">
+          <div className="lg:h-[31%] shrink-0 min-h-0">
             <DashboardFocusChart sessions={studySessions} usageByDate={usageByDate} />
+          </div>
+          <div className="lg:h-[33%] shrink-0 min-h-0">
+            <DashboardActivityHeatmap
+              subjects={subjects}
+              planTasks={planTasks}
+              groups={groups}
+              externalActivities={externalActivities}
+              studySessions={studySessions}
+              usageByDate={usageByDate}
+              attendanceRecords={attendanceRecords}
+              todayKey={todayKey}
+              selectedDateStr={selectedDateStr}
+              onSelectDate={setSelectedDateStr}
+            />
           </div>
           <div className="flex-1 min-h-0">
             <DashboardAttendanceProgress

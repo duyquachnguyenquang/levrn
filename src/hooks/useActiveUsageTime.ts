@@ -25,10 +25,10 @@ function readUsageMap(): DailyUsageMap {
 function writeUsageMap(map: DailyUsageMap) {
   if (typeof window === "undefined") return;
   try {
-    // Chỉ giữ tối đa 30 ngày gần nhất để storage luôn gọn
+    // Giữ tối đa 730 ngày (~2 năm) để hỗ trợ Calendar Heatmap dài hạn
     const keys = Object.keys(map).sort();
     const trimmed: DailyUsageMap = {};
-    keys.slice(-30).forEach((k) => {
+    keys.slice(-730).forEach((k) => {
       trimmed[k] = map[k];
     });
     localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));

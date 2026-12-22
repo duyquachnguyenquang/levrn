@@ -82,9 +82,9 @@ export function DashboardFocusChart({
   }, [sessions, usageByDate]);
 
   return (
-    <div className="rounded-lg border border-border/80 bg-card p-3.5 sm:p-4 flex flex-col justify-between h-full min-h-0 overflow-hidden">
+    <div className="rounded-lg border border-border/80 bg-card p-3 sm:p-3.5 flex flex-col justify-between h-full min-h-0 overflow-hidden">
       {/* Header tinh gọn */}
-      <div className="flex items-baseline justify-between gap-2 pb-2.5 border-b border-border/60 shrink-0">
+      <div className="flex items-baseline justify-between gap-2 pb-2 border-b border-border/60 shrink-0">
         <h3 className="text-sm font-semibold text-foreground tracking-tight truncate">
           Tập trung 7 ngày
         </h3>
@@ -98,7 +98,7 @@ export function DashboardFocusChart({
       </div>
 
       {/* Vùng biểu đồ cột đơn sắc, 1 accent duy nhất cho Hôm nay */}
-      <div className="pt-3.5 pb-0.5 relative flex-1 min-h-[120px] flex flex-col justify-end">
+      <div className="pt-2.5 pb-0.5 relative flex-1 min-h-[72px] flex flex-col justify-end">
         {/* Đường lưới ngang mảnh */}
         <div className="absolute inset-x-0 top-3.5 bottom-6 flex flex-col justify-between pointer-events-none">
           <div className="border-t border-dashed border-border/40 w-full" />
