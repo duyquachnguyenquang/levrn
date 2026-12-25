@@ -72,7 +72,7 @@ const DialogFooter = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "flex flex-row items-center justify-start gap-2 pt-2",
+      "flex flex-row items-center justify-end gap-2 pt-2",
       className
     )}
     {...props}

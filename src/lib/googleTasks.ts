@@ -164,8 +164,7 @@ export interface RemoteGoogleTaskStatus {
   levrnTaskId: string;
   completed: boolean;
   googleUpdatedAt: string | null;
-  listType: "personal" | "group" | "external" | "external_subtask" | "unified";
-  parentTaskId?: string | null;
+  listType: "personal" | "group" | "external" | "unified";
 }
 
 /**
@@ -212,17 +211,6 @@ export async function pullTaskCompletionsFromGoogle(
     listType: "unified" | "group" | "external"
   ) => {
     for (const item of items) {
-      const subtaskId = extractLevrnSubtaskId(item.notes);
-      if (subtaskId) {
-        results.push({
-          levrnTaskId: subtaskId,
-          parentTaskId: extractLevrnParentId(item.notes),
-          completed: item.status === "completed",
-          googleUpdatedAt: item.updated || item.completed || null,
-          listType: "external_subtask",
-        });
-        continue;
-      }
       const levrnTaskId = extractLevrnTaskId(item.notes);
       if (!levrnTaskId) continue;
       results.push({
@@ -247,18 +235,6 @@ export async function pullTaskCompletionsFromGoogle(
 function extractLevrnTaskId(notes?: string): string | null {
   if (!notes) return null;
   const match = notes.match(/\[LEVRN-TASK-ID:([^\]]+)\]/);
-  return match ? match[1].trim() : null;
-}
-
-function extractLevrnSubtaskId(notes?: string): string | null {
-  if (!notes) return null;
-  const match = notes.match(/\[LEVRN-SUBTASK-ID:([^\]]+)\]/);
-  return match ? match[1].trim() : null;
-}
-
-function extractLevrnParentId(notes?: string): string | null {
-  if (!notes) return null;
-  const match = notes.match(/\[LEVRN-PARENT-ID:([^\]]+)\]/);
   return match ? match[1].trim() : null;
 }
 
@@ -721,8 +697,8 @@ export function buildGoogleTaskPayloadForExternal(
   notes: string;
   status: "needsAction" | "completed";
 } {
-  const code = activity.code || "NGOÀI";
-  const taskTitle = `[NGOÀI · ${code}] ${task.milestone ? `(${task.milestone}) ` : ""}${task.title}`;
+  const code = activity.code || "EXT";
+  const taskTitle = `[${code}] ${task.milestone ? `(${task.milestone}) ` : ""}${task.title}`;
   const dueDate = toGoogleTasksDueDate(task.deadline || activity.deadline);
 
   const attachments: Array<{ title: string; url: string }> = [];
@@ -866,7 +842,7 @@ async function cleanupLegacyList(accessToken: string, listTitle: string): Promis
   const items = await getTaskListItems(accessToken, listId);
   let deleted = 0;
   for (const gt of items) {
-    const levrnId = extractLevrnTaskId(gt.notes) || extractLevrnSubtaskId(gt.notes);
+    const levrnId = extractLevrnTaskId(gt.notes);
     if (levrnId || isLegacyDemoGoogleTask(gt)) {
       const ok = await deleteGoogleTask(accessToken, listId, gt.id);
       if (ok) deleted++;
@@ -910,21 +886,16 @@ export async function syncAllTasksToGoogle(
       const filtered = filterExternalTaskForCurrentUser(act, et);
       if (!filtered.include) continue;
       activeTaskIds.add(et.id);
-      for (const sub of filtered.visibleSubtasks) activeTaskIds.add(sub.id);
     }
   }
 
   const upsertTask = async (
     levrnId: string,
-    payload: { title: string; due?: string; notes: string; status: "needsAction" | "completed" },
-    parentGoogleId?: string,
-    isSubtask = false
+    payload: { title: string; due?: string; notes: string; status: "needsAction" | "completed" }
   ): Promise<{ googleId: string | null; action: "created" | "updated" | "failed" }> => {
-    const tag = isSubtask ? `[LEVRN-SUBTASK-ID:${levrnId}]` : `[LEVRN-TASK-ID:${levrnId}]`;
     const existing = existingGoogleTasks.find((gt) => {
-      if (gt.notes && gt.notes.includes(tag)) return true;
-      if (!isSubtask && gt.notes && gt.notes.includes(`[LEVRN-TASK-ID:${levrnId}]`)) return true;
-      return !isSubtask && gt.title.trim().toLowerCase() === payload.title.trim().toLowerCase();
+      if (gt.notes && gt.notes.includes(`[LEVRN-TASK-ID:${levrnId}]`)) return true;
+      return gt.title.trim().toLowerCase() === payload.title.trim().toLowerCase();
     });
 
     if (existing) {
@@ -943,9 +914,8 @@ export async function syncAllTasksToGoogle(
       return { googleId: existing.id, action: patchRes.ok ? "updated" : "failed" };
     }
 
-    const parentQuery = parentGoogleId ? `?parent=${encodeURIComponent(parentGoogleId)}` : "";
     const insertRes = await fetch(
-      `${GTASKS_BASE_URL}/lists/${encodeURIComponent(listId)}/tasks${parentQuery}`,
+      `${GTASKS_BASE_URL}/lists/${encodeURIComponent(listId)}/tasks`,
       {
         method: "POST",
         headers: {
@@ -993,7 +963,7 @@ export async function syncAllTasksToGoogle(
   }
   groupStats.synced = groupStats.created + groupStats.updated;
 
-  // 3. Đầu việc Hoạt động ngoài + Sub-task thật (parent) — lọc thông minh theo "Tôi" nếu là Nhóm
+  // 3. Đầu việc Hoạt động ngoài — lọc thông minh theo "Tôi" nếu là Nhóm
   for (const act of externalActivities) {
     if (!Array.isArray(act.tasks)) continue;
     for (const task of act.tasks) {
@@ -1001,26 +971,9 @@ export async function syncAllTasksToGoogle(
       if (!filtered.include) continue;
 
       const payload = buildGoogleTaskPayloadForExternal(task, act);
-      const parentRes = await upsertTask(task.id, payload);
-      if (parentRes.action === "created") externalStats.created++;
-      else if (parentRes.action === "updated") externalStats.updated++;
-
-      for (const sub of filtered.visibleSubtasks) {
-        const subPayload = {
-          title: sub.text,
-          due: toGoogleTasksDueDate(sub.deadline),
-          notes: `Sub-task của [${act.code}] ${task.title}\n[LEVRN-SUBTASK-ID:${sub.id}]\n[LEVRN-PARENT-ID:${task.id}]\n[LEVRN-TASK-ID:${sub.id}]`,
-          status: (sub.done ? "completed" : "needsAction") as "completed" | "needsAction",
-        };
-        const subRes = await upsertTask(
-          sub.id,
-          subPayload,
-          parentRes.googleId || undefined,
-          true
-        );
-        if (subRes.action === "created") externalStats.created++;
-        else if (subRes.action === "updated") externalStats.updated++;
-      }
+      const res = await upsertTask(task.id, payload);
+      if (res.action === "created") externalStats.created++;
+      else if (res.action === "updated") externalStats.updated++;
     }
   }
   externalStats.synced = externalStats.created + externalStats.updated;
@@ -1029,7 +982,7 @@ export async function syncAllTasksToGoogle(
   let defaultDeleted = 0;
   for (const gt of existingGoogleTasks) {
     if (matchedGoogleTaskIds.has(gt.id)) continue;
-    const levrnId = extractLevrnSubtaskId(gt.notes) || extractLevrnTaskId(gt.notes);
+    const levrnId = extractLevrnTaskId(gt.notes);
     if ((levrnId && !activeTaskIds.has(levrnId)) || isLegacyDemoGoogleTask(gt)) {
       const ok = await deleteGoogleTask(accessToken, listId, gt.id);
       if (ok) defaultDeleted++;

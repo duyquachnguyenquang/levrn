@@ -64,20 +64,13 @@ export function GoogleTasksModal({
   const [needsReauth, setNeedsReauth] = useState(false);
   const [apiDisabledUrl, setApiDisabledUrl] = useState<string | null>(null);
 
-  // Tổng hợp số lượng task nhóm & hoạt động ngoài (kèm sub-task)
+  // Tổng hợp số lượng task nhóm & hoạt động ngoài
   const totalGroupTasks = groups.reduce(
     (acc, g) => acc + (Array.isArray(g.tasks) ? g.tasks.length : 0),
     0
   );
   const totalExternalTasks = externalActivities.reduce(
-    (acc, a) =>
-      acc +
-      (Array.isArray(a.tasks)
-        ? a.tasks.reduce(
-            (s, t) => s + 1 + (Array.isArray(t.subtasks) ? t.subtasks.length : 0),
-            0
-          )
-        : 0),
+    (acc, a) => acc + (Array.isArray(a.tasks) ? a.tasks.length : 0),
     0
   );
   const totalAllTasks = personalTasks.length + totalGroupTasks + totalExternalTasks;
@@ -97,7 +90,7 @@ export function GoogleTasksModal({
       setApiDisabledUrl(null);
       setMessage({
         type: "success",
-        text: `Đã đồng bộ ${res.total || 0} nhiệm vụ vào "My Tasks" (Cá nhân: ${res.personalSynced || 0}, Nhóm: ${res.groupSynced || 0}, Hoạt động ngoài & Sub-task: ${res.externalSynced || 0})${
+        text: `Đã đồng bộ ${res.total || 0} nhiệm vụ vào "My Tasks" (Cá nhân: ${res.personalSynced || 0}, Nhóm: ${res.groupSynced || 0}, Hoạt động ngoài: ${res.externalSynced || 0})${
           res.totalDeleted ? ` và dọn sạch ${res.totalDeleted} mục cũ` : ""
         }`,
       });
@@ -349,7 +342,7 @@ export function GoogleTasksModal({
                 </div>
               </div>
               <div className="px-2 py-1.5 rounded-sm bg-background border border-border/60">
-                <div className="text-muted-foreground">Ngoài & Sub-task</div>
+                <div className="text-muted-foreground">Hoạt động ngoài</div>
                 <div className="font-mono tabular-nums font-semibold text-foreground">
                   {totalExternalTasks}
                 </div>
@@ -362,13 +355,7 @@ export function GoogleTasksModal({
                 <span>
                   Tiền tố: <strong className="text-foreground">[MÃ MÔN]</strong> ·{" "}
                   <strong className="text-foreground">[NHÓM · MÃ]</strong> ·{" "}
-                  <strong className="text-foreground">[NGOÀI · CODE]</strong>
-                </span>
-              </div>
-              <div className="flex items-center gap-1">
-                <Calendar className="h-3 w-3 text-muted-foreground shrink-0" />
-                <span>
-                  Sub-task Hoạt động ngoài đồng bộ thành <strong className="text-foreground">sub-task thật</strong> dưới đầu việc cha
+                  <strong className="text-foreground">[CODE]</strong>
                 </span>
               </div>
               <div className="flex items-center gap-1">

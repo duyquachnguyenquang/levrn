@@ -1850,7 +1850,13 @@ export function SubjectForm({
               {/* Form inline thêm / sửa 1 ca điều chỉnh (đồng cấp, viền trái nổi bật, không bọc card nền xám) */}
               {exceptionEditorOpen && (
                 <div className="pl-3 border-l-2 border-primary space-y-2.5 py-1 animate-in fade-in-50 duration-150">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div
+                    className={
+                      exType === "reschedule"
+                        ? "grid grid-cols-1 sm:grid-cols-2 gap-2.5"
+                        : "grid grid-cols-1 gap-2.5"
+                    }
+                  >
                     {exType === "reschedule" && (
                       <div className="space-y-1">
                         <Label className="text-[11px] font-bold text-foreground flex items-center gap-1.5">

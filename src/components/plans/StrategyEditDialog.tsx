@@ -133,18 +133,21 @@ export function StrategyEditDialog({
                 {targetHours} giờ / tuần
               </span>
             </Label>
-            <div className="flex items-center gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center w-full">
               <Input
                 type="number"
                 min={1}
                 max={40}
                 value={targetHours}
                 onChange={(e) => setTargetHours(Number(e.target.value))}
-                className="text-xs h-9 bg-card w-28 font-bold"
+                className="w-full text-xs h-9 bg-card font-mono font-bold tabular-nums"
               />
-              <span className="text-xs text-muted-foreground">
-                Tương đương ~{(targetHours / 7).toFixed(1)} giờ mỗi ngày
-              </span>
+              <div className="h-9 px-3 rounded-md border border-border/60 bg-muted/30 flex items-center justify-between text-xs text-muted-foreground">
+                <span>Trung bình mỗi ngày</span>
+                <span className="font-mono font-semibold tabular-nums text-foreground">
+                  ~{(targetHours / 7).toFixed(1)} giờ
+                </span>
+              </div>
             </div>
           </div>
 

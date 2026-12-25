@@ -79,15 +79,11 @@ export default function PlansPage() {
     addTaskToActivity,
     toggleActivityTaskStatus,
     deleteActivityTask,
-    addSubtaskToActivityTask,
-    toggleActivitySubtask,
-    deleteActivitySubtask,
     addMembersToActivity,
     updateActivityMemberRole,
     setCurrentUserActivityMember,
     removeActivityMember,
     assignActivityTask,
-    assignActivitySubtask,
     refreshActivities,
   } = useExternalActivities();
 
@@ -308,9 +304,9 @@ export default function PlansPage() {
           completed: et.status === "done",
           materials: materials.length > 0 ? materials : undefined,
           submissionUrl: et.submissionUrl || act.referenceUrl,
-          subtasks: filtered.visibleSubtasks,
           milestone: et.milestone,
           assigneeName: et.assigneeName,
+          coAssigneesCount: filtered.coAssigneesCount,
           activityId: act.id,
           externalActivity: act,
         });
@@ -402,17 +398,14 @@ export default function PlansPage() {
         return false;
       }
 
-      // 2. Từ khoá tìm kiếm (khớp cả tiêu đề, mã, mốc và tên sub-task)
+      // 2. Từ khoá tìm kiếm (khớp tiêu đề, mã, mốc)
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
         const matchTitle = item.title.toLowerCase().includes(q);
         const matchCode = item.code.toLowerCase().includes(q);
         const matchTooltip = item.codeTooltip?.toLowerCase().includes(q);
         const matchMilestone = item.milestone?.toLowerCase().includes(q);
-        const matchSub = (item.subtasks || []).some((s) =>
-          s.text.toLowerCase().includes(q)
-        );
-        if (!matchTitle && !matchCode && !matchTooltip && !matchMilestone && !matchSub) {
+        if (!matchTitle && !matchCode && !matchTooltip && !matchMilestone) {
           return false;
         }
       }
@@ -698,13 +691,6 @@ export default function PlansPage() {
           onToggleComplete={handleToggleUnifiedComplete}
           onOpenItem={handleOpenUnifiedItem}
           onDeleteItem={handleDeleteUnifiedItem}
-          onToggleExternalSubtask={async (actId, taskId, subId) => {
-            await toggleActivitySubtask(actId, taskId, subId);
-          }}
-          onAddExternalSubtask={addSubtaskToActivityTask}
-          onDeleteExternalSubtask={async (actId, taskId, subId) => {
-            await deleteActivitySubtask(actId, taskId, subId);
-          }}
         />
       )}
 
@@ -748,19 +734,11 @@ export default function PlansPage() {
         onDeleteTask={async (actId, taskId) => {
           await deleteActivityTask(actId, taskId);
         }}
-        onAddSubtask={addSubtaskToActivityTask}
-        onToggleSubtask={async (actId, taskId, subId) => {
-          await toggleActivitySubtask(actId, taskId, subId);
-        }}
-        onDeleteSubtask={async (actId, taskId, subId) => {
-          await deleteActivitySubtask(actId, taskId, subId);
-        }}
         onAddMembers={addMembersToActivity}
         onUpdateMemberRole={updateActivityMemberRole}
         onSetCurrentUserMember={setCurrentUserActivityMember}
         onRemoveMember={removeActivityMember}
         onAssignTask={assignActivityTask}
-        onAssignSubtask={assignActivitySubtask}
         onSwitchToGroup={async (actId) => {
           const act = externalActivities.find((a) => a.id === actId);
           const existingMembers = Array.isArray(act?.members) ? act!.members! : [];

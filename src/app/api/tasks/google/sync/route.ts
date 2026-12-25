@@ -110,14 +110,9 @@ export async function POST(request: NextRequest) {
     if (action === "pull-completions") {
       const remoteStatuses = await pullTaskCompletionsFromGoogle(accessToken);
       const taskStatusMap = new Map<string, { completed: boolean; googleUpdatedAt: string | null }>();
-      const subtaskStatusMap = new Map<string, { completed: boolean; googleUpdatedAt: string | null }>();
 
       for (const rs of remoteStatuses) {
-        if (rs.listType === "external_subtask") {
-          subtaskStatusMap.set(rs.levrnTaskId, rs);
-        } else {
-          taskStatusMap.set(rs.levrnTaskId, rs);
-        }
+        taskStatusMap.set(rs.levrnTaskId, rs);
       }
 
       const isGoogleNewer = (googleIso: string | null, localIso?: string | null) => {
@@ -206,8 +201,8 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      // C. Cập nhật external_activities.tasks & subtasks (Hoạt động ngoài)
-      if (taskStatusMap.size > 0 || subtaskStatusMap.size > 0) {
+      // C. Cập nhật external_activities.tasks (Hoạt động ngoài)
+      if (taskStatusMap.size > 0) {
         const { data: extRows } = await supabase
           .from("external_activities")
           .select("id, tasks, updated_at");
@@ -216,68 +211,25 @@ export async function POST(request: NextRequest) {
             const tasksArr: any[] = Array.isArray(row.tasks) ? row.tasks : [];
             let dirty = false;
             const nextTasks = tasksArr.map((t) => {
-              let updatedTask = t;
-              let taskChanged = false;
-
-              // 1. Kéo trạng thái cho từng sub-task con
-              const existingSubs: any[] = Array.isArray(t.subtasks) ? t.subtasks : [];
-              let subDirty = false;
-              const nextSubs = existingSubs.map((s) => {
-                const subRemote = subtaskStatusMap.get(String(s.id));
-                if (!subRemote) return s;
-                if (subRemote.completed !== Boolean(s.done) && isGoogleNewer(subRemote.googleUpdatedAt, t.updatedAt || row.updated_at)) {
-                  subDirty = true;
-                  dirty = true;
-                  updatedExternal += 1;
-                  changes.push({
-                    id: String(s.id),
-                    type: "external",
-                    completed: subRemote.completed,
-                    title: s.text || "",
-                  });
-                  return { ...s, done: subRemote.completed };
-                }
-                return s;
-              });
-
-              if (subDirty) {
-                const allSubDone = nextSubs.length > 0 && nextSubs.every((s) => s.done);
-                updatedTask = {
-                  ...updatedTask,
-                  subtasks: nextSubs,
-                  status: allSubDone ? "done" : updatedTask.status === "done" ? "todo" : updatedTask.status,
+              const remote = taskStatusMap.get(String(t.id));
+              if (!remote) return t;
+              const localDone = t.status === "done";
+              if (remote.completed !== localDone && isGoogleNewer(remote.googleUpdatedAt, t.updatedAt || row.updated_at)) {
+                dirty = true;
+                updatedExternal += 1;
+                changes.push({
+                  id: String(t.id),
+                  type: "external",
+                  completed: remote.completed,
+                  title: t.title || "",
+                });
+                return {
+                  ...t,
+                  status: remote.completed ? "done" : "todo",
                   updatedAt: nowIso,
                 };
-                taskChanged = true;
               }
-
-              // 2. Kéo trạng thái cho đầu việc cha
-              const remote = taskStatusMap.get(String(t.id));
-              if (remote) {
-                const localDone = updatedTask.status === "done";
-                if (remote.completed !== localDone && isGoogleNewer(remote.googleUpdatedAt, updatedTask.updatedAt || row.updated_at)) {
-                  dirty = true;
-                  updatedExternal += 1;
-                  changes.push({
-                    id: String(t.id),
-                    type: "external",
-                    completed: remote.completed,
-                    title: t.title || "",
-                  });
-                  const syncedSubs = Array.isArray(updatedTask.subtasks)
-                    ? updatedTask.subtasks.map((s: any) => ({ ...s, done: remote.completed }))
-                    : [];
-                  updatedTask = {
-                    ...updatedTask,
-                    status: remote.completed ? "done" : "todo",
-                    subtasks: syncedSubs,
-                    updatedAt: nowIso,
-                  };
-                  taskChanged = true;
-                }
-              }
-
-              return taskChanged ? updatedTask : t;
+              return t;
             });
             if (dirty) {
               await supabase

@@ -1,55 +1,90 @@
 import {
   ExternalActivity,
+  ExternalActivityMember,
   ExternalActivityTask,
-  ExternalSubtaskItem,
 } from "./types";
 
 /**
- * Xác định danh sách đầu việc & sub-task thuộc về "Tôi" (để đồng bộ vào Danh sách nhiệm vụ duy nhất:
- * /plans, Dashboard, và Google Tasks).
- *
- * Quy tắc:
- * - Hoạt động Cá nhân (participationMode !== "group"): giữ toàn bộ đầu việc & toàn bộ sub-task.
- * - Hoạt động Nhóm:
- *   + Tìm member có isCurrentUser === true.
- *   + Nếu đầu việc cha giao cho "Tôi" hoặc chưa phân công -> đưa vào danh sách, giữ các sub-task của Tôi hoặc chưa giao.
- *   + Nếu đầu việc cha giao cho thành viên khác, NHƯNG có ít nhất 1 sub-task con giao cho "Tôi"
- *     -> vẫn đưa đầu việc cha vào danh sách (để không bỏ sót việc mình), nhưng chỉ hiện/đồng bộ các sub-task giao cho Tôi.
- *   + Nếu đầu việc cha giao cho thành viên khác và không có sub-task nào giao cho "Tôi" -> bỏ qua.
+ * Trích xuất danh sách ID người phụ trách (tương thích ngược cả assigneeMemberIds lẫn assigneeMemberId cũ)
+ */
+export function getAssigneeIds(item: {
+  assigneeMemberIds?: string[];
+  assigneeMemberId?: string;
+}): string[] {
+  if (Array.isArray(item.assigneeMemberIds) && item.assigneeMemberIds.length > 0) {
+    return item.assigneeMemberIds;
+  }
+  if (item.assigneeMemberId) {
+    return [item.assigneeMemberId];
+  }
+  return [];
+}
+
+/**
+ * Rút gọn tên hiển thị tiếng Việt (lấy tên cuối, VD: "Nguyễn Thành Đạt" -> "Đạt")
+ */
+export function getShortMemberName(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "";
+  return parts[parts.length - 1];
+}
+
+/**
+ * Định dạng nhãn gọn cho nút Multi-Assignee (VD: "Duy", "Duy, Đạt", "Duy +2", "Cả nhóm")
+ */
+export function formatAssigneesCompact(
+  assigneeIds: string[],
+  members: ExternalActivityMember[]
+): string {
+  if (assigneeIds.length === 0) return "";
+  if (members.length > 1 && assigneeIds.length === members.length) {
+    return `Cả nhóm (${members.length})`;
+  }
+  const matched = assigneeIds
+    .map((id) => members.find((m) => m.id === id))
+    .filter((m): m is ExternalActivityMember => Boolean(m));
+  if (matched.length === 0) return "";
+
+  const labelOf = (m: ExternalActivityMember) =>
+    m.isCurrentUser ? "Tôi" : getShortMemberName(m.name);
+
+  if (matched.length === 1) return labelOf(matched[0]);
+  if (matched.length === 2) return `${labelOf(matched[0])}, ${labelOf(matched[1])}`;
+  return `${labelOf(matched[0])} +${matched.length - 1}`;
+}
+
+/**
+ * Xác định đầu việc Hoạt động ngoài có thuộc về "Tôi" để đồng bộ vào Danh sách nhiệm vụ duy nhất
+ * (/plans, Dashboard, Google Tasks) hay không.
  */
 export function filterExternalTaskForCurrentUser(
   activity: ExternalActivity,
   task: ExternalActivityTask
-): { include: boolean; visibleSubtasks: ExternalSubtaskItem[]; delegatedParentOnly: boolean } {
-  const allSubtasks = Array.isArray(task.subtasks) ? task.subtasks : [];
+): {
+  include: boolean;
+  coAssigneesCount: number; // Số thành viên khác làm chung với "Tôi" (> 0 -> hiển thị "Tôi +N")
+} {
   if (activity.participationMode !== "group") {
-    return { include: true, visibleSubtasks: allSubtasks, delegatedParentOnly: false };
+    return { include: true, coAssigneesCount: 0 };
   }
 
   const members = Array.isArray(activity.members) ? activity.members : [];
   const currentUserMember = members.find((m) => m.isCurrentUser);
   const myId = currentUserMember?.id;
 
-  const isMine = (assigneeMemberId?: string) => Boolean(myId && assigneeMemberId === myId);
-  const isUnassigned = (assigneeMemberId?: string) => !assigneeMemberId;
-
-  const parentIsMineOrUnassigned =
-    isUnassigned(task.assigneeMemberId) || isMine(task.assigneeMemberId);
-
-  if (parentIsMineOrUnassigned) {
-    const visibleSubtasks = allSubtasks.filter(
-      (s) => isUnassigned(s.assigneeMemberId) || isMine(s.assigneeMemberId)
-    );
-    return { include: true, visibleSubtasks, delegatedParentOnly: false };
+  const taskIds = getAssigneeIds(task);
+  if (taskIds.length === 0) {
+    return { include: true, coAssigneesCount: 0 };
   }
 
-  // Đầu việc cha giao cho thành viên khác -> chỉ giữ nếu có sub-task con giao cho "Tôi"
-  const mySubtasks = allSubtasks.filter((s) => isMine(s.assigneeMemberId));
-  if (mySubtasks.length > 0) {
-    return { include: true, visibleSubtasks: mySubtasks, delegatedParentOnly: true };
+  if (myId && taskIds.includes(myId)) {
+    return {
+      include: true,
+      coAssigneesCount: Math.max(0, taskIds.length - 1),
+    };
   }
 
-  return { include: false, visibleSubtasks: [], delegatedParentOnly: false };
+  return { include: false, coAssigneesCount: 0 };
 }
 
 export function getCurrentUserMemberId(activity: ExternalActivity): string | undefined {

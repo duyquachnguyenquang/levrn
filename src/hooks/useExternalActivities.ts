@@ -1,12 +1,11 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import {
   ExternalActivity,
   ExternalActivityFormData,
   ExternalActivityMember,
   ExternalActivityTask,
-  ExternalSubtaskItem,
   ExternalTaskStatus,
   GroupMemberRole,
 } from "@/lib/types";
@@ -31,12 +30,7 @@ function mapRowToActivity(row: any): ExternalActivity {
     referenceUrl: row.reference_url || row.referenceUrl || undefined,
     notes: row.notes || undefined,
     members: Array.isArray(row.members) ? row.members : [],
-    tasks: Array.isArray(row.tasks)
-      ? row.tasks.map((t: ExternalActivityTask) => ({
-          ...t,
-          subtasks: Array.isArray(t.subtasks) ? t.subtasks : [],
-        }))
-      : [],
+    tasks: Array.isArray(row.tasks) ? row.tasks : [],
     createdAt: row.created_at || row.createdAt || new Date().toISOString(),
     updatedAt: row.updated_at || row.updatedAt || undefined,
   };
@@ -62,13 +56,18 @@ function mapActivityToRow(act: ExternalActivity) {
   };
 }
 
-function notifyUpdated() {
+function notifyUpdated(sourceId?: string) {
   if (typeof window !== "undefined") {
-    window.dispatchEvent(new Event(SYNC_EVENT));
+    window.dispatchEvent(
+      new CustomEvent(SYNC_EVENT, { detail: { sourceId } })
+    );
   }
 }
 
 export function useExternalActivities() {
+  const instanceIdRef = useRef<string>(
+    `ext-hook-${Math.random().toString(36).slice(2, 9)}`
+  );
   const [activities, setActivities] = useState<ExternalActivity[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSupabaseActive, setIsSupabaseActive] = useState(false);
@@ -150,13 +149,19 @@ export function useExternalActivities() {
 
   useEffect(() => {
     loadData();
-    const handleSync = () => loadData();
+    const handleSync = (evt: Event) => {
+      const detail = (evt as CustomEvent<{ sourceId?: string }>).detail;
+      // Bỏ qua sự kiện do chính hook instance này phát ra để tránh race condition đọc ngược dữ liệu cũ
+      if (detail?.sourceId && detail.sourceId === instanceIdRef.current) return;
+      loadData();
+    };
+    const handleGooglePulled = () => loadData();
     if (typeof window !== "undefined") {
       window.addEventListener(SYNC_EVENT, handleSync);
-      window.addEventListener(GOOGLE_PULLED_EVENT, handleSync);
+      window.addEventListener(GOOGLE_PULLED_EVENT, handleGooglePulled);
       return () => {
         window.removeEventListener(SYNC_EVENT, handleSync);
-        window.removeEventListener(GOOGLE_PULLED_EVENT, handleSync);
+        window.removeEventListener(GOOGLE_PULLED_EVENT, handleGooglePulled);
       };
     }
   }, [loadData]);
@@ -168,7 +173,10 @@ export function useExternalActivities() {
         localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(next));
       } catch {}
     }
-    notifyUpdated();
+  }, []);
+
+  const broadcastChange = useCallback(() => {
+    notifyUpdated(instanceIdRef.current);
     notifyGoogleTasksChanged();
   }, []);
 
@@ -212,9 +220,10 @@ export function useExternalActivities() {
         } catch {}
       }
 
+      broadcastChange();
       return { success: true, id: newActivity.id };
     },
-    [activities, isSupabaseActive, persistLocal]
+    [activities, isSupabaseActive, persistLocal, broadcastChange]
   );
 
   const updateActivity = useCallback(
@@ -258,9 +267,10 @@ export function useExternalActivities() {
         } catch {}
       }
 
+      broadcastChange();
       return { success: true };
     },
-    [activities, isSupabaseActive, persistLocal]
+    [activities, isSupabaseActive, persistLocal, broadcastChange]
   );
 
   const deleteActivity = useCallback(
@@ -273,9 +283,10 @@ export function useExternalActivities() {
           await supabase.from("external_activities").delete().eq("id", id);
         } catch {}
       }
+      broadcastChange();
       return { success: true };
     },
-    [activities, isSupabaseActive, persistLocal]
+    [activities, isSupabaseActive, persistLocal, broadcastChange]
   );
 
   const addTaskToActivity = useCallback(
@@ -331,146 +342,8 @@ export function useExternalActivities() {
         if (t.id !== taskId) return t;
         const nextStatus: ExternalTaskStatus =
           status ?? (t.status === "done" ? "todo" : "done");
-        const existingSubs = Array.isArray(t.subtasks) ? t.subtasks : [];
-        let nextSubs = existingSubs;
-        if (existingSubs.length > 0) {
-          if (nextStatus === "done") {
-            nextSubs = existingSubs.map((s) => ({ ...s, done: true }));
-          } else if (existingSubs.every((s) => s.done)) {
-            nextSubs = existingSubs.map((s) => ({ ...s, done: false }));
-          }
-        }
-        return { ...t, status: nextStatus, subtasks: nextSubs };
+        return { ...t, status: nextStatus };
       });
-      return await updateActivity(activityId, { tasks: nextTasks });
-    },
-    [activities, updateActivity]
-  );
-
-  const addSubtaskToActivityTask = useCallback(
-    async (
-      activityId: string,
-      taskId: string,
-      text: string,
-      deadline?: string,
-      assigneeMemberId?: string
-    ): Promise<{ success: boolean; subtaskId?: string; error?: string }> => {
-      const trimmed = text.trim();
-      if (!trimmed) return { success: false, error: "Vui lòng nhập nội dung sub-task." };
-      const target = activities.find((a) => a.id === activityId);
-      if (!target) return { success: false, error: "Không tìm thấy hoạt động." };
-
-      const assignee = assigneeMemberId
-        ? (target.members || []).find((m) => m.id === assigneeMemberId)
-        : undefined;
-
-      const newSub: ExternalSubtaskItem = {
-        id: `ext-sub-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
-        text: trimmed,
-        done: false,
-        deadline: deadline?.trim() || undefined,
-        assigneeMemberId: assignee?.id,
-        assigneeName: assignee?.name,
-      };
-
-      const nextTasks = (target.tasks || []).map((t) => {
-        if (t.id !== taskId) return t;
-        const nextSubs = [...(Array.isArray(t.subtasks) ? t.subtasks : []), newSub];
-        return {
-          ...t,
-          status: t.status === "done" ? ("todo" as ExternalTaskStatus) : t.status,
-          subtasks: nextSubs,
-        };
-      });
-
-      const res = await updateActivity(activityId, { tasks: nextTasks });
-      return { ...res, subtaskId: newSub.id };
-    },
-    [activities, updateActivity]
-  );
-
-  const toggleActivitySubtask = useCallback(
-    async (
-      activityId: string,
-      taskId: string,
-      subtaskId: string,
-      done?: boolean
-    ): Promise<{ success: boolean }> => {
-      const target = activities.find((a) => a.id === activityId);
-      if (!target) return { success: false };
-
-      const nextTasks = (target.tasks || []).map((t) => {
-        if (t.id !== taskId) return t;
-        const existingSubs = Array.isArray(t.subtasks) ? t.subtasks : [];
-        const nextSubs = existingSubs.map((s) =>
-          s.id === subtaskId ? { ...s, done: done ?? !s.done } : s
-        );
-        const allDone = nextSubs.length > 0 && nextSubs.every((s) => s.done);
-        let nextStatus: ExternalTaskStatus = t.status;
-        if (allDone) {
-          nextStatus = "done";
-        } else if (t.status === "done") {
-          nextStatus = "todo";
-        }
-        return { ...t, status: nextStatus, subtasks: nextSubs };
-      });
-
-      return await updateActivity(activityId, { tasks: nextTasks });
-    },
-    [activities, updateActivity]
-  );
-
-  const updateActivitySubtask = useCallback(
-    async (
-      activityId: string,
-      taskId: string,
-      subtaskId: string,
-      updates: { text?: string; deadline?: string }
-    ): Promise<{ success: boolean }> => {
-      const target = activities.find((a) => a.id === activityId);
-      if (!target) return { success: false };
-
-      const nextTasks = (target.tasks || []).map((t) => {
-        if (t.id !== taskId) return t;
-        const nextSubs = (Array.isArray(t.subtasks) ? t.subtasks : []).map((s) =>
-          s.id === subtaskId
-            ? {
-                ...s,
-                text: updates.text !== undefined ? updates.text.trim() || s.text : s.text,
-                deadline: updates.deadline !== undefined ? updates.deadline || undefined : s.deadline,
-              }
-            : s
-        );
-        return { ...t, subtasks: nextSubs };
-      });
-
-      return await updateActivity(activityId, { tasks: nextTasks });
-    },
-    [activities, updateActivity]
-  );
-
-  const deleteActivitySubtask = useCallback(
-    async (
-      activityId: string,
-      taskId: string,
-      subtaskId: string
-    ): Promise<{ success: boolean }> => {
-      const target = activities.find((a) => a.id === activityId);
-      if (!target) return { success: false };
-
-      const nextTasks = (target.tasks || []).map((t) => {
-        if (t.id !== taskId) return t;
-        const nextSubs = (Array.isArray(t.subtasks) ? t.subtasks : []).filter(
-          (s) => s.id !== subtaskId
-        );
-        const allDone = nextSubs.length > 0 && nextSubs.every((s) => s.done);
-        return {
-          ...t,
-          status: allDone ? ("done" as ExternalTaskStatus) : t.status,
-          subtasks: nextSubs,
-        };
-      });
-
       return await updateActivity(activityId, { tasks: nextTasks });
     },
     [activities, updateActivity]
@@ -539,19 +412,34 @@ export function useExternalActivities() {
       const target = activities.find((a) => a.id === activityId);
       if (!target) return { success: false };
       const nextMembers = (target.members || []).filter((m) => m.id !== memberId);
-      const nextTasks = (target.tasks || []).map((t) => {
-        const nextSubs = (Array.isArray(t.subtasks) ? t.subtasks : []).map((s) =>
-          s.assigneeMemberId === memberId
-            ? { ...s, assigneeMemberId: undefined, assigneeName: undefined }
-            : s
-        );
+      const memberMap = new Map(nextMembers.map((m) => [m.id, m.name]));
+
+      const stripMember = <T extends {
+        assigneeMemberId?: string;
+        assigneeName?: string;
+        assigneeMemberIds?: string[];
+        assigneeNames?: string[];
+      }>(item: T): T => {
+        const rawIds =
+          Array.isArray(item.assigneeMemberIds) && item.assigneeMemberIds.length > 0
+            ? item.assigneeMemberIds
+            : item.assigneeMemberId
+            ? [item.assigneeMemberId]
+            : [];
+        const remainingIds = rawIds.filter((id) => id !== memberId && memberMap.has(id));
+        const remainingNames = remainingIds
+          .map((id) => memberMap.get(id))
+          .filter((n): n is string => Boolean(n));
         return {
-          ...t,
-          assigneeMemberId: t.assigneeMemberId === memberId ? undefined : t.assigneeMemberId,
-          assigneeName: t.assigneeMemberId === memberId ? undefined : t.assigneeName,
-          subtasks: nextSubs,
+          ...item,
+          assigneeMemberId: remainingIds[0],
+          assigneeName: remainingNames[0],
+          assigneeMemberIds: remainingIds.length > 0 ? remainingIds : undefined,
+          assigneeNames: remainingNames.length > 0 ? remainingNames : undefined,
         };
-      });
+      };
+
+      const nextTasks = (target.tasks || []).map((t) => stripMember(t));
       return await updateActivity(activityId, { members: nextMembers, tasks: nextTasks });
     },
     [activities, updateActivity]
@@ -561,52 +449,25 @@ export function useExternalActivities() {
     async (
       activityId: string,
       taskId: string,
-      memberId?: string
+      memberIds: string[]
     ): Promise<{ success: boolean }> => {
       const target = activities.find((a) => a.id === activityId);
       if (!target) return { success: false };
-      const member = memberId
-        ? (target.members || []).find((m) => m.id === memberId)
-        : undefined;
+      const validMembers = memberIds
+        .map((id) => (target.members || []).find((m) => m.id === id))
+        .filter((m): m is ExternalActivityMember => Boolean(m));
+
       const nextTasks = (target.tasks || []).map((t) =>
         t.id === taskId
           ? {
               ...t,
-              assigneeMemberId: member?.id,
-              assigneeName: member?.name,
+              assigneeMemberId: validMembers[0]?.id,
+              assigneeName: validMembers[0]?.name,
+              assigneeMemberIds: validMembers.length > 0 ? validMembers.map((m) => m.id) : undefined,
+              assigneeNames: validMembers.length > 0 ? validMembers.map((m) => m.name) : undefined,
             }
           : t
       );
-      return await updateActivity(activityId, { tasks: nextTasks });
-    },
-    [activities, updateActivity]
-  );
-
-  const assignActivitySubtask = useCallback(
-    async (
-      activityId: string,
-      taskId: string,
-      subtaskId: string,
-      memberId?: string
-    ): Promise<{ success: boolean }> => {
-      const target = activities.find((a) => a.id === activityId);
-      if (!target) return { success: false };
-      const member = memberId
-        ? (target.members || []).find((m) => m.id === memberId)
-        : undefined;
-      const nextTasks = (target.tasks || []).map((t) => {
-        if (t.id !== taskId) return t;
-        const nextSubs = (Array.isArray(t.subtasks) ? t.subtasks : []).map((s) =>
-          s.id === subtaskId
-            ? {
-                ...s,
-                assigneeMemberId: member?.id,
-                assigneeName: member?.name,
-              }
-            : s
-        );
-        return { ...t, subtasks: nextSubs };
-      });
       return await updateActivity(activityId, { tasks: nextTasks });
     },
     [activities, updateActivity]
@@ -662,16 +523,11 @@ export function useExternalActivities() {
     updateActivityTask,
     toggleActivityTaskStatus,
     deleteActivityTask,
-    addSubtaskToActivityTask,
-    toggleActivitySubtask,
-    updateActivitySubtask,
-    deleteActivitySubtask,
     addMembersToActivity,
     updateActivityMemberRole,
     setCurrentUserActivityMember,
     removeActivityMember,
     assignActivityTask,
-    assignActivitySubtask,
     refreshActivities: loadData,
   };
 }

@@ -707,15 +707,6 @@ export const EXTERNAL_ACTIVITY_CATEGORIES: Record<
   },
 };
 
-export interface ExternalSubtaskItem {
-  id: string;
-  text: string;
-  done: boolean;
-  deadline?: string;        // YYYY-MM-DD hoặc YYYY-MM-DDTHH:mm (tuỳ chọn)
-  assigneeMemberId?: string;
-  assigneeName?: string;
-}
-
 export interface ExternalActivityTask {
   id: string;
   activityId: string;
@@ -726,7 +717,8 @@ export interface ExternalActivityTask {
   status: ExternalTaskStatus;
   assigneeMemberId?: string;
   assigneeName?: string;
-  subtasks?: ExternalSubtaskItem[]; // Sub-task con bên trong đầu việc
+  assigneeMemberIds?: string[];
+  assigneeNames?: string[];
   materialUrl?: string;     // Link tài liệu
   submissionUrl?: string;   // Link nộp bài
   notes?: string;

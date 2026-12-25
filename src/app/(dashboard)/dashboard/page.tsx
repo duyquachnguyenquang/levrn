@@ -48,7 +48,6 @@ export default function DashboardPage() {
   const {
     activities: externalActivities,
     toggleActivityTaskStatus,
-    toggleActivitySubtask,
   } = useExternalActivities();
   const { grades, cumulativeGPA, syncAttendanceGradeForSubject } = useCourseGrades();
   const { sessions: studySessions } = useSessionsData();
@@ -302,9 +301,6 @@ export default function DashboardPage() {
             }}
             onToggleExternalTask={async (activityId, taskId, completed) => {
               await toggleActivityTaskStatus(activityId, taskId, completed ? "done" : "todo");
-            }}
-            onToggleExternalSubtask={async (activityId, taskId, subtaskId) => {
-              await toggleActivitySubtask(activityId, taskId, subtaskId);
             }}
           />
         </div>

@@ -7,6 +7,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,6 +26,10 @@ import {
   STUDY_PRIORITIES,
 } from "@/lib/types";
 import {
+  getAssigneeIds,
+  formatAssigneesCompact,
+} from "@/lib/externalActivityUtils";
+import {
   Pencil,
   X,
   Trash2,
@@ -33,16 +42,15 @@ import {
   Flag,
   Layers,
   Link2,
-  Type,
   FileText,
-  ChevronDown,
-  ChevronRight,
   ListChecks,
   Calendar,
   Users,
-  User,
   UserPlus,
   Crown,
+  Check,
+  Filter,
+  SlidersHorizontal,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { MarqueeText } from "@/components/ui/marquee-text";
@@ -63,23 +71,6 @@ interface ExternalActivityDetailDialogProps {
   ) => Promise<{ success: boolean; error?: string }>;
   onToggleTask: (activityId: string, taskId: string) => Promise<void>;
   onDeleteTask: (activityId: string, taskId: string) => Promise<void>;
-  onAddSubtask?: (
-    activityId: string,
-    taskId: string,
-    text: string,
-    deadline?: string,
-    assigneeMemberId?: string
-  ) => Promise<{ success: boolean; error?: string }>;
-  onToggleSubtask?: (
-    activityId: string,
-    taskId: string,
-    subtaskId: string
-  ) => Promise<void>;
-  onDeleteSubtask?: (
-    activityId: string,
-    taskId: string,
-    subtaskId: string
-  ) => Promise<void>;
   // Quản lý thành viên & phân việc (cho chế độ Nhóm)
   onAddMembers?: (
     activityId: string,
@@ -101,13 +92,7 @@ interface ExternalActivityDetailDialogProps {
   onAssignTask?: (
     activityId: string,
     taskId: string,
-    memberId?: string
-  ) => Promise<{ success: boolean }>;
-  onAssignSubtask?: (
-    activityId: string,
-    taskId: string,
-    subtaskId: string,
-    memberId?: string
+    memberIds: string[]
   ) => Promise<{ success: boolean }>;
   onSwitchToGroup?: (activityId: string) => Promise<{ success: boolean }>;
 }
@@ -137,6 +122,134 @@ function formatDeadlineVi(val?: string): string {
   return `${parts[2]}/${parts[1]}/${parts[0]}${timePart && timePart !== "23:59" ? ` · ${timePart}` : ""}`;
 }
 
+/**
+ * Popover chọn 1 hoặc nhiều thành viên (1 chạm, có sẵn "Cả nhóm" / "Bỏ chọn")
+ */
+function MultiAssigneePicker({
+  members,
+  selectedIds,
+  onChange,
+  emptyLabel = "Giao việc",
+  size = "md",
+  title = "Chọn người phụ trách",
+}: {
+  members: ExternalActivityMember[];
+  selectedIds: string[];
+  onChange: (nextIds: string[]) => void;
+  emptyLabel?: string;
+  size?: "sm" | "md";
+  title?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const compactText = formatAssigneesCompact(selectedIds, members);
+  const allSelected = members.length > 0 && selectedIds.length === members.length;
+
+  const toggleMember = (id: string) => {
+    if (selectedIds.includes(id)) {
+      onChange(selectedIds.filter((x) => x !== id));
+    } else {
+      onChange([...selectedIds, id]);
+    }
+  };
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className={cn(
+            "inline-flex items-center gap-1 rounded-md border transition-colors shrink-0 cursor-pointer max-w-[140px]",
+            size === "sm" ? "h-6 px-1.5 text-[10px]" : "h-8 px-2 text-[11px]",
+            selectedIds.length > 0
+              ? "border-primary/45 bg-primary/10 text-foreground font-medium hover:border-primary"
+              : "border-border/80 bg-background text-muted-foreground hover:text-foreground hover:bg-muted"
+          )}
+          title={
+            selectedIds.length > 0
+              ? `${title}: ${members
+                  .filter((m) => selectedIds.includes(m.id))
+                  .map((m) => m.name)
+                  .join(", ")}`
+              : title
+          }
+          aria-label={title}
+        >
+          <Users className={cn("shrink-0", size === "sm" ? "h-2.5 w-2.5" : "h-3 w-3", selectedIds.length > 0 ? "text-primary" : "text-muted-foreground")} />
+          <span className="truncate">{compactText || emptyLabel}</span>
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="end"
+        className="w-60 p-2 rounded-lg border border-border/80 bg-card shadow-lg space-y-1.5 z-50"
+      >
+        <div className="flex items-center justify-between gap-1 pb-1.5 border-b border-border/60">
+          <span className="text-[11px] font-semibold text-muted-foreground">
+            Phân công ({selectedIds.length}/{members.length})
+          </span>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() =>
+                onChange(allSelected ? [] : members.map((m) => m.id))
+              }
+              className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-muted hover:bg-primary/15 hover:text-primary text-foreground transition-colors cursor-pointer"
+            >
+              {allSelected ? "Bỏ hết" : "Cả nhóm"}
+            </button>
+            {selectedIds.length > 0 && !allSelected && (
+              <button
+                type="button"
+                onClick={() => onChange([])}
+                className="px-1.5 py-0.5 rounded text-[10px] font-medium text-muted-foreground hover:text-rose-500 transition-colors cursor-pointer"
+              >
+                Xóa
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="max-h-48 overflow-y-auto space-y-0.5">
+          {members.map((m) => {
+            const checked = selectedIds.includes(m.id);
+            return (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => toggleMember(m.id)}
+                className={cn(
+                  "w-full px-2 py-1.5 rounded-md text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer text-left",
+                  checked
+                    ? "bg-primary/12 text-foreground font-semibold"
+                    : "hover:bg-muted text-foreground/85"
+                )}
+              >
+                <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                  <span className="truncate">{m.name}</span>
+                  {m.isCurrentUser && (
+                    <span className="px-1 py-0.2 rounded-xs bg-[#C6FF33] text-[#7D39EB] text-[9.5px] font-semibold shrink-0">
+                      Tôi
+                    </span>
+                  )}
+                </div>
+                <span
+                  className={cn(
+                    "h-4 w-4 rounded-xs border flex items-center justify-center shrink-0",
+                    checked
+                      ? "bg-[#C6FF33] border-[#C6FF33] text-[#7D39EB]"
+                      : "border-border/80 bg-background"
+                  )}
+                >
+                  {checked && <Check className="h-3 w-3 stroke-[3]" />}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 export function ExternalActivityDetailDialog({
   open,
   onOpenChange,
@@ -146,61 +259,34 @@ export function ExternalActivityDetailDialog({
   onAddTask,
   onToggleTask,
   onDeleteTask,
-  onAddSubtask,
-  onToggleSubtask,
-  onDeleteSubtask,
   onAddMembers,
   onUpdateMemberRole,
   onSetCurrentUserMember,
   onRemoveMember,
   onAssignTask,
-  onAssignSubtask,
   onSwitchToGroup,
 }: ExternalActivityDetailDialogProps) {
   const [activeTab, setActiveTab] = useState<"tasks" | "members">("tasks");
   const [memberFilterId, setMemberFilterId] = useState<string>("ALL");
+  const [filterMenuOpen, setFilterMenuOpen] = useState(false);
 
-  // Form thêm đầu việc
-  const [addingTask, setAddingTask] = useState(false);
+  // Thanh nhập nhanh 1 dòng (Quick-Add) + tùy chọn chi tiết mở rộng
   const [taskTitle, setTaskTitle] = useState("");
-  const [taskMilestone, setTaskMilestone] = useState("");
+  const [taskAssigneeIds, setTaskAssigneeIds] = useState<string[]>([]);
   const [taskDeadline, setTaskDeadline] = useState<string | undefined>(undefined);
+  const [showQuickDeadline, setShowQuickDeadline] = useState(false);
+  const [showQuickDetails, setShowQuickDetails] = useState(false);
+  const [taskMilestone, setTaskMilestone] = useState("");
   const [taskPriority, setTaskPriority] = useState<StudyPriority>("medium");
-  const [taskAssigneeId, setTaskAssigneeId] = useState<string>("");
   const [taskMaterialUrl, setTaskMaterialUrl] = useState("");
   const [taskSubmissionUrl, setTaskSubmissionUrl] = useState("");
   const [submittingTask, setSubmittingTask] = useState(false);
-
-  // State mở rộng sub-task theo từng đầu việc
-  const [expandedTaskIds, setExpandedTaskIds] = useState<Record<string, boolean>>({});
-  const [subtaskDrafts, setSubtaskDrafts] = useState<Record<string, string>>({});
-  const [subtaskDeadlines, setSubtaskDeadlines] = useState<Record<string, string>>({});
-  const [subtaskAssignees, setSubtaskAssignees] = useState<Record<string, string>>({});
-  const [showSubtaskDateInput, setShowSubtaskDateInput] = useState<Record<string, boolean>>({});
 
   // Form thêm nhiều thành viên cùng lúc (Shift+Enter)
   const [showAddMemberForm, setShowAddMemberForm] = useState(false);
   const [memberDrafts, setMemberDrafts] = useState<MemberDraft[]>(() => [createMemberDraft()]);
   const nameInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const pendingFocusIdRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (!open) {
-      setActiveTab("tasks");
-      setMemberFilterId("ALL");
-      setAddingTask(false);
-      setShowAddMemberForm(false);
-    }
-  }, [open, activity?.id]);
-
-  useEffect(() => {
-    if (!pendingFocusIdRef.current) return;
-    const el = nameInputRefs.current[pendingFocusIdRef.current];
-    if (el) {
-      el.focus();
-      pendingFocusIdRef.current = null;
-    }
-  }, [memberDrafts, showAddMemberForm]);
 
   const isGroupMode = activity?.participationMode === "group";
   const members = useMemo(
@@ -212,6 +298,43 @@ export function ExternalActivityDetailDialog({
     [members]
   );
 
+  useEffect(() => {
+    if (!open) {
+      setActiveTab("tasks");
+      setMemberFilterId("ALL");
+      setShowQuickDetails(false);
+      setShowQuickDeadline(false);
+      setShowAddMemberForm(false);
+      setTaskTitle("");
+      setTaskAssigneeIds([]);
+      setTaskDeadline(undefined);
+    }
+  }, [open, activity?.id]);
+
+  // Tự động gán sẵn đúng thành viên đang lọc vào thanh nhập nhanh
+  useEffect(() => {
+    if (!isGroupMode) {
+      setTaskAssigneeIds([]);
+      return;
+    }
+    if (memberFilterId === "MINE" && currentUserMember) {
+      setTaskAssigneeIds([currentUserMember.id]);
+    } else if (memberFilterId !== "ALL" && memberFilterId !== "UNASSIGNED") {
+      setTaskAssigneeIds([memberFilterId]);
+    } else {
+      setTaskAssigneeIds([]);
+    }
+  }, [memberFilterId, isGroupMode, currentUserMember]);
+
+  useEffect(() => {
+    if (!pendingFocusIdRef.current) return;
+    const el = nameInputRefs.current[pendingFocusIdRef.current];
+    if (el) {
+      el.focus();
+      pendingFocusIdRef.current = null;
+    }
+  }, [memberDrafts, showAddMemberForm]);
+
   const tasks = useMemo(
     () => (Array.isArray(activity?.tasks) ? activity!.tasks : []),
     [activity]
@@ -220,21 +343,15 @@ export function ExternalActivityDetailDialog({
   const filteredTasks = useMemo(() => {
     if (!isGroupMode || memberFilterId === "ALL") return tasks;
     if (memberFilterId === "MINE") {
-      if (!currentUserMember) return tasks.filter((t) => !t.assigneeMemberId);
-      return tasks.filter(
-        (t) =>
-          t.assigneeMemberId === currentUserMember.id ||
-          (t.subtasks || []).some((s) => s.assigneeMemberId === currentUserMember.id)
-      );
+      if (!currentUserMember) {
+        return tasks.filter((t) => getAssigneeIds(t).length === 0);
+      }
+      return tasks.filter((t) => getAssigneeIds(t).includes(currentUserMember.id));
     }
     if (memberFilterId === "UNASSIGNED") {
-      return tasks.filter((t) => !t.assigneeMemberId);
+      return tasks.filter((t) => getAssigneeIds(t).length === 0);
     }
-    return tasks.filter(
-      (t) =>
-        t.assigneeMemberId === memberFilterId ||
-        (t.subtasks || []).some((s) => s.assigneeMemberId === memberFilterId)
-    );
+    return tasks.filter((t) => getAssigneeIds(t).includes(memberFilterId));
   }, [tasks, isGroupMode, memberFilterId, currentUserMember]);
 
   if (!activity) return null;
@@ -246,40 +363,38 @@ export function ExternalActivityDetailDialog({
   const pct = tasks.length > 0 ? Math.round((doneCount / tasks.length) * 100) : 0;
   const todayStr = new Date().toISOString().slice(0, 10);
 
-  const toggleExpandTask = (taskId: string) => {
-    setExpandedTaskIds((prev) => ({ ...prev, [taskId]: !prev[taskId] }));
-  };
-
-  const handleQuickAddSubtask = async (taskId: string) => {
-    if (!onAddSubtask) return;
-    const draft = (subtaskDrafts[taskId] || "").trim();
-    if (!draft) return;
-    const deadlineVal = subtaskDeadlines[taskId] || undefined;
-    const assigneeId = isGroupMode ? subtaskAssignees[taskId] || undefined : undefined;
-    const res = await onAddSubtask(activity.id, taskId, draft, deadlineVal, assigneeId);
-    if (res.success) {
-      setSubtaskDrafts((prev) => ({ ...prev, [taskId]: "" }));
-      setSubtaskDeadlines((prev) => ({ ...prev, [taskId]: "" }));
-      setSubtaskAssignees((prev) => ({ ...prev, [taskId]: "" }));
-      setShowSubtaskDateInput((prev) => ({ ...prev, [taskId]: false }));
-    }
-  };
+  const activeFilterLabel =
+    memberFilterId === "ALL"
+      ? "Tất cả"
+      : memberFilterId === "MINE"
+      ? "Của tôi"
+      : memberFilterId === "UNASSIGNED"
+      ? "Chưa giao"
+      : members.find((m) => m.id === memberFilterId)?.name || "Lọc";
 
   const handleCreateTask = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!taskTitle.trim()) return;
+    if (!taskTitle.trim() || submittingTask) return;
     setSubmittingTask(true);
-    const assignee = isGroupMode
-      ? members.find((m) => m.id === taskAssigneeId)
-      : undefined;
+
+    const validAssignees = isGroupMode
+      ? taskAssigneeIds
+          .map((id) => members.find((m) => m.id === id))
+          .filter((m): m is ExternalActivityMember => Boolean(m))
+      : [];
+
     const res = await onAddTask(activity.id, {
       title: taskTitle.trim(),
       milestone: taskMilestone.trim() || undefined,
       deadline: taskDeadline,
       priority: taskPriority,
       status: "todo",
-      assigneeMemberId: assignee?.id,
-      assigneeName: assignee?.name,
+      assigneeMemberId: validAssignees[0]?.id,
+      assigneeName: validAssignees[0]?.name,
+      assigneeMemberIds:
+        validAssignees.length > 0 ? validAssignees.map((m) => m.id) : undefined,
+      assigneeNames:
+        validAssignees.length > 0 ? validAssignees.map((m) => m.name) : undefined,
       materialUrl: taskMaterialUrl.trim() || undefined,
       submissionUrl: taskSubmissionUrl.trim() || undefined,
     });
@@ -289,10 +404,14 @@ export function ExternalActivityDetailDialog({
       setTaskMilestone("");
       setTaskDeadline(undefined);
       setTaskPriority("medium");
-      setTaskAssigneeId("");
       setTaskMaterialUrl("");
       setTaskSubmissionUrl("");
-      setAddingTask(false);
+      setShowQuickDetails(false);
+      setShowQuickDeadline(false);
+      // Giữ nguyên người phụ trách nếu đang lọc theo 1 người để gõ liên tiếp cực nhanh
+      if (memberFilterId === "ALL" || memberFilterId === "UNASSIGNED") {
+        setTaskAssigneeIds([]);
+      }
     }
   };
 
@@ -321,7 +440,7 @@ export function ExternalActivityDetailDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex flex-col gap-0 w-[calc(100vw-2rem)] sm:max-w-2xl p-0 rounded-lg border-border/80 bg-card overflow-hidden [&>button.absolute]:hidden">
-        {/* Header 3 thành phần cùng hàng: Tiêu đề + Sửa (Pencil) + Xóa + Đóng (X) */}
+        {/* Header cùng hàng: Mã + Tên Marquee + Sửa + Chuyển nhóm + Xóa + Đóng */}
         <DialogHeader className="flex flex-row items-center justify-between gap-2 px-4 py-3 border-b border-border/70 space-y-0 min-w-0 w-full">
           <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
             <span
@@ -549,7 +668,6 @@ export function ExternalActivityDetailDialog({
           ================================================================ */}
           {isGroupMode && activeTab === "members" ? (
             <div className="space-y-3">
-              {/* Form thêm nhiều thành viên cùng lúc */}
               <AnimatePresence initial={false}>
                 {showAddMemberForm && onAddMembers && (
                   <motion.form
@@ -562,87 +680,83 @@ export function ExternalActivityDetailDialog({
                   >
                     <div className="space-y-2">
                       {memberDrafts.map((draft, idx) => (
-                        <div key={draft.id} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-                          <div className="sm:col-span-5">
-                            <Input
-                              ref={(el) => {
-                                nameInputRefs.current[draft.id] = el;
-                              }}
-                              value={draft.name}
-                              onChange={(e) =>
+                        <div
+                          key={draft.id}
+                          className="flex flex-col sm:flex-row sm:items-center gap-2 w-full"
+                        >
+                          <Input
+                            ref={(el) => {
+                              nameInputRefs.current[draft.id] = el;
+                            }}
+                            value={draft.name}
+                            onChange={(e) =>
+                              setMemberDrafts((prev) =>
+                                prev.map((d) =>
+                                  d.id === draft.id ? { ...d, name: e.target.value } : d
+                                )
+                              )
+                            }
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" && e.shiftKey) {
+                                e.preventDefault();
+                                const nextDraft = createMemberDraft();
+                                pendingFocusIdRef.current = nextDraft.id;
+                                setMemberDrafts((prev) => {
+                                  const copy = [...prev];
+                                  copy.splice(idx + 1, 0, nextDraft);
+                                  return copy;
+                                });
+                              }
+                            }}
+                            placeholder="Họ và tên (Shift+Enter thêm dòng)"
+                            className="h-9 text-xs rounded-md flex-1 min-w-0 w-full"
+                          />
+                          <Input
+                            value={draft.studentId}
+                            onChange={(e) =>
+                              setMemberDrafts((prev) =>
+                                prev.map((d) =>
+                                  d.id === draft.id ? { ...d, studentId: e.target.value } : d
+                                )
+                              )
+                            }
+                            placeholder="MSSV / Liên hệ"
+                            className="h-9 text-xs rounded-md font-mono w-full sm:w-36 shrink-0"
+                          />
+                          <select
+                            value={draft.role}
+                            onChange={(e) =>
+                              setMemberDrafts((prev) =>
+                                prev.map((d) =>
+                                  d.id === draft.id
+                                    ? { ...d, role: e.target.value as GroupMemberRole }
+                                    : d
+                                )
+                              )
+                            }
+                            className="h-9 px-2.5 rounded-md border border-border/80 bg-background text-xs font-medium text-foreground w-full sm:w-32 shrink-0"
+                          >
+                            <option value="member">Thành viên</option>
+                            <option value="leader">Trưởng nhóm</option>
+                            <option value="secretary">Thư ký</option>
+                          </select>
+                          {memberDrafts.length > 1 && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              onClick={() =>
                                 setMemberDrafts((prev) =>
-                                  prev.map((d) =>
-                                    d.id === draft.id ? { ...d, name: e.target.value } : d
-                                  )
+                                  prev.filter((d) => d.id !== draft.id)
                                 )
                               }
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter" && e.shiftKey) {
-                                  e.preventDefault();
-                                  const nextDraft = createMemberDraft();
-                                  pendingFocusIdRef.current = nextDraft.id;
-                                  setMemberDrafts((prev) => {
-                                    const copy = [...prev];
-                                    copy.splice(idx + 1, 0, nextDraft);
-                                    return copy;
-                                  });
-                                }
-                              }}
-                              placeholder="Họ và tên (Shift+Enter thêm dòng)"
-                              className="h-9 text-xs rounded-md"
-                            />
-                          </div>
-                          <div className="sm:col-span-3">
-                            <Input
-                              value={draft.studentId}
-                              onChange={(e) =>
-                                setMemberDrafts((prev) =>
-                                  prev.map((d) =>
-                                    d.id === draft.id ? { ...d, studentId: e.target.value } : d
-                                  )
-                                )
-                              }
-                              placeholder="MSSV / Liên hệ"
-                              className="h-9 text-xs rounded-md font-mono"
-                            />
-                          </div>
-                          <div className="sm:col-span-3">
-                            <select
-                              value={draft.role}
-                              onChange={(e) =>
-                                setMemberDrafts((prev) =>
-                                  prev.map((d) =>
-                                    d.id === draft.id
-                                      ? { ...d, role: e.target.value as GroupMemberRole }
-                                      : d
-                                  )
-                                )
-                              }
-                              className="w-full h-9 px-2 rounded-md border border-border/80 bg-background text-xs font-medium text-foreground"
+                              className="h-9 w-9 rounded-md text-muted-foreground hover:text-rose-600 shrink-0 self-end sm:self-auto cursor-pointer"
+                              title="Bỏ dòng"
+                              aria-label="Bỏ dòng"
                             >
-                              <option value="member">Thành viên</option>
-                              <option value="leader">Trưởng nhóm</option>
-                              <option value="secretary">Thư ký</option>
-                            </select>
-                          </div>
-                          <div className="sm:col-span-1 flex justify-end">
-                            {memberDrafts.length > 1 && (
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                onClick={() =>
-                                  setMemberDrafts((prev) =>
-                                    prev.filter((d) => d.id !== draft.id)
-                                  )
-                                }
-                                className="h-8 w-8 rounded-md text-muted-foreground hover:text-rose-600 cursor-pointer"
-                                title="Bỏ dòng"
-                              >
-                                <X className="h-3.5 w-3.5" />
-                              </Button>
-                            )}
-                          </div>
+                              <X className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
                         </div>
                       ))}
                     </div>
@@ -686,11 +800,12 @@ export function ExternalActivityDetailDialog({
                 )}
               </AnimatePresence>
 
-              {/* Danh sách thành viên */}
               {members.length > 0 ? (
                 <div className="space-y-1.5">
                   {members.map((member) => {
-                    const assignedTasks = tasks.filter((t) => t.assigneeMemberId === member.id);
+                    const assignedTasks = tasks.filter((t) =>
+                      getAssigneeIds(t).includes(member.id)
+                    );
                     const assignedDone = assignedTasks.filter((t) => t.status === "done").length;
 
                     return (
@@ -781,9 +896,10 @@ export function ExternalActivityDetailDialog({
             </div>
           ) : (
             /* ================================================================
-               TAB ĐẦU VIỆC & MỐC TIẾN ĐỘ (CẢ CÁ NHÂN & NHÓM)
+               TAB ĐẦU VIỆC & MỐC TIẾN ĐỘ (NHẬP NHANH 1 DÒNG + MULTI-ASSIGNEE)
             ================================================================ */
-            <div className="space-y-2.5">
+            <div className="space-y-3">
+              {/* Tiêu đề mục + Nút lọc thành viên gọn (thay thanh chip tràn ngang) */}
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-baseline gap-2">
                   <h4 className="text-sm font-semibold text-foreground">
@@ -794,196 +910,226 @@ export function ExternalActivityDetailDialog({
                   </span>
                 </div>
 
-                <Button
-                  type="button"
-                  variant={addingTask ? "outline" : "default"}
-                  size="icon"
-                  onClick={() => setAddingTask((v) => !v)}
-                  className={cn(
-                    "h-8 w-8 rounded-md cursor-pointer",
-                    addingTask
-                      ? "border-border/80"
-                      : "bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33]"
-                  )}
-                  title="Thêm đầu việc / mốc mới"
-                  aria-label="Thêm đầu việc"
-                >
-                  {addingTask ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-                </Button>
+                {isGroupMode && members.length > 0 && (
+                  <Popover open={filterMenuOpen} onOpenChange={setFilterMenuOpen}>
+                    <PopoverTrigger asChild>
+                      <button
+                        type="button"
+                        className={cn(
+                          "h-8 px-2.5 rounded-md border text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer max-w-[180px]",
+                          memberFilterId !== "ALL"
+                            ? "border-primary bg-primary/10 text-primary font-semibold"
+                            : "border-border/80 bg-background text-muted-foreground hover:text-foreground hover:bg-muted"
+                        )}
+                        title="Lọc đầu việc theo thành viên"
+                      >
+                        <Filter className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate">{activeFilterLabel}</span>
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent
+                      align="end"
+                      className="w-56 p-1.5 rounded-lg border border-border/80 bg-card shadow-lg space-y-0.5 z-50"
+                    >
+                      {[
+                        { id: "ALL", label: "Tất cả đầu việc" },
+                        ...(currentUserMember ? [{ id: "MINE", label: "Của tôi" }] : []),
+                        ...members
+                          .filter((m) => !m.isCurrentUser)
+                          .map((m) => ({ id: m.id, label: m.name })),
+                        { id: "UNASSIGNED", label: "Chưa phân công" },
+                      ].map((opt) => {
+                        const active = memberFilterId === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => {
+                              setMemberFilterId(opt.id);
+                              setFilterMenuOpen(false);
+                            }}
+                            className={cn(
+                              "w-full px-2.5 py-1.5 rounded-md text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer text-left",
+                              active
+                                ? "bg-primary/12 text-primary font-semibold"
+                                : "hover:bg-muted text-foreground/85"
+                            )}
+                          >
+                            <span className="truncate">{opt.label}</span>
+                            {active && <Check className="h-3.5 w-3.5 shrink-0" />}
+                          </button>
+                        );
+                      })}
+                    </PopoverContent>
+                  </Popover>
+                )}
               </div>
 
-              {/* Thanh lọc nhanh theo thành viên (chế độ Nhóm) */}
-              {isGroupMode && members.length > 0 && (
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-                  {[
-                    { id: "ALL", label: "Tất cả" },
-                    ...(currentUserMember ? [{ id: "MINE", label: "Của tôi" }] : []),
-                    ...members
-                      .filter((m) => !m.isCurrentUser)
-                      .map((m) => ({ id: m.id, label: m.name })),
-                    { id: "UNASSIGNED", label: "Chưa giao" },
-                  ].map((chip) => {
-                    const active = memberFilterId === chip.id;
-                    return (
-                      <button
-                        key={chip.id}
-                        type="button"
-                        onClick={() => setMemberFilterId(chip.id)}
-                        className={cn(
-                          "px-2.5 h-7 rounded-md text-[11px] font-medium border transition-colors shrink-0 cursor-pointer",
-                          active
-                            ? "bg-primary/12 border-primary text-primary font-semibold"
-                            : "bg-background border-border/70 text-muted-foreground hover:text-foreground hover:bg-muted"
-                        )}
-                      >
-                        {chip.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
+              {/* Thanh nhập nhanh 1 dòng luôn hiện sẵn (1 bước gõ -> Enter) */}
+              <form onSubmit={handleCreateTask} className="space-y-2">
+                <div className="flex items-center gap-1.5 w-full">
+                  <Input
+                    value={taskTitle}
+                    onChange={(e) => setTaskTitle(e.target.value)}
+                    placeholder="Thêm đầu việc mới rồi nhấn Enter..."
+                    className="h-9 text-xs rounded-md flex-1 min-w-0 bg-background"
+                  />
 
-              {/* Form inline thêm đầu việc mới */}
-              <AnimatePresence initial={false}>
-                {addingTask && (
-                  <motion.form
-                    initial={{ opacity: 0, y: -4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
-                    onSubmit={handleCreateTask}
-                    className="pl-3 border-l-2 border-primary space-y-2.5 py-1"
+                  {isGroupMode && members.length > 0 && (
+                    <MultiAssigneePicker
+                      members={members}
+                      selectedIds={taskAssigneeIds}
+                      onChange={setTaskAssigneeIds}
+                      emptyLabel="Giao"
+                      title="Giao cho 1 hoặc nhiều thành viên"
+                    />
+                  )}
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    onClick={() => setShowQuickDeadline((v) => !v)}
+                    className={cn(
+                      "h-9 w-9 rounded-md border-border/80 shrink-0 cursor-pointer",
+                      taskDeadline || showQuickDeadline
+                        ? "border-primary text-primary bg-primary/10"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                    title="Chọn hạn chót"
+                    aria-label="Chọn hạn chót"
                   >
-                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-                      <div className="sm:col-span-8 space-y-1">
-                        <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-                          <Type className="h-3.5 w-3.5" />
-                          <span>Tên đầu việc</span>
-                        </Label>
-                        <Input
-                          value={taskTitle}
-                          onChange={(e) => setTaskTitle(e.target.value)}
-                          placeholder="VD: Nộp đề cương chi tiết, Thu thập 200 phiếu khảo sát..."
-                          className="h-9 rounded-md text-xs"
-                          required
-                        />
-                      </div>
-                      <div className="sm:col-span-4 space-y-1">
-                        <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-                          <Layers className="h-3.5 w-3.5" />
-                          <span>Giai đoạn / Mốc</span>
-                        </Label>
-                        <Input
-                          value={taskMilestone}
-                          onChange={(e) => setTaskMilestone(e.target.value)}
-                          placeholder="VD: Vòng loại"
-                          className="h-9 rounded-md text-xs"
-                        />
-                      </div>
-                    </div>
+                    <Calendar className="h-3.5 w-3.5" />
+                  </Button>
 
-                    <div className={cn("grid grid-cols-1 gap-2.5", isGroupMode ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    onClick={() => setShowQuickDetails((v) => !v)}
+                    className={cn(
+                      "h-9 w-9 rounded-md border-border/80 shrink-0 cursor-pointer",
+                      showQuickDetails || taskMilestone || taskMaterialUrl || taskSubmissionUrl
+                        ? "border-primary text-primary bg-primary/10"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                    title="Tùy chọn chi tiết (Mốc, Ưu tiên, Tài liệu, Nộp bài)"
+                    aria-label="Tùy chọn chi tiết"
+                  >
+                    <SlidersHorizontal className="h-3.5 w-3.5" />
+                  </Button>
+
+                  <Button
+                    type="submit"
+                    size="icon"
+                    disabled={!taskTitle.trim() || submittingTask}
+                    className="h-9 w-9 rounded-md bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33] shrink-0 cursor-pointer"
+                    title="Thêm đầu việc"
+                    aria-label="Thêm đầu việc"
+                  >
+                    <Plus className="h-4 w-4 stroke-[2.5]" />
+                  </Button>
+                </div>
+
+                {/* Chọn hạn chót mở gọn khi bấm icon Lịch */}
+                <AnimatePresence initial={false}>
+                  {showQuickDeadline && (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto" }}
+                      exit={{ opacity: 0, height: 0 }}
+                      transition={{ duration: 0.14, ease: EASE_OUT_EXPO }}
+                      className="pl-3 border-l-2 border-primary py-1"
+                    >
                       <div className="space-y-1">
                         <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
                           <CalendarClock className="h-3.5 w-3.5" />
-                          <span>Hạn chót</span>
+                          <span>Hạn chót đầu việc</span>
                         </Label>
                         <DateTimePicker
                           value={taskDeadline}
                           onChange={setTaskDeadline}
-                          placeholder="Chọn hạn đầu việc"
+                          placeholder="Chọn ngày & giờ hạn chót"
                         />
                       </div>
-                      <div className="space-y-1">
-                        <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-                          <Flag className="h-3.5 w-3.5" />
-                          <span>Mức ưu tiên</span>
-                        </Label>
-                        <select
-                          value={taskPriority}
-                          onChange={(e) => setTaskPriority(e.target.value as StudyPriority)}
-                          className="w-full h-10 px-2.5 rounded-md border border-border/80 bg-background text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                        >
-                          {Object.entries(STUDY_PRIORITIES).map(([k, meta]) => (
-                            <option key={k} value={k}>
-                              {meta.label}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      {isGroupMode && (
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* Tùy chọn chi tiết mở rộng khi cần (Mốc, Ưu tiên, Link tài liệu, Link nộp bài) */}
+                <AnimatePresence initial={false}>
+                  {showQuickDetails && (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto" }}
+                      exit={{ opacity: 0, height: 0 }}
+                      transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
+                      className="pl-3 border-l-2 border-primary space-y-2.5 py-1"
+                    >
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div className="space-y-1">
                           <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-                            <User className="h-3.5 w-3.5" />
-                            <span>Người phụ trách</span>
+                            <Layers className="h-3.5 w-3.5" />
+                            <span>Giai đoạn / Mốc</span>
+                          </Label>
+                          <Input
+                            value={taskMilestone}
+                            onChange={(e) => setTaskMilestone(e.target.value)}
+                            placeholder="VD: Đề cương, Vòng loại..."
+                            className="h-9 rounded-md text-xs"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                            <Flag className="h-3.5 w-3.5" />
+                            <span>Mức ưu tiên</span>
                           </Label>
                           <select
-                            value={taskAssigneeId}
-                            onChange={(e) => setTaskAssigneeId(e.target.value)}
-                            className="w-full h-10 px-2.5 rounded-md border border-border/80 bg-background text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            value={taskPriority}
+                            onChange={(e) => setTaskPriority(e.target.value as StudyPriority)}
+                            className="w-full h-9 px-2.5 rounded-md border border-border/80 bg-background text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                           >
-                            <option value="">Chưa phân công</option>
-                            {members.map((m) => (
-                              <option key={m.id} value={m.id}>
-                                {m.name}{m.isCurrentUser ? " (Tôi)" : ""}
+                            {Object.entries(STUDY_PRIORITIES).map(([k, meta]) => (
+                              <option key={k} value={k}>
+                                {meta.label}
                               </option>
                             ))}
                           </select>
                         </div>
-                      )}
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      <div className="space-y-1">
-                        <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-                          <Link2 className="h-3.5 w-3.5" />
-                          <span>Link tài liệu</span>
-                        </Label>
-                        <Input
-                          type="url"
-                          value={taskMaterialUrl}
-                          onChange={(e) => setTaskMaterialUrl(e.target.value)}
-                          placeholder="https://..."
-                          className="h-9 rounded-md text-xs"
-                        />
                       </div>
-                      <div className="space-y-1">
-                        <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-                          <ExternalLink className="h-3.5 w-3.5" />
-                          <span>Link nộp bài</span>
-                        </Label>
-                        <Input
-                          type="url"
-                          value={taskSubmissionUrl}
-                          onChange={(e) => setTaskSubmissionUrl(e.target.value)}
-                          placeholder="https://..."
-                          className="h-9 rounded-md text-xs"
-                        />
-                      </div>
-                    </div>
 
-                    <div className="flex justify-end gap-2 pt-1">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setAddingTask(false)}
-                        className="h-8 px-3 rounded-md text-xs cursor-pointer"
-                      >
-                        Hủy
-                      </Button>
-                      <Button
-                        type="submit"
-                        size="sm"
-                        disabled={submittingTask}
-                        className="h-8 px-3 rounded-md bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33] text-xs font-semibold cursor-pointer"
-                      >
-                        {submittingTask ? "Đang thêm..." : "Thêm"}
-                      </Button>
-                    </div>
-                  </motion.form>
-                )}
-              </AnimatePresence>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div className="space-y-1">
+                          <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                            <Link2 className="h-3.5 w-3.5" />
+                            <span>Link tài liệu</span>
+                          </Label>
+                          <Input
+                            type="url"
+                            value={taskMaterialUrl}
+                            onChange={(e) => setTaskMaterialUrl(e.target.value)}
+                            placeholder="https://..."
+                            className="h-9 rounded-md text-xs"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                            <ExternalLink className="h-3.5 w-3.5" />
+                            <span>Link nộp bài</span>
+                          </Label>
+                          <Input
+                            type="url"
+                            value={taskSubmissionUrl}
+                            onChange={(e) => setTaskSubmissionUrl(e.target.value)}
+                            placeholder="https://..."
+                            className="h-9 rounded-md text-xs"
+                          />
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </form>
 
               {/* Danh sách các đầu việc */}
               {filteredTasks.length > 0 ? (
@@ -992,15 +1138,13 @@ export function ExternalActivityDetailDialog({
                     const isDone = task.status === "done";
                     const isOverdue =
                       !isDone && Boolean(task.deadline && task.deadline.slice(0, 10) < todayStr);
-                    const subtasks = Array.isArray(task.subtasks) ? task.subtasks : [];
-                    const subDoneCount = subtasks.filter((s) => s.done).length;
-                    const isExpanded = Boolean(expandedTaskIds[task.id]);
+                    const taskAssignIds = getAssigneeIds(task);
 
                     return (
                       <div
                         key={task.id}
                         className={cn(
-                          "rounded-md border transition-colors overflow-hidden",
+                          "px-2.5 py-2 rounded-md border flex items-center justify-between gap-2 transition-colors",
                           isDone
                             ? "bg-muted/20 border-border/40 opacity-75"
                             : isOverdue
@@ -1008,345 +1152,92 @@ export function ExternalActivityDetailDialog({
                             : "bg-card border-border/70"
                         )}
                       >
-                        <div className="px-2.5 py-2 flex items-center justify-between gap-2">
-                          <div className="flex items-start gap-2 min-w-0 flex-1">
-                            <AnimatedCheckbox
-                              checked={isDone}
-                              onClick={async () => {
-                                await onToggleTask(activity.id, task.id);
-                                if (!isDone && doneCount + 1 === tasks.length && tasks.length > 0) {
-                                  celebrateMilestone();
-                                  toast.success(`Hoàn thành 100% đầu việc [${activity.code}]`);
-                                }
-                              }}
-                              tone="violet"
-                              title={isDone ? "Đánh dấu chưa xong" : "Hoàn thành"}
-                              className="-mt-0.5"
-                            />
+                        <div className="flex items-start gap-2 min-w-0 flex-1">
+                          <AnimatedCheckbox
+                            checked={isDone}
+                            onClick={async () => {
+                              await onToggleTask(activity.id, task.id);
+                              if (!isDone && doneCount + 1 === tasks.length && tasks.length > 0) {
+                                celebrateMilestone();
+                                toast.success(`Hoàn thành 100% đầu việc [${activity.code}]`);
+                              }
+                            }}
+                            tone="violet"
+                            title={isDone ? "Đánh dấu chưa xong" : "Hoàn thành"}
+                            className="-mt-0.5"
+                          />
 
-                            <div className="min-w-0 flex-1 space-y-0.5">
-                              <div className="flex items-center gap-1.5 min-w-0">
-                                {task.milestone && (
-                                  <span className="px-1.5 py-0.5 rounded-xs bg-muted text-muted-foreground font-mono text-[10px] font-semibold shrink-0">
-                                    {task.milestone}
-                                  </span>
-                                )}
-                                <button
-                                  type="button"
-                                  onClick={() => toggleExpandTask(task.id)}
-                                  className={cn(
-                                    "text-xs font-semibold truncate text-left hover:text-primary transition-colors cursor-pointer",
-                                    isDone ? "line-through text-muted-foreground" : "text-foreground"
-                                  )}
-                                  title="Bấm để mở rộng / thêm sub-task"
-                                >
-                                  {task.title}
-                                </button>
-                                {subtasks.length > 0 && (
-                                  <button
-                                    type="button"
-                                    onClick={() => toggleExpandTask(task.id)}
-                                    className="px-1.5 py-0.5 rounded-xs bg-muted/80 border border-border/70 text-[10px] font-mono tabular-nums text-muted-foreground hover:text-foreground inline-flex items-center gap-1 shrink-0 cursor-pointer"
-                                    title={`${subDoneCount}/${subtasks.length} sub-task đã xong`}
-                                  >
-                                    <ListChecks className="h-3 w-3" />
-                                    <span>
-                                      {subDoneCount}/{subtasks.length}
-                                    </span>
-                                  </button>
-                                )}
-                              </div>
-
-                              <div className="flex items-center flex-wrap gap-x-2.5 gap-y-0.5 text-[10.5px] font-mono tabular-nums text-muted-foreground">
-                                {task.deadline && (
-                                  <span className={isOverdue ? "text-rose-600 dark:text-rose-400 font-medium" : ""}>
-                                    {formatDeadlineVi(task.deadline)}
-                                  </span>
-                                )}
-                                {task.materialUrl && (
-                                  <a
-                                    href={task.materialUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="text-primary hover:underline"
-                                  >
-                                    Tài liệu
-                                  </a>
-                                )}
-                                {task.submissionUrl && (
-                                  <a
-                                    href={task.submissionUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="text-primary hover:underline"
-                                  >
-                                    Nộp bài
-                                  </a>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-1 shrink-0">
-                            {/* Đổi nhanh người phụ trách trực tiếp trên dòng Đầu việc */}
-                            {isGroupMode && members.length > 0 && onAssignTask && (
-                              <select
-                                value={task.assigneeMemberId || ""}
-                                onChange={(e) =>
-                                  onAssignTask(activity.id, task.id, e.target.value || undefined)
-                                }
-                                className="h-7 max-w-[112px] px-1.5 rounded-md border border-border/70 bg-background text-[10.5px] font-medium text-foreground truncate cursor-pointer"
-                                title="Người phụ trách đầu việc"
-                                aria-label="Người phụ trách đầu việc"
-                              >
-                                <option value="">Chưa giao</option>
-                                {members.map((m) => (
-                                  <option key={m.id} value={m.id}>
-                                    {m.name}{m.isCurrentUser ? " (Tôi)" : ""}
-                                  </option>
-                                ))}
-                              </select>
-                            )}
-
-                            {onAddSubtask && (
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => toggleExpandTask(task.id)}
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              {task.milestone && (
+                                <span className="px-1.5 py-0.5 rounded-xs bg-muted text-muted-foreground font-mono text-[10px] font-semibold shrink-0">
+                                  {task.milestone}
+                                </span>
+                              )}
+                              <span
                                 className={cn(
-                                  "h-7 w-7 rounded-md shrink-0 cursor-pointer",
-                                  isExpanded
-                                    ? "bg-primary/10 text-primary"
-                                    : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                                  "text-xs font-semibold truncate",
+                                  isDone ? "line-through text-muted-foreground" : "text-foreground"
                                 )}
-                                title={isExpanded ? "Thu gọn sub-task" : "Mở rộng / Thêm sub-task"}
-                                aria-label="Mở rộng sub-task"
                               >
-                                {isExpanded ? (
-                                  <ChevronDown className="h-3.5 w-3.5" />
-                                ) : (
-                                  <ChevronRight className="h-3.5 w-3.5" />
-                                )}
-                              </Button>
-                            )}
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => onDeleteTask(activity.id, task.id)}
-                              className="h-7 w-7 rounded-md text-muted-foreground hover:text-rose-600 hover:bg-rose-500/10 shrink-0 cursor-pointer"
-                              title="Xóa đầu việc"
-                              aria-label="Xóa đầu việc"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
+                                {task.title}
+                              </span>
+                            </div>
+
+                            <div className="flex items-center flex-wrap gap-x-2.5 gap-y-0.5 text-[10.5px] font-mono tabular-nums text-muted-foreground">
+                              {task.deadline && (
+                                <span className={isOverdue ? "text-rose-600 dark:text-rose-400 font-medium" : ""}>
+                                  {formatDeadlineVi(task.deadline)}
+                                </span>
+                              )}
+                              {task.materialUrl && (
+                                <a
+                                  href={task.materialUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-primary hover:underline"
+                                >
+                                  Tài liệu
+                                </a>
+                              )}
+                              {task.submissionUrl && (
+                                <a
+                                  href={task.submissionUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-primary hover:underline"
+                                >
+                                  Nộp bài
+                                </a>
+                              )}
+                            </div>
                           </div>
                         </div>
 
-                        {/* Khu vực Sub-task con mở rộng */}
-                        <AnimatePresence initial={false}>
-                          {isExpanded && (
-                            <motion.div
-                              initial={{ opacity: 0, height: 0 }}
-                              animate={{ opacity: 1, height: "auto" }}
-                              exit={{ opacity: 0, height: 0 }}
-                              transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
-                              className="border-t border-border/50 bg-muted/20 px-3 py-2 pl-8 space-y-1.5"
-                            >
-                              {subtasks.length > 0 && (
-                                <div className="space-y-1">
-                                  {subtasks.map((sub) => {
-                                    const subOverdue =
-                                      !sub.done &&
-                                      Boolean(sub.deadline && sub.deadline.slice(0, 10) < todayStr);
-                                    return (
-                                      <div
-                                        key={sub.id}
-                                        className="flex items-center justify-between gap-2 py-1 px-2 rounded-sm bg-card/80 border border-border/50"
-                                      >
-                                        <div className="flex items-center gap-2 min-w-0 flex-1">
-                                          <AnimatedCheckbox
-                                            checked={sub.done}
-                                            onClick={async () => {
-                                              if (!onToggleSubtask) return;
-                                              const willCompleteParent =
-                                                !sub.done &&
-                                                !isDone &&
-                                                subDoneCount + 1 === subtasks.length;
-                                              await onToggleSubtask(activity.id, task.id, sub.id);
-                                              if (
-                                                willCompleteParent &&
-                                                doneCount + 1 === tasks.length &&
-                                                tasks.length > 0
-                                              ) {
-                                                celebrateMilestone();
-                                                toast.success(
-                                                  `Hoàn thành 100% đầu việc [${activity.code}]`
-                                                );
-                                              }
-                                            }}
-                                            tone="violet"
-                                            title={sub.done ? "Đánh dấu chưa xong" : "Hoàn thành sub-task"}
-                                          />
-                                          <span
-                                            className={cn(
-                                              "text-xs truncate",
-                                              sub.done
-                                                ? "line-through text-muted-foreground"
-                                                : "text-foreground"
-                                            )}
-                                          >
-                                            {sub.text}
-                                          </span>
-                                          {sub.deadline && (
-                                            <span
-                                              className={cn(
-                                                "text-[10px] font-mono tabular-nums shrink-0",
-                                                subOverdue
-                                                  ? "text-rose-500 font-semibold"
-                                                  : "text-muted-foreground"
-                                              )}
-                                            >
-                                              {formatDeadlineVi(sub.deadline)}
-                                            </span>
-                                          )}
-                                        </div>
-
-                                        <div className="flex items-center gap-1 shrink-0">
-                                          {isGroupMode && members.length > 0 && onAssignSubtask && (
-                                            <select
-                                              value={sub.assigneeMemberId || ""}
-                                              onChange={(e) =>
-                                                onAssignSubtask(
-                                                  activity.id,
-                                                  task.id,
-                                                  sub.id,
-                                                  e.target.value || undefined
-                                                )
-                                              }
-                                              className="h-6 max-w-[100px] px-1 rounded-sm border border-border/70 bg-background text-[10px] text-foreground truncate cursor-pointer"
-                                              title="Người phụ trách sub-task"
-                                              aria-label="Người phụ trách sub-task"
-                                            >
-                                              <option value="">Theo cha</option>
-                                              {members.map((m) => (
-                                                <option key={m.id} value={m.id}>
-                                                  {m.name}{m.isCurrentUser ? " (Tôi)" : ""}
-                                                </option>
-                                              ))}
-                                            </select>
-                                          )}
-
-                                          {onDeleteSubtask && (
-                                            <button
-                                              type="button"
-                                              onClick={() => onDeleteSubtask(activity.id, task.id, sub.id)}
-                                              className="h-6 w-6 rounded-sm inline-flex items-center justify-center text-muted-foreground hover:text-rose-600 hover:bg-rose-500/10 shrink-0 cursor-pointer"
-                                              title="Xóa sub-task"
-                                              aria-label="Xóa sub-task"
-                                            >
-                                              <X className="h-3 w-3" />
-                                            </button>
-                                          )}
-                                        </div>
-                                      </div>
-                                    );
-                                  })}
-                                </div>
-                              )}
-
-                              {/* Nhập nhanh 1 dòng sub-task (Enter để thêm) + hạn + người phụ trách */}
-                              {onAddSubtask && (
-                                <div className="flex items-center gap-1.5 pt-0.5 flex-wrap sm:flex-nowrap">
-                                  <Input
-                                    value={subtaskDrafts[task.id] || ""}
-                                    onChange={(e) =>
-                                      setSubtaskDrafts((prev) => ({
-                                        ...prev,
-                                        [task.id]: e.target.value,
-                                      }))
-                                    }
-                                    onKeyDown={(e) => {
-                                      if (e.key === "Enter") {
-                                        e.preventDefault();
-                                        handleQuickAddSubtask(task.id);
-                                      }
-                                    }}
-                                    placeholder="Thêm sub-task rồi nhấn Enter..."
-                                    className="h-8 text-xs rounded-md flex-1 min-w-[140px] bg-background"
-                                  />
-                                  {isGroupMode && members.length > 0 && (
-                                    <select
-                                      value={subtaskAssignees[task.id] || ""}
-                                      onChange={(e) =>
-                                        setSubtaskAssignees((prev) => ({
-                                          ...prev,
-                                          [task.id]: e.target.value,
-                                        }))
-                                      }
-                                      className="h-8 max-w-[110px] px-1.5 rounded-md border border-border/80 bg-background text-[11px] text-foreground shrink-0"
-                                      title="Giao sub-task cho thành viên"
-                                    >
-                                      <option value="">Theo cha</option>
-                                      {members.map((m) => (
-                                        <option key={m.id} value={m.id}>
-                                          {m.name}{m.isCurrentUser ? " (Tôi)" : ""}
-                                        </option>
-                                      ))}
-                                    </select>
-                                  )}
-                                  {showSubtaskDateInput[task.id] && (
-                                    <Input
-                                      type="date"
-                                      value={subtaskDeadlines[task.id] || ""}
-                                      onChange={(e) =>
-                                        setSubtaskDeadlines((prev) => ({
-                                          ...prev,
-                                          [task.id]: e.target.value,
-                                        }))
-                                      }
-                                      className="h-8 w-[126px] text-[11px] font-mono rounded-md bg-background shrink-0"
-                                      title="Hạn chót sub-task (tuỳ chọn)"
-                                    />
-                                  )}
-                                  <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="icon"
-                                    onClick={() =>
-                                      setShowSubtaskDateInput((prev) => ({
-                                        ...prev,
-                                        [task.id]: !prev[task.id],
-                                      }))
-                                    }
-                                    className={cn(
-                                      "h-8 w-8 rounded-md border-border/80 shrink-0 cursor-pointer",
-                                      subtaskDeadlines[task.id]
-                                        ? "border-primary text-primary bg-primary/10"
-                                        : "text-muted-foreground hover:text-foreground"
-                                    )}
-                                    title="Gắn hạn chót cho sub-task (tuỳ chọn)"
-                                    aria-label="Gắn hạn chót"
-                                  >
-                                    <Calendar className="h-3.5 w-3.5" />
-                                  </Button>
-                                  <Button
-                                    type="button"
-                                    size="icon"
-                                    onClick={() => handleQuickAddSubtask(task.id)}
-                                    disabled={!(subtaskDrafts[task.id] || "").trim()}
-                                    className="h-8 w-8 rounded-md bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33] shrink-0 cursor-pointer"
-                                    title="Thêm sub-task"
-                                    aria-label="Thêm sub-task"
-                                  >
-                                    <Plus className="h-3.5 w-3.5" />
-                                  </Button>
-                                </div>
-                              )}
-                            </motion.div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          {isGroupMode && members.length > 0 && onAssignTask && (
+                            <MultiAssigneePicker
+                              members={members}
+                              selectedIds={taskAssignIds}
+                              onChange={(ids) => onAssignTask(activity.id, task.id, ids)}
+                              emptyLabel="Giao"
+                              size="sm"
+                              title="Người phụ trách đầu việc"
+                            />
                           )}
-                        </AnimatePresence>
+
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => onDeleteTask(activity.id, task.id)}
+                            className="h-7 w-7 rounded-md text-muted-foreground hover:text-rose-600 hover:bg-rose-500/10 shrink-0 cursor-pointer"
+                            title="Xóa đầu việc"
+                            aria-label="Xóa đầu việc"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
                       </div>
                     );
                   })}
@@ -1354,7 +1245,7 @@ export function ExternalActivityDetailDialog({
               ) : (
                 <div className="py-6 rounded-md border border-dashed border-border/70 text-center text-xs text-muted-foreground">
                   {tasks.length === 0
-                    ? "Chưa có đầu việc nào"
+                    ? "Gõ tên đầu việc vào ô phía trên rồi nhấn Enter để bắt đầu"
                     : "Không có đầu việc phù hợp với thành viên đang lọc"}
                 </div>
               )}

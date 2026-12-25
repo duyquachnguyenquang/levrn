@@ -531,7 +531,12 @@ export function SubjectGradePanel({
             <Award className="h-3.5 w-3.5 text-muted-foreground" />
             <span>Điểm trung bình (hệ 10)</span>
           </Label>
-          <div className="flex items-center gap-3">
+          <div
+            className={cn(
+              "grid gap-3 items-center w-full",
+              effectiveFinalScore10 !== null ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-1"
+            )}
+          >
             <Input
               type="number"
               step="0.05"
@@ -540,27 +545,27 @@ export function SubjectGradePanel({
               placeholder="8.5"
               value={finalScoreInput}
               onChange={(e) => setFinalScoreInput(e.target.value)}
-              className="w-32 h-10 text-base font-mono font-semibold tabular-nums text-center"
+              className="w-full h-10 text-base font-mono font-semibold tabular-nums text-center"
             />
             {effectiveFinalScore10 !== null && (
-              <div className="flex items-center gap-4 text-xs">
-                <div>
+              <>
+                <div className="space-y-0.5 text-xs">
                   <span className="text-muted-foreground block text-[11px]">Hệ 4</span>
-                  <span className="font-mono font-semibold tabular-nums">{score4.toFixed(1)}</span>
+                  <span className="font-mono font-semibold tabular-nums text-sm">{score4.toFixed(1)}</span>
                 </div>
-                <div>
+                <div className="space-y-0.5 text-xs">
                   <span className="text-muted-foreground block text-[11px]">Điểm chữ</span>
                   <Badge variant="outline" className={cn("text-xs font-semibold px-1.5 py-0 rounded-md", letterStyle.badgeClass)}>
                     {letterGrade}
                   </Badge>
                 </div>
-                <div>
+                <div className="space-y-0.5 text-xs">
                   <span className="text-muted-foreground block text-[11px]">Kết quả</span>
-                  <span className={cn("font-semibold", score4 >= 1.0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-500")}>
+                  <span className={cn("font-semibold text-sm", score4 >= 1.0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-500")}>
                     {score4 >= 1.0 ? "Đạt" : "Học lại"}
                   </span>
                 </div>
-              </div>
+              </>
             )}
           </div>
         </div>

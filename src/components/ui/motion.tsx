@@ -229,24 +229,20 @@ function CustomFormattedTween({
 export function AnimatedCheckbox({
   checked,
   onClick,
-  tone = "emerald",
+  tone: _tone = "lime",
   title,
   ariaLabel,
   className,
 }: {
   checked: boolean;
   onClick: () => void;
-  tone?: "emerald" | "amber" | "violet";
+  tone?: "lime" | "emerald" | "amber" | "violet";
   title?: string;
   ariaLabel?: string;
   className?: string;
 }) {
-  const checkedBg =
-    tone === "amber"
-      ? "bg-amber-500 border-amber-500 text-black"
-      : tone === "violet"
-      ? "bg-[#7D39EB] border-[#7D39EB] text-white"
-      : "bg-emerald-500 border-emerald-500 text-white";
+  // Đồng nhất toàn bộ dấu tick hoàn thành theo bảng màu nhận diện LEVRN (#C6FF33 + #7D39EB)
+  const checkedBg = "bg-[#C6FF33] border-[#C6FF33] text-[#7D39EB]";
 
   return (
     <motion.button
