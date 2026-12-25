@@ -109,14 +109,15 @@ export async function POST(request: NextRequest) {
     // 0. Kéo trạng thái hoàn thành 2 chiều từ Google Tasks / Google Calendar về LEVRN
     if (action === "pull-completions") {
       const remoteStatuses = await pullTaskCompletionsFromGoogle(accessToken);
-      const personalMap = new Map<string, { completed: boolean; googleUpdatedAt: string | null }>();
-      const groupMap = new Map<string, { completed: boolean; googleUpdatedAt: string | null }>();
-      const externalMap = new Map<string, { completed: boolean; googleUpdatedAt: string | null }>();
+      const taskStatusMap = new Map<string, { completed: boolean; googleUpdatedAt: string | null }>();
+      const subtaskStatusMap = new Map<string, { completed: boolean; googleUpdatedAt: string | null }>();
 
       for (const rs of remoteStatuses) {
-        if (rs.listType === "personal") personalMap.set(rs.levrnTaskId, rs);
-        else if (rs.listType === "group") groupMap.set(rs.levrnTaskId, rs);
-        else externalMap.set(rs.levrnTaskId, rs);
+        if (rs.listType === "external_subtask") {
+          subtaskStatusMap.set(rs.levrnTaskId, rs);
+        } else {
+          taskStatusMap.set(rs.levrnTaskId, rs);
+        }
       }
 
       const isGoogleNewer = (googleIso: string | null, localIso?: string | null) => {
@@ -136,13 +137,13 @@ export async function POST(request: NextRequest) {
       const nowIso = new Date().toISOString();
 
       // A. Cập nhật study_tasks (Cá nhân)
-      if (personalMap.size > 0) {
+      if (taskStatusMap.size > 0) {
         const { data: taskRows } = await supabase
           .from("study_tasks")
           .select("id, title, status, updated_at");
         if (taskRows) {
           for (const row of taskRows) {
-            const remote = personalMap.get(String(row.id));
+            const remote = taskStatusMap.get(String(row.id));
             if (!remote) continue;
             const localDone = row.status === "completed";
             if (remote.completed !== localDone && isGoogleNewer(remote.googleUpdatedAt, row.updated_at)) {
@@ -166,7 +167,7 @@ export async function POST(request: NextRequest) {
       }
 
       // B. Cập nhật group_projects.tasks (Nhóm)
-      if (groupMap.size > 0) {
+      if (taskStatusMap.size > 0) {
         const { data: groupRows } = await supabase
           .from("group_projects")
           .select("id, tasks, updated_at");
@@ -175,7 +176,7 @@ export async function POST(request: NextRequest) {
             const tasksArr: any[] = Array.isArray(row.tasks) ? row.tasks : [];
             let dirty = false;
             const nextTasks = tasksArr.map((t) => {
-              const remote = groupMap.get(String(t.id));
+              const remote = taskStatusMap.get(String(t.id));
               if (!remote) return t;
               const localDone = t.status === "done";
               if (remote.completed !== localDone && isGoogleNewer(remote.googleUpdatedAt, t.updatedAt || row.updated_at)) {
@@ -205,8 +206,8 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      // C. Cập nhật external_activities.tasks (Hoạt động ngoài)
-      if (externalMap.size > 0) {
+      // C. Cập nhật external_activities.tasks & subtasks (Hoạt động ngoài)
+      if (taskStatusMap.size > 0 || subtaskStatusMap.size > 0) {
         const { data: extRows } = await supabase
           .from("external_activities")
           .select("id, tasks, updated_at");
@@ -215,25 +216,68 @@ export async function POST(request: NextRequest) {
             const tasksArr: any[] = Array.isArray(row.tasks) ? row.tasks : [];
             let dirty = false;
             const nextTasks = tasksArr.map((t) => {
-              const remote = externalMap.get(String(t.id));
-              if (!remote) return t;
-              const localDone = t.status === "done";
-              if (remote.completed !== localDone && isGoogleNewer(remote.googleUpdatedAt, t.updatedAt || row.updated_at)) {
-                dirty = true;
-                updatedExternal += 1;
-                changes.push({
-                  id: String(t.id),
-                  type: "external",
-                  completed: remote.completed,
-                  title: t.title || "",
-                });
-                return {
-                  ...t,
-                  status: remote.completed ? "done" : "todo",
+              let updatedTask = t;
+              let taskChanged = false;
+
+              // 1. Kéo trạng thái cho từng sub-task con
+              const existingSubs: any[] = Array.isArray(t.subtasks) ? t.subtasks : [];
+              let subDirty = false;
+              const nextSubs = existingSubs.map((s) => {
+                const subRemote = subtaskStatusMap.get(String(s.id));
+                if (!subRemote) return s;
+                if (subRemote.completed !== Boolean(s.done) && isGoogleNewer(subRemote.googleUpdatedAt, t.updatedAt || row.updated_at)) {
+                  subDirty = true;
+                  dirty = true;
+                  updatedExternal += 1;
+                  changes.push({
+                    id: String(s.id),
+                    type: "external",
+                    completed: subRemote.completed,
+                    title: s.text || "",
+                  });
+                  return { ...s, done: subRemote.completed };
+                }
+                return s;
+              });
+
+              if (subDirty) {
+                const allSubDone = nextSubs.length > 0 && nextSubs.every((s) => s.done);
+                updatedTask = {
+                  ...updatedTask,
+                  subtasks: nextSubs,
+                  status: allSubDone ? "done" : updatedTask.status === "done" ? "todo" : updatedTask.status,
                   updatedAt: nowIso,
                 };
+                taskChanged = true;
               }
-              return t;
+
+              // 2. Kéo trạng thái cho đầu việc cha
+              const remote = taskStatusMap.get(String(t.id));
+              if (remote) {
+                const localDone = updatedTask.status === "done";
+                if (remote.completed !== localDone && isGoogleNewer(remote.googleUpdatedAt, updatedTask.updatedAt || row.updated_at)) {
+                  dirty = true;
+                  updatedExternal += 1;
+                  changes.push({
+                    id: String(t.id),
+                    type: "external",
+                    completed: remote.completed,
+                    title: t.title || "",
+                  });
+                  const syncedSubs = Array.isArray(updatedTask.subtasks)
+                    ? updatedTask.subtasks.map((s: any) => ({ ...s, done: remote.completed }))
+                    : [];
+                  updatedTask = {
+                    ...updatedTask,
+                    status: remote.completed ? "done" : "todo",
+                    subtasks: syncedSubs,
+                    updatedAt: nowIso,
+                  };
+                  taskChanged = true;
+                }
+              }
+
+              return taskChanged ? updatedTask : t;
             });
             if (dirty) {
               await supabase
@@ -367,12 +411,14 @@ export async function POST(request: NextRequest) {
           code: String(row.code || "NGOÀI").toUpperCase(),
           name: row.name || "",
           category: row.category || "research",
+          participationMode: row.participation_mode || "individual",
           status: row.status || "active",
           deadline: row.deadline || undefined,
           organizer: row.organizer || undefined,
           driveUrl: row.drive_url || undefined,
           referenceUrl: row.reference_url || undefined,
           notes: row.notes || undefined,
+          members: Array.isArray(row.members) ? row.members : [],
           tasks: Array.isArray(row.tasks) ? row.tasks : [],
           createdAt: row.created_at || new Date().toISOString(),
         }));
@@ -408,11 +454,11 @@ export async function POST(request: NextRequest) {
         ...result.personal,
       },
       group: {
-        targetList: "Groupworks",
+        targetList: "My Tasks",
         ...result.group,
       },
       external: {
-        targetList: "Activities",
+        targetList: "My Tasks",
         ...result.external,
       },
       total: result.total,

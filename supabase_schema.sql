@@ -592,12 +592,14 @@ CREATE TABLE IF NOT EXISTS public.external_activities (
     code VARCHAR(16) NOT NULL,
     name TEXT NOT NULL,
     category VARCHAR(30) NOT NULL DEFAULT 'research',
+    participation_mode VARCHAR(20) NOT NULL DEFAULT 'individual',
     status VARCHAR(30) NOT NULL DEFAULT 'active',
     deadline TEXT,
     organizer TEXT,
     drive_url TEXT,
     reference_url TEXT,
     notes TEXT,
+    members JSONB NOT NULL DEFAULT '[]'::jsonb,
     tasks JSONB NOT NULL DEFAULT '[]'::jsonb,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -605,6 +607,10 @@ CREATE TABLE IF NOT EXISTS public.external_activities (
 
 ALTER TABLE public.external_activities
     ALTER COLUMN user_id SET DEFAULT auth.uid();
+ALTER TABLE public.external_activities
+    ADD COLUMN IF NOT EXISTS participation_mode VARCHAR(20) NOT NULL DEFAULT 'individual';
+ALTER TABLE public.external_activities
+    ADD COLUMN IF NOT EXISTS members JSONB NOT NULL DEFAULT '[]'::jsonb;
 
 CREATE INDEX IF NOT EXISTS idx_external_activities_user_id
     ON public.external_activities (user_id);

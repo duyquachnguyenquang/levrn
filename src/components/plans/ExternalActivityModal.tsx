@@ -16,9 +16,12 @@ import {
   ExternalActivity,
   ExternalActivityCategory,
   ExternalActivityFormData,
+  ExternalActivityMember,
   ExternalActivityStatus,
+  ExternalParticipationMode,
   EXTERNAL_ACTIVITY_CATEGORIES,
 } from "@/lib/types";
+import { useUserProfile } from "@/hooks/useUserProfile";
 import {
   Hash,
   Type,
@@ -31,6 +34,7 @@ import {
   FileText,
   X,
   AlertCircle,
+  Users,
 } from "lucide-react";
 
 interface ExternalActivityModalProps {
@@ -48,9 +52,12 @@ export function ExternalActivityModal({
   initialData,
   onSubmit,
 }: ExternalActivityModalProps) {
+  const { profile } = useUserProfile();
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [category, setCategory] = useState<ExternalActivityCategory>("research");
+  const [participationMode, setParticipationMode] =
+    useState<ExternalParticipationMode>("individual");
   const [status, setStatus] = useState<ExternalActivityStatus>("active");
   const [deadline, setDeadline] = useState<string | undefined>(undefined);
   const [organizer, setOrganizer] = useState("");
@@ -69,6 +76,7 @@ export function ExternalActivityModal({
       setCode(initialData.code || "");
       setName(initialData.name || "");
       setCategory(initialData.category || "research");
+      setParticipationMode(initialData.participationMode || "individual");
       setStatus(initialData.status || "active");
       setDeadline(initialData.deadline);
       setOrganizer(initialData.organizer || "");
@@ -79,6 +87,7 @@ export function ExternalActivityModal({
       setCode("");
       setName("");
       setCategory("research");
+      setParticipationMode("individual");
       setStatus("active");
       setDeadline(undefined);
       setOrganizer("");
@@ -101,17 +110,35 @@ export function ExternalActivityModal({
       return;
     }
 
+    // Nếu chuyển sang / tạo mới chế độ Nhóm mà chưa có thành viên -> tự động khởi tạo chính mình ("Tôi")
+    let nextMembers: ExternalActivityMember[] = Array.isArray(initialData?.members)
+      ? [...initialData.members]
+      : [];
+    if (participationMode === "group" && nextMembers.length === 0) {
+      nextMembers = [
+        {
+          id: `ext-mem-${Date.now().toString(36)}-self`,
+          name: profile.fullName?.trim() || "Tôi",
+          studentId: profile.studentId?.trim() || undefined,
+          role: "leader",
+          isCurrentUser: true,
+        },
+      ];
+    }
+
     setSaving(true);
     const res = await onSubmit({
       code: code.trim().toUpperCase(),
       name: name.trim(),
       category,
+      participationMode,
       status,
       deadline,
       organizer: organizer.trim() || undefined,
       driveUrl: driveUrl.trim() || undefined,
       referenceUrl: referenceUrl.trim() || undefined,
       notes: notes.trim() || undefined,
+      members: nextMembers,
       tasks: initialData?.tasks || [],
     });
     setSaving(false);
@@ -182,8 +209,8 @@ export function ExternalActivityModal({
             </div>
           </div>
 
-          {/* Hàng 2: Phân loại & Trạng thái */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {/* Hàng 2: Phân loại, Hình thức & Trạng thái */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1.5">
               <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
                 <Tag className="h-3.5 w-3.5 text-muted-foreground" />
@@ -199,6 +226,21 @@ export function ExternalActivityModal({
                     {cat.label}
                   </option>
                 ))}
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                <Users className="h-3.5 w-3.5 text-muted-foreground" />
+                <span>Hình thức</span>
+              </Label>
+              <select
+                value={participationMode}
+                onChange={(e) => setParticipationMode(e.target.value as ExternalParticipationMode)}
+                className="w-full h-10 px-3 rounded-md border border-border/80 bg-background text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <option value="individual">Cá nhân</option>
+                <option value="group">Nhóm</option>
               </select>
             </div>
 

@@ -64,11 +64,23 @@ export function GoogleTasksModal({
   const [needsReauth, setNeedsReauth] = useState(false);
   const [apiDisabledUrl, setApiDisabledUrl] = useState<string | null>(null);
 
-  // Tổng hợp số lượng task nhóm
+  // Tổng hợp số lượng task nhóm & hoạt động ngoài (kèm sub-task)
   const totalGroupTasks = groups.reduce(
     (acc, g) => acc + (Array.isArray(g.tasks) ? g.tasks.length : 0),
     0
   );
+  const totalExternalTasks = externalActivities.reduce(
+    (acc, a) =>
+      acc +
+      (Array.isArray(a.tasks)
+        ? a.tasks.reduce(
+            (s, t) => s + 1 + (Array.isArray(t.subtasks) ? t.subtasks.length : 0),
+            0
+          )
+        : 0),
+    0
+  );
+  const totalAllTasks = personalTasks.length + totalGroupTasks + totalExternalTasks;
 
   const handleConnect = () => {
     setMessage(null);
@@ -85,8 +97,8 @@ export function GoogleTasksModal({
       setApiDisabledUrl(null);
       setMessage({
         type: "success",
-        text: `Đã đồng bộ ${res.total || 0} nhiệm vụ (My Tasks: ${res.personalSynced || 0}, Groupworks: ${res.groupSynced || 0}, Activities: ${res.externalSynced || 0})${
-          res.totalDeleted ? ` và dọn sạch ${res.totalDeleted} nhiệm vụ cũ/mẫu` : ""
+        text: `Đã đồng bộ ${res.total || 0} nhiệm vụ vào "My Tasks" (Cá nhân: ${res.personalSynced || 0}, Nhóm: ${res.groupSynced || 0}, Hoạt động ngoài & Sub-task: ${res.externalSynced || 0})${
+          res.totalDeleted ? ` và dọn sạch ${res.totalDeleted} mục cũ` : ""
         }`,
       });
     } else {
@@ -309,94 +321,60 @@ export function GoogleTasksModal({
             </div>
           )}
 
-          {/* 2. Danh sách cấu hình đồng bộ 2 tầng: My Tasks & Groupworks */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {/* Cột 1: Nhiệm vụ cá nhân -> My Tasks */}
-            <div className="p-3 rounded-md bg-muted/20 border border-border/70 flex flex-col justify-between space-y-2">
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5">
-                    <User className="h-3.5 w-3.5 text-primary" />
-                    <span className="font-bold text-foreground text-xs">
-                      My Tasks
-                    </span>
-                  </div>
-                  <Badge variant="outline" className="font-mono text-[10px] px-1.5 py-0">
-                    {personalTasks.length} nhiệm vụ
-                  </Badge>
-                </div>
-
-                <div className="space-y-1 text-[11px] text-muted-foreground">
-                  <div className="flex items-center gap-1">
-                    <Tag className="h-3 w-3 text-muted-foreground shrink-0" />
-                    <span>Định dạng: <strong className="text-foreground">[Mã môn] Tên task</strong></span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <Calendar className="h-3 w-3 text-muted-foreground shrink-0" />
-                    <span>Hạn chót: <strong className="text-foreground">Cả ngày</strong></span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <Paperclip className="h-3 w-3 text-muted-foreground shrink-0" />
-                    <span>File: <strong className="text-foreground">Tài liệu, Drive & Link nộp</strong></span>
-                  </div>
-                </div>
+          {/* 2. Cấu hình đồng bộ hợp nhất 1 danh sách duy nhất: My Tasks */}
+          <div className="p-3 rounded-md bg-muted/20 border border-border/70 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-1.5">
+                <CheckSquare className="h-3.5 w-3.5 text-primary" />
+                <span className="font-bold text-foreground text-xs">
+                  My Tasks (Danh sách duy nhất)
+                </span>
               </div>
-
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleSyncPersonal}
-                disabled={!connected || isSyncing || personalTasks.length === 0}
-                className="w-full h-8 text-[11px] font-bold rounded-md border-border/80 hover:bg-muted cursor-pointer active:scale-95"
-              >
-                <RefreshCw className={cn("h-3 w-3 mr-1.5", isSyncing && "animate-spin")} />
-                Đồng bộ My Tasks ({personalTasks.length})
-              </Button>
+              <Badge variant="outline" className="font-mono tabular-nums text-[10px] px-1.5 py-0">
+                {totalAllTasks} mục
+              </Badge>
             </div>
 
-            {/* Cột 2: Nhiệm vụ nhóm -> Groupworks */}
-            <div className="p-3 rounded-md bg-muted/20 border border-border/70 flex flex-col justify-between space-y-2">
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5">
-                    <Users className="h-3.5 w-3.5 text-muted-foreground" />
-                    <span className="font-bold text-foreground text-xs">
-                      Groupworks
-                    </span>
-                  </div>
-                  <Badge variant="outline" className="font-mono text-[10px] px-1.5 py-0">
-                    {totalGroupTasks} nhiệm vụ
-                  </Badge>
-                </div>
-
-                <div className="space-y-1 text-[11px] text-muted-foreground">
-                  <div className="flex items-center gap-1">
-                    <Tag className="h-3 w-3 text-muted-foreground shrink-0" />
-                    <span>Định dạng: <strong className="text-foreground">[Mã môn] Tên task</strong></span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <Calendar className="h-3 w-3 text-muted-foreground shrink-0" />
-                    <span>Hạn chót: <strong className="text-foreground">Cả ngày</strong></span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <Paperclip className="h-3 w-3 text-muted-foreground shrink-0" />
-                    <span>File: <strong className="text-foreground">Drive, Repo, Meeting, Chat</strong></span>
-                  </div>
+            <div className="grid grid-cols-3 gap-2 pt-0.5 text-[11px]">
+              <div className="px-2 py-1.5 rounded-sm bg-background border border-border/60">
+                <div className="text-muted-foreground">Cá nhân</div>
+                <div className="font-mono tabular-nums font-semibold text-foreground">
+                  {personalTasks.length}
                 </div>
               </div>
+              <div className="px-2 py-1.5 rounded-sm bg-background border border-border/60">
+                <div className="text-muted-foreground">Nhóm</div>
+                <div className="font-mono tabular-nums font-semibold text-foreground">
+                  {totalGroupTasks}
+                </div>
+              </div>
+              <div className="px-2 py-1.5 rounded-sm bg-background border border-border/60">
+                <div className="text-muted-foreground">Ngoài & Sub-task</div>
+                <div className="font-mono tabular-nums font-semibold text-foreground">
+                  {totalExternalTasks}
+                </div>
+              </div>
+            </div>
 
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleSyncGroup}
-                disabled={!connected || isSyncing || totalGroupTasks === 0}
-                className="w-full h-8 text-[11px] font-bold rounded-md border-border/80 hover:bg-muted cursor-pointer active:scale-95"
-              >
-                <RefreshCw className={cn("h-3 w-3 mr-1.5", isSyncing && "animate-spin")} />
-                Đồng bộ Groupworks ({totalGroupTasks})
-              </Button>
+            <div className="space-y-1 text-[11px] text-muted-foreground pt-1 border-t border-border/50">
+              <div className="flex items-center gap-1">
+                <Tag className="h-3 w-3 text-muted-foreground shrink-0" />
+                <span>
+                  Tiền tố: <strong className="text-foreground">[MÃ MÔN]</strong> ·{" "}
+                  <strong className="text-foreground">[NHÓM · MÃ]</strong> ·{" "}
+                  <strong className="text-foreground">[NGOÀI · CODE]</strong>
+                </span>
+              </div>
+              <div className="flex items-center gap-1">
+                <Calendar className="h-3 w-3 text-muted-foreground shrink-0" />
+                <span>
+                  Sub-task Hoạt động ngoài đồng bộ thành <strong className="text-foreground">sub-task thật</strong> dưới đầu việc cha
+                </span>
+              </div>
+              <div className="flex items-center gap-1">
+                <Paperclip className="h-3 w-3 text-muted-foreground shrink-0" />
+                <span>Tự động dọn các mục LEVRN cũ ở Groupworks & Activities</span>
+              </div>
             </div>
           </div>
         </div>
@@ -419,7 +397,7 @@ export function GoogleTasksModal({
             className="h-9 px-4 rounded-md bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33] text-xs font-bold shadow-sm flex items-center gap-1.5 cursor-pointer active:scale-95"
           >
             <RefreshCw className={cn("h-3.5 w-3.5", isSyncing && "animate-spin")} />
-            <span>Đồng bộ tất cả ({personalTasks.length + totalGroupTasks} nhiệm vụ)</span>
+            <span>Đồng bộ tất cả vào My Tasks ({totalAllTasks})</span>
           </Button>
         </div>
       </DialogContent>

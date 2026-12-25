@@ -6,9 +6,10 @@ import {
   ExternalActivity,
   ExternalActivityCategory,
   ExternalActivityStatus,
+  ExternalParticipationMode,
   EXTERNAL_ACTIVITY_CATEGORIES,
 } from "@/lib/types";
-import { Folder, ExternalLink, Tag, Activity } from "lucide-react";
+import { Folder, ExternalLink, Tag, Activity, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion } from "motion/react";
 import { AnimatedNumber, EASE_OUT_EXPO } from "@/components/ui/motion";
@@ -42,15 +43,20 @@ export function ExternalActivitiesSection({
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState<"deadline" | "progress_desc" | "name_asc">("deadline");
   const [categoryFilter, setCategoryFilter] = useState<"ALL" | ExternalActivityCategory>("ALL");
+  const [modeFilter, setModeFilter] = useState<"ALL" | ExternalParticipationMode>("ALL");
   const [statusFilter, setStatusFilter] = useState<"ALL" | ExternalActivityStatus>("ALL");
 
   const activeFilterCount =
-    (categoryFilter !== "ALL" ? 1 : 0) + (statusFilter !== "ALL" ? 1 : 0);
+    (categoryFilter !== "ALL" ? 1 : 0) +
+    (modeFilter !== "ALL" ? 1 : 0) +
+    (statusFilter !== "ALL" ? 1 : 0);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = activities.filter((act) => {
       if (categoryFilter !== "ALL" && act.category !== categoryFilter) return false;
+      if (modeFilter !== "ALL" && (act.participationMode || "individual") !== modeFilter)
+        return false;
       if (statusFilter !== "ALL" && act.status !== statusFilter) return false;
       if (q) {
         const hay = `${act.code} ${act.name} ${act.organizer || ""}`.toLowerCase();
@@ -68,7 +74,7 @@ export function ExternalActivitiesSection({
       }
       return (a.deadline || "9999").localeCompare(b.deadline || "9999");
     });
-  }, [activities, search, categoryFilter, statusFilter, sortBy]);
+  }, [activities, search, categoryFilter, modeFilter, statusFilter, sortBy]);
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-3.5 overflow-hidden">
@@ -132,11 +138,28 @@ export function ExternalActivitiesSection({
         activeFilterCount={activeFilterCount}
         onResetFilters={() => {
           setCategoryFilter("ALL");
+          setModeFilter("ALL");
           setStatusFilter("ALL");
         }}
         filterTitle="Bộ lọc hoạt động"
         filterContent={
           <div className="space-y-3">
+            <div className="space-y-1">
+              <label className="text-[11px] font-medium text-muted-foreground flex items-center gap-1.5">
+                <Users className="w-3.5 h-3.5 text-muted-foreground" />
+                <span>Hình thức</span>
+              </label>
+              <select
+                value={modeFilter}
+                onChange={(e) => setModeFilter(e.target.value as "ALL" | ExternalParticipationMode)}
+                className="w-full h-9 px-2.5 rounded-md border border-border/80 bg-background text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <option value="ALL">Tất cả hình thức</option>
+                <option value="individual">Cá nhân</option>
+                <option value="group">Nhóm</option>
+              </select>
+            </div>
+
             <div className="space-y-1">
               <label className="text-[11px] font-medium text-muted-foreground flex items-center gap-1.5">
                 <Tag className="w-3.5 h-3.5 text-muted-foreground" />
@@ -223,11 +246,17 @@ export function ExternalActivitiesSection({
                     </div>
                   </div>
 
-                  {/* Phân loại & Trạng thái đơn sắc trung tính */}
-                  <div className="md:col-span-2 flex items-center gap-1.5">
+                  {/* Phân loại & Hình thức (Nhóm · N TV) */}
+                  <div className="md:col-span-2 flex items-center flex-wrap gap-1.5">
                     <span className="px-1.5 py-0.5 rounded-xs border border-border/80 bg-muted/60 text-muted-foreground text-[10px] font-medium">
                       {cat.label}
                     </span>
+                    {act.participationMode === "group" && (
+                      <span className="px-1.5 py-0.5 rounded-xs border border-border/80 bg-muted/60 text-foreground/85 text-[10px] font-mono tabular-nums inline-flex items-center gap-1">
+                        <Users className="h-2.5 w-2.5 text-muted-foreground" />
+                        <span>{act.members?.length || 0} TV</span>
+                      </span>
+                    )}
                     {act.status === "completed" && (
                       <span className="text-[10px] font-medium text-primary">
                         Xong

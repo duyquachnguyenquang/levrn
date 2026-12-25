@@ -15,6 +15,7 @@ import {
   StudyTask,
   GroupProject,
   ExternalActivity,
+  ExternalSubtaskItem,
 } from "@/lib/types";
 import {
   CheckSquare,
@@ -22,21 +23,18 @@ import {
   Filter,
   ArrowUpDown,
   Calendar,
-  Clock,
-  MapPin,
   Users,
   User,
-  CheckCircle2,
-  Circle,
   X,
   Check,
-  CalendarDays,
-  ListTodo,
-  ExternalLink,
   Compass,
+  ChevronDown,
+  ChevronRight,
+  ListChecks,
 } from "lucide-react";
 import { MarqueeText } from "@/components/ui/marquee-text";
 import { getLocalDateKey } from "@/lib/checkinUtils";
+import { filterExternalTaskForCurrentUser } from "@/lib/externalActivityUtils";
 import { GoogleTasksModal } from "@/components/tasks/GoogleTasksModal";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "motion/react";
@@ -58,6 +56,7 @@ export type DashboardTaskItem = {
   assigneeName?: string;
   groupId?: string;
   activityId?: string;
+  subtasks?: ExternalSubtaskItem[];
 };
 
 interface DashboardTasksCardProps {
@@ -68,6 +67,7 @@ interface DashboardTasksCardProps {
   onTogglePersonalTask?: (taskId: string, completed: boolean) => Promise<any>;
   onToggleGroupTask?: (groupId: string, taskId: string, completed: boolean) => Promise<any>;
   onToggleExternalTask?: (activityId: string, taskId: string, completed: boolean) => Promise<any>;
+  onToggleExternalSubtask?: (activityId: string, taskId: string, subtaskId: string) => Promise<any>;
 }
 
 type TaskFilterType = "all" | "schedule" | "personal" | "group" | "external";
@@ -113,11 +113,12 @@ export function DashboardTasksCard({
   onTogglePersonalTask,
   onToggleGroupTask,
   onToggleExternalTask,
+  onToggleExternalSubtask,
 }: DashboardTasksCardProps) {
   const todayKey = useMemo(() => getLocalDateKey(new Date()), []);
   const weekRange = useMemo(() => getCurrentWeekRange(), []);
 
-  // 1. Bộ lọc, tìm kiếm và sắp xếp
+  // 1. Bộ lọc, tìm kiếm, sắp xếp & mở rộng sub-task
   const [filterType, setFilterType] = useState<TaskFilterType>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -125,6 +126,7 @@ export function DashboardTasksCard({
   const [sortType, setSortType] = useState<TaskSortType>("date");
   const [sortDirection, setSortDirection] = useState<TaskSortDirection>("asc");
   const [isSortOpen, setIsSortOpen] = useState(false);
+  const [expandedTaskIds, setExpandedTaskIds] = useState<Record<string, boolean>>({});
 
   // Google Tasks modal
   const [isGoogleTasksOpen, setIsGoogleTasksOpen] = useState(false);
@@ -173,12 +175,14 @@ export function DashboardTasksCard({
       }
     });
 
-    // B. Nhiệm vụ cá nhân trong tuần (Chỉ lấy trong tuần hiện tại: T2 - CN)
+    // B. Nhiệm vụ cá nhân (Trong tuần hiện tại + quá hạn chưa xong)
     personalTasks.forEach((pt) => {
-      const taskDate = pt.date || todayKey;
-      if (taskDate < weekRange.start || taskDate > weekRange.end) return;
-
+      const taskDate = pt.deadline ? pt.deadline.slice(0, 10) : pt.date || todayKey;
       const isDone = pt.status === "completed";
+      const inWeek = taskDate >= weekRange.start && taskDate <= weekRange.end;
+      const isOverdueOpen = !isDone && taskDate < todayKey;
+      if (!inWeek && !isOverdueOpen) return;
+
       const targetSub = subjects.find((s) => s.id === pt.subjectId);
 
       items.push({
@@ -194,11 +198,15 @@ export function DashboardTasksCard({
       });
     });
 
-    // C. Nhiệm vụ nhóm trong tuần (Chỉ lấy trong tuần hiện tại: T2 - CN)
+    // C. Nhiệm vụ nhóm (Trong tuần + quá hạn chưa xong + chưa đặt deadline)
     groups.forEach((grp) => {
       (grp.tasks || []).forEach((gt) => {
         const dueDateStr = gt.dueDate ? gt.dueDate.split("T")[0] : undefined;
-        if (!dueDateStr || dueDateStr < weekRange.start || dueDateStr > weekRange.end) return;
+        const isDone = gt.status === "done";
+        const inWeek = Boolean(dueDateStr && dueDateStr >= weekRange.start && dueDateStr <= weekRange.end);
+        const isOverdueOpen = Boolean(!isDone && dueDateStr && dueDateStr < todayKey);
+        const isUndatedOpen = !dueDateStr && !isDone;
+        if (!inWeek && !isOverdueOpen && !isUndatedOpen) return;
 
         items.push({
           id: gt.id,
@@ -208,7 +216,7 @@ export function DashboardTasksCard({
           groupName: grp.name,
           date: dueDateStr,
           time: gt.dueDate && gt.dueDate.includes("T") ? gt.dueDate.split("T")[1]?.slice(0, 5) : undefined,
-          completed: gt.status === "done",
+          completed: isDone,
           priority: (gt.priority as any) || "medium",
           assigneeName: gt.assigneeName,
           groupId: grp.id,
@@ -217,11 +225,18 @@ export function DashboardTasksCard({
       });
     });
 
-    // D. Đầu việc Hoạt động ngoài trong tuần (NCKH, Cuộc thi, Chứng chỉ...)
+    // D. Đầu việc Hoạt động ngoài (Trong tuần + quá hạn chưa xong + chưa đặt deadline; lọc theo "Tôi" nếu là Nhóm)
     externalActivities.forEach((act) => {
       (act.tasks || []).forEach((et) => {
+        const filtered = filterExternalTaskForCurrentUser(act, et);
+        if (!filtered.include) return;
+
         const dueDateStr = et.deadline ? et.deadline.split("T")[0] : undefined;
-        if (!dueDateStr || dueDateStr < weekRange.start || dueDateStr > weekRange.end) return;
+        const isDone = et.status === "done";
+        const inWeek = Boolean(dueDateStr && dueDateStr >= weekRange.start && dueDateStr <= weekRange.end);
+        const isOverdueOpen = Boolean(!isDone && dueDateStr && dueDateStr < todayKey);
+        const isUndatedOpen = !dueDateStr && !isDone;
+        if (!inWeek && !isOverdueOpen && !isUndatedOpen) return;
 
         items.push({
           id: et.id,
@@ -231,9 +246,10 @@ export function DashboardTasksCard({
           groupName: act.name,
           date: dueDateStr,
           time: et.deadline && et.deadline.includes("T") ? et.deadline.split("T")[1]?.slice(0, 5) : undefined,
-          completed: et.status === "done",
+          completed: isDone,
           priority: et.priority || "medium",
           activityId: act.id,
+          subtasks: filtered.visibleSubtasks,
           color: "#10B981",
         });
       });
@@ -275,6 +291,9 @@ export function DashboardTasksCard({
       if (sortType === "date") {
         const dateA = a.date || "";
         const dateB = b.date || "";
+        // Mục không có hạn chót luôn xếp sau mục có hạn chót
+        if (!dateA && dateB) return 1;
+        if (dateA && !dateB) return -1;
         if (dateA !== dateB) {
           return sortDirection === "asc" ? dateA.localeCompare(dateB) : dateB.localeCompare(dateA);
         }
@@ -517,6 +536,10 @@ export function DashboardTasksCard({
             {displayedTasks.map((task) => {
               const isToday = task.date === todayKey;
               const isOverdue = !task.completed && !!task.date && task.date < todayKey;
+              const subtasks = task.subtasks || [];
+              const subDone = subtasks.filter((s) => s.done).length;
+              const hasSubtasks = task.type === "external" && subtasks.length > 0;
+              const isExpanded = Boolean(expandedTaskIds[task.id]);
 
               return (
                 <motion.div
@@ -531,96 +554,151 @@ export function DashboardTasksCard({
                     layout: LAYOUT_SPRING,
                   }}
                   className={cn(
-                  "px-2.5 py-2 rounded-md border flex items-center justify-between gap-2 overflow-hidden transition-colors text-left",
-                  task.completed
-                    ? "bg-muted/20 border-border/40 opacity-70"
-                    : isToday
-                    ? "bg-primary/5 border-primary/35 hover:border-primary/60"
-                    : isOverdue
-                    ? "bg-rose-500/5 border-rose-500/25 hover:border-rose-500/50"
-                    : "bg-muted/25 border-border/60 hover:border-border"
-                )}
-              >
-                {/* Trái: 2 dòng gọn (Dòng 1: Badge cố định w-14 đơn sắc + Tiêu đề rộng rãi; Dòng 2: Mã môn · Ngày giờ · Phòng) */}
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex items-center gap-2 min-w-0">
-                    {/* Badge phân loại cố định w-14 đơn sắc trung tính theo chuẩn Unslop */}
-                    <span className="w-14 h-5 inline-flex items-center justify-center rounded-xs text-[9.5px] font-medium bg-muted/70 text-foreground/85 border border-border/80 shrink-0 font-mono text-center truncate">
-                      {task.type === "schedule"
-                        ? "Lịch học"
-                        : task.type === "personal"
-                        ? "Cá nhân"
-                        : task.type === "group"
-                        ? "Nhóm"
-                        : "Ngoài"}
-                    </span>
+                    "rounded-md border overflow-hidden transition-colors text-left",
+                    task.completed
+                      ? "bg-muted/20 border-border/40 opacity-70"
+                      : isToday
+                      ? "bg-primary/5 border-primary/35 hover:border-primary/60"
+                      : isOverdue
+                      ? "bg-rose-500/5 border-rose-500/25 hover:border-rose-500/50"
+                      : "bg-muted/25 border-border/60 hover:border-border"
+                  )}
+                >
+                  <div className="px-2.5 py-2 flex items-center justify-between gap-2">
+                    {/* Trái: 2 dòng gọn */}
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="w-14 h-5 inline-flex items-center justify-center rounded-xs text-[9.5px] font-medium bg-muted/70 text-foreground/85 border border-border/80 shrink-0 font-mono text-center truncate">
+                          {task.type === "schedule"
+                            ? "Lịch học"
+                            : task.type === "personal"
+                            ? "Cá nhân"
+                            : task.type === "group"
+                            ? "Nhóm"
+                            : "Ngoài"}
+                        </span>
 
-                    <div className="flex-1 min-w-0 overflow-hidden">
-                      <MarqueeText
-                        text={task.title}
-                        className={cn(
-                          "font-semibold text-xs",
-                          task.completed ? "line-through text-muted-foreground" : "text-foreground"
+                        <div className="flex-1 min-w-0 overflow-hidden">
+                          <MarqueeText
+                            text={task.title}
+                            className={cn(
+                              "font-semibold text-xs",
+                              task.completed ? "line-through text-muted-foreground" : "text-foreground"
+                            )}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Dòng 2: Metadata yên tĩnh thẳng trục dưới tiêu đề */}
+                      <div className="flex items-center gap-2 pl-16 text-[10.5px] font-mono tabular-nums min-w-0">
+                        {task.code && (
+                          <span className="text-muted-foreground font-semibold shrink-0">
+                            {task.code}
+                          </span>
                         )}
-                      />
+                        <span
+                          className={cn(
+                            "truncate",
+                            task.completed
+                              ? "text-muted-foreground/60"
+                              : isOverdue
+                              ? "text-rose-500 font-medium"
+                              : isToday
+                              ? "text-primary font-medium"
+                              : "text-muted-foreground"
+                          )}
+                          title={task.date ? `Hạn: ${task.date}${task.time ? ` • ${task.time}` : ""}` : "Chưa đặt hạn"}
+                        >
+                          {task.date ? formatTaskDate(task.date, todayKey) : "Chưa đặt hạn"}
+                          {task.time ? ` · ${task.time}` : ""}
+                        </span>
+                        {task.type === "schedule" && task.room && (
+                          <span className="text-muted-foreground/80 shrink-0">
+                            · P.{task.room}
+                          </span>
+                        )}
+                        {hasSubtasks && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedTaskIds((prev) => ({
+                                ...prev,
+                                [task.id]: !prev[task.id],
+                              }))
+                            }
+                            className="inline-flex items-center gap-0.5 px-1 py-0.2 rounded-xs bg-muted/80 border border-border/70 text-[9.5px] text-muted-foreground hover:text-foreground shrink-0 cursor-pointer"
+                            title={`${subDone}/${subtasks.length} sub-task đã xong`}
+                          >
+                            <ListChecks className="h-2.5 w-2.5" />
+                            <span>
+                              {subDone}/{subtasks.length}
+                            </span>
+                            {isExpanded ? (
+                              <ChevronDown className="h-2.5 w-2.5" />
+                            ) : (
+                              <ChevronRight className="h-2.5 w-2.5" />
+                            )}
+                          </button>
+                        )}
+                      </div>
                     </div>
+
+                    {/* Phải: AnimatedCheckbox vẽ nét SVG */}
+                    {task.type === "personal" && onTogglePersonalTask ? (
+                      <AnimatedCheckbox
+                        checked={Boolean(task.completed)}
+                        onClick={() => onTogglePersonalTask(task.id, !task.completed)}
+                        tone="emerald"
+                        title={task.completed ? "Đánh dấu chưa hoàn thành" : "Hoàn thành nhiệm vụ"}
+                      />
+                    ) : task.type === "group" && onToggleGroupTask && task.groupId ? (
+                      <AnimatedCheckbox
+                        checked={Boolean(task.completed)}
+                        onClick={() => onToggleGroupTask(task.groupId!, task.id, !task.completed)}
+                        tone="amber"
+                        title={task.completed ? "Đánh dấu chưa xong" : "Hoàn thành nhiệm vụ nhóm"}
+                      />
+                    ) : task.type === "external" && onToggleExternalTask && task.activityId ? (
+                      <AnimatedCheckbox
+                        checked={Boolean(task.completed)}
+                        onClick={() => onToggleExternalTask(task.activityId!, task.id, !task.completed)}
+                        tone="violet"
+                        title={task.completed ? "Đánh dấu chưa xong" : "Hoàn thành đầu việc"}
+                      />
+                    ) : null}
                   </div>
 
-                  {/* Dòng 2: Metadata yên tĩnh thẳng trục dưới tiêu đề */}
-                  <div className="flex items-center gap-2 pl-16 text-[10.5px] font-mono tabular-nums min-w-0">
-                    {task.code && (
-                      <span className="text-muted-foreground font-semibold shrink-0">
-                        {task.code}
-                      </span>
-                    )}
-                    <span
-                      className={cn(
-                        "truncate",
-                        task.completed
-                          ? "text-muted-foreground/60"
-                          : isOverdue
-                          ? "text-rose-500 font-medium"
-                          : isToday
-                          ? "text-primary font-medium"
-                          : "text-muted-foreground"
-                      )}
-                      title={task.date ? `Hạn: ${task.date}${task.time ? ` • ${task.time}` : ""}` : undefined}
-                    >
-                      {formatTaskDate(task.date, todayKey)}
-                      {task.time ? ` · ${task.time}` : ""}
-                    </span>
-                    {task.type === "schedule" && task.room && (
-                      <span className="text-muted-foreground/80 shrink-0">
-                        · P.{task.room}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {/* Phải: AnimatedCheckbox vẽ nét SVG cho task cá nhân, nhóm & hoạt động ngoài */}
-                {task.type === "personal" && onTogglePersonalTask ? (
-                  <AnimatedCheckbox
-                    checked={Boolean(task.completed)}
-                    onClick={() => onTogglePersonalTask(task.id, !task.completed)}
-                    tone="emerald"
-                    title={task.completed ? "Đánh dấu chưa hoàn thành" : "Hoàn thành nhiệm vụ"}
-                  />
-                ) : task.type === "group" && onToggleGroupTask && task.groupId ? (
-                  <AnimatedCheckbox
-                    checked={Boolean(task.completed)}
-                    onClick={() => onToggleGroupTask(task.groupId!, task.id, !task.completed)}
-                    tone="amber"
-                    title={task.completed ? "Đánh dấu chưa xong" : "Hoàn thành nhiệm vụ nhóm"}
-                  />
-                ) : task.type === "external" && onToggleExternalTask && task.activityId ? (
-                  <AnimatedCheckbox
-                    checked={Boolean(task.completed)}
-                    onClick={() => onToggleExternalTask(task.activityId!, task.id, !task.completed)}
-                    tone="violet"
-                    title={task.completed ? "Đánh dấu chưa xong" : "Hoàn thành đầu việc"}
-                  />
-                ) : null}
-              </motion.div>
+                  {/* Danh sách sub-task con mở rộng ngay trong thẻ Dashboard */}
+                  {hasSubtasks && isExpanded && task.activityId && (
+                    <div className="border-t border-border/50 bg-muted/20 px-2.5 py-1.5 pl-6 space-y-1">
+                      {subtasks.map((sub) => (
+                        <div
+                          key={sub.id}
+                          className="flex items-center justify-between gap-2 text-[11px]"
+                        >
+                          <span
+                            className={cn(
+                              "truncate flex-1",
+                              sub.done ? "line-through text-muted-foreground" : "text-foreground/90"
+                            )}
+                          >
+                            {sub.text}
+                          </span>
+                          {onToggleExternalSubtask && (
+                            <AnimatedCheckbox
+                              checked={sub.done}
+                              onClick={() =>
+                                onToggleExternalSubtask(task.activityId!, task.id, sub.id)
+                              }
+                              tone="violet"
+                              title={sub.done ? "Đánh dấu chưa xong" : "Hoàn thành sub-task"}
+                            />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </motion.div>
               );
             })}
           </AnimatePresence>

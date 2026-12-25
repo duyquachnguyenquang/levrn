@@ -661,6 +661,15 @@ export type ExternalActivityCategory =
 
 export type ExternalActivityStatus = "active" | "paused" | "completed";
 export type ExternalTaskStatus = "todo" | "in_progress" | "done";
+export type ExternalParticipationMode = "individual" | "group";
+
+export interface ExternalActivityMember {
+  id: string;
+  name: string;
+  studentId?: string;       // MSSV / ghi chú liên hệ ngắn (tuỳ chọn)
+  role: GroupMemberRole;    // "leader" | "member" | "secretary"
+  isCurrentUser?: boolean;  // Đánh dấu là chính người dùng hiện tại ("Tôi")
+}
 
 export const EXTERNAL_ACTIVITY_CATEGORIES: Record<
   ExternalActivityCategory,
@@ -698,6 +707,15 @@ export const EXTERNAL_ACTIVITY_CATEGORIES: Record<
   },
 };
 
+export interface ExternalSubtaskItem {
+  id: string;
+  text: string;
+  done: boolean;
+  deadline?: string;        // YYYY-MM-DD hoặc YYYY-MM-DDTHH:mm (tuỳ chọn)
+  assigneeMemberId?: string;
+  assigneeName?: string;
+}
+
 export interface ExternalActivityTask {
   id: string;
   activityId: string;
@@ -706,6 +724,9 @@ export interface ExternalActivityTask {
   deadline?: string;        // YYYY-MM-DD hoặc YYYY-MM-DDTHH:mm
   priority: StudyPriority;
   status: ExternalTaskStatus;
+  assigneeMemberId?: string;
+  assigneeName?: string;
+  subtasks?: ExternalSubtaskItem[]; // Sub-task con bên trong đầu việc
   materialUrl?: string;     // Link tài liệu
   submissionUrl?: string;   // Link nộp bài
   notes?: string;
@@ -717,12 +738,14 @@ export interface ExternalActivity {
   code: string;             // Mã ngắn hiển thị cố định w-14 (VD: "NCKH", "CASE", "IELTS")
   name: string;             // Tên hoạt động / cuộc thi / đề tài
   category: ExternalActivityCategory;
+  participationMode?: ExternalParticipationMode; // "individual" (mặc định) | "group"
   status: ExternalActivityStatus;
   deadline?: string;        // Hạn chót tổng (YYYY-MM-DD hoặc YYYY-MM-DDTHH:mm)
   organizer?: string;       // GV hướng dẫn / Đơn vị tổ chức
   driveUrl?: string;        // Link Google Drive tài liệu
   referenceUrl?: string;    // Link thể lệ cuộc thi / cổng nộp bài
   notes?: string;
+  members?: ExternalActivityMember[];
   tasks: ExternalActivityTask[];
   createdAt: string;
   updatedAt?: string;

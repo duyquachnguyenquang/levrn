@@ -1,14 +1,21 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import {
-  CalendarClock,
   Plus,
   RefreshCw,
   AlertCircle,
   ExternalLink,
+  User,
+  Users,
+  Compass,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { KpiStrip } from "@/components/ui/kpi-strip";
 import { AnimatedNumber, LAYOUT_SPRING } from "@/components/ui/motion";
 import { cn } from "@/lib/utils";
@@ -32,6 +39,9 @@ interface PlanHeaderProps {
   isRefreshing: boolean;
   onRefresh: () => void;
   onAddNew: () => void;
+  onAddPersonalTask?: () => void;
+  onAddGroupTaskQuick?: () => void;
+  onAddExternalTaskQuick?: () => void;
   onGoogleTasks?: () => void;
   isSupabaseActive?: boolean;
   errorMessage?: string | null;
@@ -46,10 +56,14 @@ export function PlanHeader({
   isRefreshing,
   onRefresh,
   onAddNew,
+  onAddPersonalTask,
+  onAddGroupTaskQuick,
+  onAddExternalTaskQuick,
   onGoogleTasks,
   isSupabaseActive = true,
   errorMessage,
 }: PlanHeaderProps) {
+  const [addMenuOpen, setAddMenuOpen] = useState(false);
   return (
     <div className="space-y-4">
       {/* 1. Header Trang phẳng chuẩn Swiss Tech + Chuyển phân khu Môn học / Hoạt động ngoài */}
@@ -63,7 +77,7 @@ export function PlanHeader({
             <div className="inline-flex items-center p-0.5 rounded-md bg-muted/60 border border-border/70 shrink-0">
               {(
                 [
-                  { key: "personal", label: "Cá nhân", count: stats.totalCount },
+                  { key: "personal", label: "Tất cả nhiệm vụ", count: stats.totalCount },
                   { key: "groups", label: "Nhóm", count: groupsCount },
                   { key: "external", label: "Hoạt động ngoài", count: externalCount },
                 ] as const
@@ -131,27 +145,80 @@ export function PlanHeader({
             <RefreshCw className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`} />
           </Button>
 
-          <Button
-            size="icon"
-            onClick={onAddNew}
-            className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33] rounded-md transition-colors duration-150 active:scale-95 shrink-0 cursor-pointer"
-            title={
-              activeSection === "external"
-                ? "Thêm hoạt động ngoài"
-                : activeSection === "groups"
-                ? "Tạo nhóm mới"
-                : "Thêm nhiệm vụ cá nhân"
-            }
-            aria-label={
-              activeSection === "external"
-                ? "Thêm hoạt động ngoài"
-                : activeSection === "groups"
-                ? "Tạo nhóm mới"
-                : "Thêm nhiệm vụ cá nhân"
-            }
-          >
-            <Plus className="h-4.5 w-4.5 stroke-[3]" />
-          </Button>
+          {activeSection === "personal" && onAddPersonalTask ? (
+            <Popover open={addMenuOpen} onOpenChange={setAddMenuOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  size="icon"
+                  className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33] rounded-md transition-colors duration-150 active:scale-95 shrink-0 cursor-pointer"
+                  title="Thêm nhiệm vụ mới"
+                  aria-label="Thêm nhiệm vụ mới"
+                >
+                  <Plus className="h-4.5 w-4.5 stroke-[3]" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="end"
+                className="w-56 p-1.5 rounded-lg border border-border/80 bg-card shadow-md space-y-1"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAddMenuOpen(false);
+                    onAddPersonalTask();
+                  }}
+                  className="w-full px-2.5 py-2 rounded-md text-xs font-medium text-foreground hover:bg-muted flex items-center gap-2 transition-colors cursor-pointer text-left"
+                >
+                  <User className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                  <span>Nhiệm vụ cá nhân</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAddMenuOpen(false);
+                    onAddGroupTaskQuick?.();
+                  }}
+                  className="w-full px-2.5 py-2 rounded-md text-xs font-medium text-foreground hover:bg-muted flex items-center gap-2 transition-colors cursor-pointer text-left"
+                >
+                  <Users className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                  <span>Đầu việc nhóm</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAddMenuOpen(false);
+                    onAddExternalTaskQuick?.();
+                  }}
+                  className="w-full px-2.5 py-2 rounded-md text-xs font-medium text-foreground hover:bg-muted flex items-center gap-2 transition-colors cursor-pointer text-left"
+                >
+                  <Compass className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                  <span>Đầu việc Hoạt động ngoài</span>
+                </button>
+              </PopoverContent>
+            </Popover>
+          ) : (
+            <Button
+              size="icon"
+              onClick={onAddNew}
+              className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33] rounded-md transition-colors duration-150 active:scale-95 shrink-0 cursor-pointer"
+              title={
+                activeSection === "external"
+                  ? "Thêm hoạt động ngoài"
+                  : activeSection === "groups"
+                  ? "Tạo nhóm mới"
+                  : "Thêm nhiệm vụ cá nhân"
+              }
+              aria-label={
+                activeSection === "external"
+                  ? "Thêm hoạt động ngoài"
+                  : activeSection === "groups"
+                  ? "Tạo nhóm mới"
+                  : "Thêm nhiệm vụ cá nhân"
+              }
+            >
+              <Plus className="h-4.5 w-4.5 stroke-[3]" />
+            </Button>
+          )}
         </div>
       </div>
 
