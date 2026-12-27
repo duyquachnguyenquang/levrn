@@ -110,7 +110,8 @@ CREATE TABLE IF NOT EXISTS public.study_tasks (
     quiz_questions JSONB,
     quiz_attempts JSONB,
     completed_at TIMESTAMPTZ,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 ALTER TABLE public.study_tasks ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE DEFAULT auth.uid();
@@ -121,6 +122,7 @@ ALTER TABLE public.study_tasks ADD COLUMN IF NOT EXISTS submission_url TEXT;
 ALTER TABLE public.study_tasks ADD COLUMN IF NOT EXISTS deadline TIMESTAMPTZ;
 ALTER TABLE public.study_tasks ADD COLUMN IF NOT EXISTS quiz_questions JSONB;
 ALTER TABLE public.study_tasks ADD COLUMN IF NOT EXISTS quiz_attempts JSONB;
+ALTER TABLE public.study_tasks ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
 
 CREATE INDEX IF NOT EXISTS idx_study_tasks_user_id ON public.study_tasks (user_id);
 
@@ -595,6 +597,7 @@ CREATE TABLE IF NOT EXISTS public.external_activities (
     participation_mode VARCHAR(20) NOT NULL DEFAULT 'individual',
     status VARCHAR(30) NOT NULL DEFAULT 'active',
     deadline TEXT,
+    rounds JSONB NOT NULL DEFAULT '[]'::jsonb,
     organizer TEXT,
     drive_url TEXT,
     reference_url TEXT,
@@ -611,6 +614,8 @@ ALTER TABLE public.external_activities
     ADD COLUMN IF NOT EXISTS participation_mode VARCHAR(20) NOT NULL DEFAULT 'individual';
 ALTER TABLE public.external_activities
     ADD COLUMN IF NOT EXISTS members JSONB NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE public.external_activities
+    ADD COLUMN IF NOT EXISTS rounds JSONB NOT NULL DEFAULT '[]'::jsonb;
 
 CREATE INDEX IF NOT EXISTS idx_external_activities_user_id
     ON public.external_activities (user_id);

@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { toast } from "sonner";
+import { getSupabaseAuthHeaders } from "@/lib/authHeaders";
+import { supabase } from "@/lib/supabase";
 
 export const GOOGLE_SCHEDULE_CHANGED_EVENT = "levrn_google_schedule_changed";
 export const GOOGLE_TASKS_CHANGED_EVENT = "levrn_google_tasks_changed";
@@ -31,7 +33,8 @@ interface SyncStatus {
   email: string | null;
 }
 
-const PULL_THROTTLE_MS = 30_000;
+const PULL_THROTTLE_MS = 5_000;
+const PULL_INTERVAL_MS = 60_000;
 const PUSH_DEBOUNCE_MS = 1_500;
 
 /**
@@ -49,7 +52,10 @@ export function useGoogleUnifiedSync() {
 
   const checkStatus = useCallback(async () => {
     try {
-      const res = await fetch("/api/calendar/google/sync");
+      const authHeaders = await getSupabaseAuthHeaders();
+      const res = await fetch("/api/calendar/google/sync", {
+        headers: authHeaders,
+      });
       if (!res.ok) return;
       const data = await res.json();
       setStatus({
@@ -85,11 +91,17 @@ export function useGoogleUnifiedSync() {
 
     setIsSyncing(true);
     try {
+      const authHeaders = await getSupabaseAuthHeaders();
+      const jsonHeaders = {
+        ...authHeaders,
+        "Content-Type": "application/json",
+      };
+
       // Bước 1: Kéo hoàn thành 2 chiều từ Google về trước để không ghi đè mất tick trên Google
       let pulledCount = 0;
       const pullRes = await fetch("/api/tasks/google/sync", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: jsonHeaders,
         body: JSON.stringify({ action: "pull-completions" }),
       });
       if (pullRes.ok) {
@@ -101,12 +113,12 @@ export function useGoogleUnifiedSync() {
       const [calRes, taskRes] = await Promise.all([
         fetch("/api/calendar/google/sync", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: jsonHeaders,
           body: JSON.stringify({ action: "sync-all" }),
         }),
         fetch("/api/tasks/google/sync", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: jsonHeaders,
           body: JSON.stringify({ action: "sync-all" }),
         }),
       ]);
@@ -163,9 +175,13 @@ export function GoogleAutoSyncListener() {
     isPullingRef.current = true;
     lastPullTsRef.current = now;
     try {
+      const authHeaders = await getSupabaseAuthHeaders();
       const res = await fetch("/api/tasks/google/sync", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          ...authHeaders,
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({ action: "pull-completions" }),
       });
       if (!res.ok) return;
@@ -187,7 +203,10 @@ export function GoogleAutoSyncListener() {
 
     const init = async () => {
       try {
-        const res = await fetch("/api/calendar/google/sync");
+        const authHeaders = await getSupabaseAuthHeaders();
+        const res = await fetch("/api/calendar/google/sync", {
+          headers: authHeaders,
+        });
         if (!res.ok || !active) return;
         const data = await res.json();
         connectedRef.current = Boolean(data.connected);
@@ -202,14 +221,25 @@ export function GoogleAutoSyncListener() {
 
     init();
 
+    // Re-check kết nối ngay khi phiên đăng nhập Supabase thay đổi / sẵn sàng
+    const authSub = supabase?.auth.onAuthStateChange((_event, session) => {
+      if (session?.access_token && active) {
+        init();
+      }
+    });
+
     const handleScheduleChanged = () => {
       if (!connectedRef.current || !syncEnabledRef.current) return;
       if (calTimerRef.current) window.clearTimeout(calTimerRef.current);
       calTimerRef.current = window.setTimeout(async () => {
         try {
+          const authHeaders = await getSupabaseAuthHeaders();
           await fetch("/api/calendar/google/sync", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+              ...authHeaders,
+              "Content-Type": "application/json",
+            },
             body: JSON.stringify({ action: "sync-all" }),
           });
         } catch {
@@ -223,9 +253,13 @@ export function GoogleAutoSyncListener() {
       if (taskTimerRef.current) window.clearTimeout(taskTimerRef.current);
       taskTimerRef.current = window.setTimeout(async () => {
         try {
+          const authHeaders = await getSupabaseAuthHeaders();
           await fetch("/api/tasks/google/sync", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+              ...authHeaders,
+              "Content-Type": "application/json",
+            },
             body: JSON.stringify({ action: "sync-all" }),
           });
         } catch {
@@ -244,6 +278,12 @@ export function GoogleAutoSyncListener() {
       }
     };
 
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        pullSilent(false);
+      }
+    }, PULL_INTERVAL_MS);
+
     window.addEventListener(GOOGLE_SCHEDULE_CHANGED_EVENT, handleScheduleChanged);
     window.addEventListener(GOOGLE_TASKS_CHANGED_EVENT, handleTasksChanged);
     window.addEventListener("focus", handleFocus);
@@ -251,6 +291,8 @@ export function GoogleAutoSyncListener() {
 
     return () => {
       active = false;
+      authSub?.data?.subscription?.unsubscribe();
+      window.clearInterval(intervalId);
       if (calTimerRef.current) window.clearTimeout(calTimerRef.current);
       if (taskTimerRef.current) window.clearTimeout(taskTimerRef.current);
       window.removeEventListener(GOOGLE_SCHEDULE_CHANGED_EVENT, handleScheduleChanged);

@@ -11,6 +11,10 @@ import { PlanHeader, PlanSectionTab } from "@/components/plans/PlanHeader";
 import { PlanToolbar, PlanSortKey, PlanSourceFilter } from "@/components/plans/PlanToolbar";
 import { TaskListView, UnifiedPlanTask } from "@/components/plans/TaskListView";
 import { TaskFormDialog } from "@/components/plans/TaskFormDialog";
+import {
+  UnifiedTaskCreateDialog,
+  UnifiedCreateSource,
+} from "@/components/plans/UnifiedTaskCreateDialog";
 import { ExternalActivitiesSection } from "@/components/plans/ExternalActivitiesSection";
 import { ExternalActivityModal } from "@/components/plans/ExternalActivityModal";
 import { ExternalActivityDetailDialog } from "@/components/plans/ExternalActivityDetailDialog";
@@ -176,10 +180,13 @@ export default function PlansPage() {
   const [selectedTimeFilter, setSelectedTimeFilter] = useState("ALL");
   const [selectedPriority, setSelectedPriority] = useState("ALL");
 
-  // State Dialog Thêm / Sửa
+  // State Dialog Thêm / Sửa (Modal Tạo nhiệm vụ hợp nhất 3 nguồn)
   const [taskDialogOpen, setTaskDialogOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<StudyTask | null>(null);
   const [dialogStatus, setDialogStatus] = useState<StudyTaskStatus>("todo");
+  const [unifiedCreateSource, setUnifiedCreateSource] = useState<UnifiedCreateSource | null>(null);
+  const [preferredActivityId, setPreferredActivityId] = useState<string | null>(null);
+  const [preferredGroupId, setPreferredGroupId] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Đặt lại toàn bộ bộ lọc
@@ -495,7 +502,7 @@ export default function PlansPage() {
     setIsRefreshing(false);
   };
 
-  // Mở Dialog thêm mới theo phân khu đang mở
+  // Mở Dialog thêm mới theo phân khu đang mở (ở Tất cả nhiệm vụ mở thẳng Modal hợp nhất 1 click)
   const handleAddNew = () => {
     if (activeSection === "external") {
       setEditingActivity(null);
@@ -509,14 +516,33 @@ export default function PlansPage() {
     }
     setEditingTask(null);
     setDialogStatus("todo");
-    setTaskDialogOpen(true);
+    const defaultSource: UnifiedCreateSource =
+      selectedSource === "external"
+        ? "external"
+        : selectedSource === "group"
+        ? "group"
+        : "personal";
+    setUnifiedCreateSource(defaultSource);
   };
 
   const handleSaveGroup = async (data: GroupProjectFormData, id?: string) => {
     if (id) {
       await updateGroup(id, data);
     } else {
+      const prevIds = new Set(groups.map((g) => g.id));
       await addGroup(data);
+      // Nếu đang tạo nhóm mới từ Modal hợp nhất, ưu tiên chọn nhóm mới nhất
+      setPreferredGroupId(null);
+      setTimeout(() => {
+        try {
+          const raw = localStorage.getItem("levrn_groups_data");
+          if (raw) {
+            const parsed = JSON.parse(raw) as GroupProject[];
+            const created = parsed.find((g) => !prevIds.has(g.id)) || parsed[0];
+            if (created?.id) setPreferredGroupId(created.id);
+          }
+        } catch {}
+      }, 30);
     }
   };
 
@@ -524,51 +550,24 @@ export default function PlansPage() {
     if (editingActivity) {
       return await updateActivity(editingActivity.id, formData);
     }
-    return await addActivity(formData);
+    const res = await addActivity(formData);
+    if (res.success && res.id) {
+      setPreferredActivityId(res.id);
+    }
+    return res;
   };
 
-  // Mở Dialog thêm mới với trạng thái chỉ định từ cột Kanban
-  const handleAddNewWithStatus = (status: StudyTaskStatus) => {
-    setEditingTask(null);
-    setDialogStatus(status);
-    setTaskDialogOpen(true);
-  };
-
-  // Mở Dialog chỉnh sửa nhiệm vụ
+  // Mở Dialog chỉnh sửa nhiệm vụ cá nhân
   const handleEditTask = (task: StudyTask) => {
+    setUnifiedCreateSource(null);
     setEditingTask(task);
     setDialogStatus(task.status);
     setTaskDialogOpen(true);
   };
 
-  // Dời sang ngày mai
-  const handleRescheduleTomorrow = async (id: string) => {
-    await rescheduleTask(id, getTomorrowString());
-  };
-
-  // Mở nhanh theo 3 lựa chọn ở nút (+) trên tab Tất cả nhiệm vụ
-  const handleAddPersonalTaskQuick = () => {
+  const handleSwitchUnifiedSource = (next: UnifiedCreateSource) => {
     setEditingTask(null);
-    setDialogStatus("todo");
-    setTaskDialogOpen(true);
-  };
-
-  const handleAddGroupTaskQuick = () => {
-    if (groups.length > 0) {
-      setDetailGroupId(groups[0].id);
-    } else {
-      setGroupToEdit(null);
-      setGroupModalOpen(true);
-    }
-  };
-
-  const handleAddExternalTaskQuick = () => {
-    if (externalActivities.length > 0) {
-      setDetailActivityId(externalActivities[0].id);
-    } else {
-      setEditingActivity(null);
-      setActivityModalOpen(true);
-    }
+    setUnifiedCreateSource(next);
   };
 
   // Thao tác 2 chiều trên danh sách nhiệm vụ hợp nhất
@@ -624,9 +623,6 @@ export default function PlansPage() {
           isRefreshing={isRefreshing}
           onRefresh={handleRefresh}
           onAddNew={handleAddNew}
-          onAddPersonalTask={handleAddPersonalTaskQuick}
-          onAddGroupTaskQuick={handleAddGroupTaskQuick}
-          onAddExternalTaskQuick={handleAddExternalTaskQuick}
           onGoogleTasks={() => setIsGoogleTasksOpen(true)}
           isSupabaseActive={isSupabaseActive}
           errorMessage={errorMessage}
@@ -694,7 +690,7 @@ export default function PlansPage() {
         />
       )}
 
-      {/* 4. Dialog Thêm / Sửa Nhiệm vụ Môn học */}
+      {/* 4. Dialog Chỉnh sửa Nhiệm vụ Môn học */}
       <TaskFormDialog
         open={taskDialogOpen}
         onOpenChange={setTaskDialogOpen}
@@ -703,6 +699,34 @@ export default function PlansPage() {
         defaultDate={getTodayString()}
         defaultStatus={dialogStatus}
         subjects={subjects}
+      />
+
+      {/* 4b. Modal Tạo nhiệm vụ hợp nhất 3 nguồn (1 Dialog duy nhất, chuyển tab mượt) */}
+      <UnifiedTaskCreateDialog
+        open={unifiedCreateSource !== null}
+        onOpenChange={(open) => {
+          if (!open) setUnifiedCreateSource(null);
+        }}
+        source={unifiedCreateSource || "personal"}
+        onChangeSource={handleSwitchUnifiedSource}
+        subjects={subjects}
+        defaultDate={getTodayString()}
+        defaultStatus={dialogStatus}
+        groups={groups}
+        externalActivities={externalActivities}
+        preferredGroupId={preferredGroupId}
+        preferredActivityId={preferredActivityId}
+        onRequestCreateGroup={() => {
+          setGroupToEdit(null);
+          setGroupModalOpen(true);
+        }}
+        onRequestCreateExternalActivity={() => {
+          setEditingActivity(null);
+          setActivityModalOpen(true);
+        }}
+        onAddPersonalTask={addTask}
+        onAddGroupTask={addGroupTask}
+        onAddExternalTask={addTaskToActivity}
       />
 
       {/* 5. Dialog Tạo / Sửa Hoạt động ngoài */}
@@ -739,6 +763,9 @@ export default function PlansPage() {
         onSetCurrentUserMember={setCurrentUserActivityMember}
         onRemoveMember={removeActivityMember}
         onAssignTask={assignActivityTask}
+        onUpdateRounds={async (actId, nextRounds) => {
+          return await updateActivity(actId, { rounds: nextRounds });
+        }}
         onSwitchToGroup={async (actId) => {
           const act = externalActivities.find((a) => a.id === actId);
           const existingMembers = Array.isArray(act?.members) ? act!.members! : [];

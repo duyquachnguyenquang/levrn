@@ -158,14 +158,14 @@ export function DateTimePicker({
       <PopoverTrigger asChild>
         <div
           className={cn(
-            "relative flex items-center justify-between h-10 px-3 rounded-lg border border-input bg-background/80 text-xs sm:text-sm cursor-pointer transition-colors hover:border-[#7D39EB]/60 focus-within:ring-1 focus-within:ring-[#7D39EB]",
+            "relative flex items-center justify-between h-10 px-3 rounded-md border border-border/80 bg-background text-xs sm:text-sm cursor-pointer transition-colors hover:border-foreground/30 focus-within:ring-2 focus-within:ring-primary",
             className
           )}
         >
           <div className="flex items-center gap-2 truncate">
-            <CalendarIcon className="h-3.5 w-3.5 text-[#7D39EB] shrink-0" />
+            <CalendarIcon className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
             {parsed ? (
-              <span className="font-mono font-bold text-foreground truncate">
+              <span className="font-mono font-medium tabular-nums text-foreground truncate">
                 {displayLabel}
               </span>
             ) : (

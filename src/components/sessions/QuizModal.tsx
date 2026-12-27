@@ -87,9 +87,8 @@ export function QuizModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded-lg border border-border/80 bg-card shadow-sm">
         <DialogHeader className="pb-3 border-b border-border/60">
-          <DialogTitle className="text-base sm:text-lg font-bold text-foreground flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#C6FF33]" />
-            <span>Thêm Câu Hỏi Trắc Nghiệm Mới</span>
+          <DialogTitle className="text-base font-semibold text-foreground tracking-tight">
+            Thêm câu hỏi trắc nghiệm mới
           </DialogTitle>
         </DialogHeader>
 
@@ -103,14 +102,14 @@ export function QuizModal({
           {/* Môn học & Chủ đề */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground">
-                <BookOpen className="h-3.5 w-3.5 text-primary" />
+              <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                <BookOpen className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                 <span>Môn học</span>
               </Label>
               <select
                 value={subjectId}
                 onChange={(e) => setSubjectId(e.target.value)}
-                className="w-full h-9 rounded-md border border-input bg-background/80 px-2.5 text-xs font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
+                className="w-full h-9 rounded-md border border-border/80 bg-background px-2.5 text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
               >
                 {subjects.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -121,8 +120,8 @@ export function QuizModal({
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                <Tag className="h-3.5 w-3.5 text-primary" />
+              <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                <Tag className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                 <span>Chủ đề bài học</span>
               </Label>
               <Input
@@ -136,8 +135,8 @@ export function QuizModal({
 
           {/* Câu hỏi */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
-              <HelpCircle className="h-3.5 w-3.5 text-primary" />
+            <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+              <HelpCircle className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
               <span>Nội dung câu hỏi</span>
               <span className="text-destructive">*</span>
             </Label>
@@ -153,9 +152,9 @@ export function QuizModal({
 
           {/* 4 Đáp án A, B, C, D */}
           <div className="space-y-2 pt-1 border-t border-border/40">
-            <Label className="text-xs font-bold text-foreground flex items-center justify-between">
+            <Label className="text-xs font-medium text-muted-foreground flex items-center justify-between">
               <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5 text-primary" />
+                <CheckCircle2 className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                 <span>Các lựa chọn trả lời</span>
               </span>
               <span className="text-[11px] text-muted-foreground font-normal">
@@ -258,8 +257,8 @@ export function QuizModal({
 
           {/* Giải thích chi tiết */}
           <div className="space-y-1.5 pt-1 border-t border-border/40">
-            <Label className="text-xs font-bold text-muted-foreground flex items-center gap-1.5">
-              <FileText className="h-3.5 w-3.5 text-primary" />
+            <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+              <FileText className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
               <span>Giải thích đáp án (Hiển thị sau khi làm bài)</span>
             </Label>
             <Textarea

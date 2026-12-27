@@ -381,8 +381,8 @@ export function SubjectBatchEditDialog({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
             {/* Chọn Hạng mục */}
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                <Tag className="w-3.5 h-3.5 text-primary" />
+              <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                <Tag className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                 <span>Hạng mục</span>
               </Label>
               <select
@@ -405,8 +405,8 @@ export function SubjectBatchEditDialog({
 
             {/* Chọn Giá trị tương ứng */}
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-primary" />
+              <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                <Sparkles className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                 <span>Giá trị</span>
               </Label>
 
@@ -593,8 +593,8 @@ export function SubjectBatchEditDialog({
           <div className="space-y-2 pt-1">
             {/* Header: Tiêu đề + 2 nút thao tác 'Tất cả' & 'Chưa có' ngang hàng căn phải chuẩn Rule 1.13 */}
             <div className="flex items-center justify-between gap-2">
-              <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                <CheckSquare className="w-3.5 h-3.5 text-primary" />
+              <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                <CheckSquare className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                 <span>
                   Chọn môn học (
                   <strong className="text-primary font-bold">

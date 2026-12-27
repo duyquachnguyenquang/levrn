@@ -16,6 +16,7 @@ import {
   GroupProject,
   Subject,
   ExternalActivity,
+  getCompetitionActiveRound,
 } from "@/lib/types";
 
 // Lấy thông tin integration của đúng user đang đăng nhập từ Supabase
@@ -131,21 +132,37 @@ export async function POST(request: NextRequest) {
       let updatedExternal = 0;
       const nowIso = new Date().toISOString();
 
-      // A. Cập nhật study_tasks (Cá nhân)
+      // A. Cập nhật study_tasks (Cá nhân) — fallback an toàn nếu DB chưa kịp thêm cột updated_at
       if (taskStatusMap.size > 0) {
-        const { data: taskRows } = await supabase
+        let hasUpdatedAtCol = true;
+        let { data: taskRows, error: selectErr } = await supabase
           .from("study_tasks")
-          .select("id, title, status, updated_at");
+          .select("id, title, status, completed_at, updated_at");
+        if (selectErr) {
+          hasUpdatedAtCol = false;
+          const fallback = await supabase
+            .from("study_tasks")
+            .select("id, title, status, completed_at");
+          taskRows = fallback.data as typeof taskRows;
+        }
         if (taskRows) {
           for (const row of taskRows) {
             const remote = taskStatusMap.get(String(row.id));
             if (!remote) continue;
             const localDone = row.status === "completed";
-            if (remote.completed !== localDone && isGoogleNewer(remote.googleUpdatedAt, row.updated_at)) {
+            const localTs = hasUpdatedAtCol ? row.updated_at : row.completed_at;
+            if (remote.completed !== localDone && isGoogleNewer(remote.googleUpdatedAt, localTs)) {
               const nextStatus = remote.completed ? "completed" : "todo";
+              const updatePayload: Record<string, unknown> = {
+                status: nextStatus,
+                completed_at: remote.completed ? nowIso : null,
+              };
+              if (hasUpdatedAtCol) {
+                updatePayload.updated_at = nowIso;
+              }
               const { error } = await supabase
                 .from("study_tasks")
-                .update({ status: nextStatus, updated_at: nowIso })
+                .update(updatePayload)
                 .eq("id", row.id);
               if (!error) {
                 updatedPersonal += 1;
@@ -201,21 +218,29 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      // C. Cập nhật external_activities.tasks (Hoạt động ngoài)
+      // C. Cập nhật external_activities.tasks & external_activities.rounds (Hoạt động ngoài + Vòng thi)
       if (taskStatusMap.size > 0) {
-        const { data: extRows } = await supabase
+        let hasRoundsCol = true;
+        let { data: extRows, error: extSelectErr } = await supabase
           .from("external_activities")
-          .select("id, tasks, updated_at");
+          .select("id, category, tasks, rounds, updated_at");
+        if (extSelectErr) {
+          hasRoundsCol = false;
+          const fallback = await supabase
+            .from("external_activities")
+            .select("id, category, tasks, updated_at");
+          extRows = fallback.data as typeof extRows;
+        }
         if (extRows) {
           for (const row of extRows) {
             const tasksArr: any[] = Array.isArray(row.tasks) ? row.tasks : [];
-            let dirty = false;
+            let dirtyTasks = false;
             const nextTasks = tasksArr.map((t) => {
               const remote = taskStatusMap.get(String(t.id));
               if (!remote) return t;
               const localDone = t.status === "done";
               if (remote.completed !== localDone && isGoogleNewer(remote.googleUpdatedAt, t.updatedAt || row.updated_at)) {
-                dirty = true;
+                dirtyTasks = true;
                 updatedExternal += 1;
                 changes.push({
                   id: String(t.id),
@@ -231,10 +256,45 @@ export async function POST(request: NextRequest) {
               }
               return t;
             });
-            if (dirty) {
+
+            const roundsArr: any[] = hasRoundsCol && Array.isArray(row.rounds) ? row.rounds : [];
+            let dirtyRounds = false;
+            const nextRounds = roundsArr.map((r) => {
+              const roundKey = `ext-round:${row.id}:${r.id}`;
+              const remote = taskStatusMap.get(roundKey);
+              if (!remote) return r;
+              const localDone = Boolean(r.completed);
+              if (remote.completed !== localDone && isGoogleNewer(remote.googleUpdatedAt, r.updatedAt || row.updated_at)) {
+                dirtyRounds = true;
+                updatedExternal += 1;
+                changes.push({
+                  id: roundKey,
+                  type: "external",
+                  completed: remote.completed,
+                  title: r.name || "",
+                });
+                return {
+                  ...r,
+                  completed: remote.completed,
+                  updatedAt: nowIso,
+                };
+              }
+              return r;
+            });
+
+            if (dirtyTasks || dirtyRounds) {
+              const updatePayload: Record<string, unknown> = { updated_at: nowIso };
+              if (dirtyTasks) updatePayload.tasks = nextTasks;
+              if (dirtyRounds) {
+                updatePayload.rounds = nextRounds;
+                if (row.category === "competition") {
+                  const activeRound = getCompetitionActiveRound(nextRounds);
+                  updatePayload.deadline = activeRound?.round.deadline || null;
+                }
+              }
               await supabase
                 .from("external_activities")
-                .update({ tasks: nextTasks, updated_at: nowIso })
+                .update(updatePayload)
                 .eq("id", row.id);
             }
           }
@@ -366,6 +426,7 @@ export async function POST(request: NextRequest) {
           participationMode: row.participation_mode || "individual",
           status: row.status || "active",
           deadline: row.deadline || undefined,
+          rounds: Array.isArray(row.rounds) ? row.rounds : [],
           organizer: row.organizer || undefined,
           driveUrl: row.drive_url || undefined,
           referenceUrl: row.reference_url || undefined,

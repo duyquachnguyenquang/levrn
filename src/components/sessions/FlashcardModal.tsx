@@ -67,9 +67,8 @@ export function FlashcardModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg p-5 sm:p-6 rounded-lg border border-border/80 bg-card shadow-sm">
         <DialogHeader className="pb-3 border-b border-border/60">
-          <DialogTitle className="text-base sm:text-lg font-bold text-foreground flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#C6FF33]" />
-            <span>Thêm Flashcard Ôn Tập Mới</span>
+          <DialogTitle className="text-base font-semibold text-foreground tracking-tight">
+            Thêm flashcard ôn tập mới
           </DialogTitle>
         </DialogHeader>
 
@@ -83,14 +82,14 @@ export function FlashcardModal({
           {/* Môn học & Tên bộ thẻ */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground">
-                <BookOpen className="h-3.5 w-3.5 text-primary" />
+              <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                <BookOpen className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                 <span>Môn học</span>
               </Label>
               <select
                 value={subjectId}
                 onChange={(e) => setSubjectId(e.target.value)}
-                className="w-full h-9 rounded-md border border-input bg-background/80 px-2.5 text-xs font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
+                className="w-full h-9 rounded-md border border-border/80 bg-background px-2.5 text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
               >
                 {subjects.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -101,8 +100,8 @@ export function FlashcardModal({
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground">
-                <Layers className="h-3.5 w-3.5 text-primary" />
+              <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                <Layers className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                 <span>Bộ thẻ (Deck)</span>
               </Label>
               <Input
@@ -116,8 +115,8 @@ export function FlashcardModal({
 
           {/* Mặt trước: Khái niệm / Câu hỏi */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
-              <FileText className="h-3.5 w-3.5 text-primary" />
+            <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+              <FileText className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
               <span>Mặt trước (Khái niệm, Câu hỏi, Thuật ngữ)</span>
               <span className="text-destructive">*</span>
             </Label>
@@ -133,8 +132,8 @@ export function FlashcardModal({
 
           {/* Mặt sau: Định nghĩa / Đáp án */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 text-primary" />
+            <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+              <CheckCircle2 className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
               <span>Mặt sau (Định nghĩa, Câu trả lời, Công thức)</span>
               <span className="text-destructive">*</span>
             </Label>
@@ -150,8 +149,8 @@ export function FlashcardModal({
 
           {/* Gợi ý (tuỳ chọn) */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-bold text-muted-foreground flex items-center gap-1.5">
-              <Sparkles className="h-3.5 w-3.5 text-primary" />
+            <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+              <Sparkles className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
               <span>Gợi ý bổ trợ (Tuỳ chọn)</span>
             </Label>
             <Input

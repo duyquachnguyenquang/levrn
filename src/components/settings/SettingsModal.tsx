@@ -263,7 +263,7 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
 
                       <div className="space-y-3 pt-2 border-t border-border/60">
                         <div className="flex items-center justify-between gap-3">
-                          <Label className="text-xs font-medium text-foreground flex items-center gap-1.5">
+                          <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
                             <Sparkles className="h-3.5 w-3.5 text-muted-foreground" />
                             <span>Hiệu ứng chúc mừng cột mốc (Confetti)</span>
                           </Label>
@@ -284,7 +284,7 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
                         </div>
 
                         <div className="flex items-center justify-between gap-3">
-                          <Label className="text-xs font-medium text-foreground flex items-center gap-1.5">
+                          <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
                             <Gauge className="h-3.5 w-3.5 text-muted-foreground" />
                             <span>Giảm chuyển động (Reduced Motion)</span>
                           </Label>

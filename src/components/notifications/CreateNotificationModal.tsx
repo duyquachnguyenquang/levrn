@@ -69,7 +69,7 @@ export function CreateNotificationModal({
         <form onSubmit={handleSubmit} className="space-y-4 py-2">
           {/* Tiêu đề thông báo */}
           <div className="space-y-1.5">
-            <Label htmlFor="notif-title" className="text-xs font-bold text-foreground flex items-center gap-1.5">
+            <Label htmlFor="notif-title" className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
               <Bell className="h-3.5 w-3.5 text-muted-foreground" />
               <span>Tiêu đề thông báo</span>
               <span className="text-destructive">*</span>
@@ -87,7 +87,7 @@ export function CreateNotificationModal({
           {/* Phân loại & Mức độ */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
+              <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
                 <Tag className="h-3.5 w-3.5 text-muted-foreground" />
                 <span>Phân loại</span>
               </Label>
@@ -105,7 +105,7 @@ export function CreateNotificationModal({
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
+              <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
                 <Flag className="h-3.5 w-3.5 text-muted-foreground" />
                 <span>Mức độ</span>
               </Label>
@@ -124,7 +124,7 @@ export function CreateNotificationModal({
 
           {/* Nội dung chi tiết */}
           <div className="space-y-1.5">
-            <Label htmlFor="notif-msg" className="text-xs font-bold text-foreground flex items-center gap-1.5">
+            <Label htmlFor="notif-msg" className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
               <FileText className="h-3.5 w-3.5 text-muted-foreground" />
               <span>Nội dung thông báo</span>
               <span className="text-destructive">*</span>
@@ -142,7 +142,7 @@ export function CreateNotificationModal({
 
           {/* Đường dẫn liên kết tuỳ chọn */}
           <div className="space-y-1.5">
-            <Label htmlFor="notif-link" className="text-xs font-bold text-foreground flex items-center gap-1.5">
+            <Label htmlFor="notif-link" className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
               <Link2 className="h-3.5 w-3.5 text-muted-foreground" />
               <span>Đường dẫn liên kết (tuỳ chọn)</span>
             </Label>

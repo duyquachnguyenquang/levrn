@@ -115,7 +115,7 @@ export function StrategyEditDialog({
             >
               {subject.code}
             </span>
-            <DialogTitle className="text-base sm:text-lg font-bold text-foreground">
+            <DialogTitle className="text-base font-semibold text-foreground tracking-tight">
               Điều chỉnh chiến lược: {subject.name}
             </DialogTitle>
           </div>
@@ -124,12 +124,12 @@ export function StrategyEditDialog({
         <div className="space-y-4 pt-1">
           {/* Mục tiêu số giờ tự học mỗi tuần */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-bold flex items-center justify-between">
+            <Label className="text-xs font-medium text-muted-foreground flex items-center justify-between">
               <div className="flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-primary" />
+                <Clock className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                 <span>Mục tiêu tự học hàng tuần</span>
               </div>
-              <span className="font-bold text-primary dark:text-[#A78BFA]">
+              <span className="font-mono font-semibold tabular-nums text-foreground">
                 {targetHours} giờ / tuần
               </span>
             </Label>
@@ -153,8 +153,8 @@ export function StrategyEditDialog({
 
           {/* Phương pháp học tập trọng tâm */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-bold flex items-center gap-1.5">
-              <Compass className="w-3.5 h-3.5 text-primary" />
+            <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+              <Compass className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
               <span>Phương pháp học tập trọng tâm</span>
             </Label>
             <div className="grid grid-cols-2 gap-2">
@@ -193,8 +193,8 @@ export function StrategyEditDialog({
 
           {/* Trọng tâm ôn luyện / Chủ đề quan trọng */}
           <div className="space-y-2">
-            <Label className="text-xs font-bold flex items-center gap-1.5">
-              <Target className="w-3.5 h-3.5 text-primary" />
+            <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+              <Target className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
               <span>Chủ đề trọng tâm cần ôn luyện</span>
             </Label>
 
@@ -249,8 +249,8 @@ export function StrategyEditDialog({
 
           {/* Ghi chú chiến lược cá nhân */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-bold flex items-center gap-1.5">
-              <FileText className="w-3.5 h-3.5 text-primary" />
+            <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+              <FileText className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
               <span>Ghi chú chiến lược riêng</span>
             </Label>
             <Textarea
@@ -275,7 +275,7 @@ export function StrategyEditDialog({
             type="button"
             disabled={isSaving}
             onClick={handleSave}
-            className="bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] font-bold text-xs h-9 rounded-md px-4 shadow-md"
+            className="bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33] font-semibold text-xs h-9 rounded-md px-4"
           >
             {isSaving ? "Đang lưu..." : "Lưu chiến lược"}
           </Button>

@@ -177,10 +177,10 @@ function DeadlinePickerPopover({
       >
         <div className="flex items-center justify-between pb-2 border-b border-border/60">
           <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
-            <CalendarClock className="h-3.5 w-3.5 text-primary" />
+            <CalendarClock className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
             <span>Chọn hạn chót</span>
           </span>
-          <label className="flex items-center gap-1.5 text-xs font-bold text-foreground cursor-pointer select-none">
+          <label className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground cursor-pointer select-none">
             <input
               type="checkbox"
               checked={isAllDay}
@@ -530,9 +530,8 @@ export function TaskAssignModal({
       <DialogContent className="max-w-4xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 rounded-lg border border-border/80 bg-card text-foreground shadow-sm">
         {/* Header Tinh Gọn chuẩn Eduplex */}
         <DialogHeader className="pb-3 border-b border-border/60">
-          <DialogTitle className="text-base sm:text-lg font-bold text-foreground flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-primary" />
-            <span>Thêm nhiệm vụ</span>
+          <DialogTitle className="text-base font-semibold text-foreground tracking-tight">
+            Thêm nhiệm vụ
           </DialogTitle>
         </DialogHeader>
 
@@ -647,8 +646,8 @@ export function TaskAssignModal({
                   className="w-72 p-4 rounded-lg border-border/80 shadow-sm bg-card text-foreground z-50 space-y-3.5"
                 >
                   <div className="flex items-center justify-between pb-2 border-b border-border/60">
-                    <span className="font-bold text-xs text-foreground flex items-center gap-1.5">
-                      <Filter className="h-3.5 w-3.5 text-primary" />
+                    <span className="font-semibold text-xs text-foreground flex items-center gap-1.5">
+                      <Filter className="h-3.5 w-3.5 text-muted-foreground" />
                       <span>Bộ lọc nhiệm vụ</span>
                     </span>
                     {hasActiveFilter && (
@@ -668,7 +667,7 @@ export function TaskAssignModal({
 
                   {/* Lọc theo trạng thái / hạn chót */}
                   <div className="space-y-1.5">
-                    <Label className="text-[11px] font-bold text-muted-foreground uppercase">
+                    <Label className="text-xs font-medium text-muted-foreground">
                       Hạn chót &amp; Trạng thái
                     </Label>
                     <div className="grid grid-cols-1 gap-1">
@@ -707,7 +706,7 @@ export function TaskAssignModal({
 
                   {/* Lọc theo Môn học */}
                   <div className="space-y-1.5 pt-2 border-t border-border/50">
-                    <Label className="text-[11px] font-bold text-muted-foreground uppercase">
+                    <Label className="text-xs font-medium text-muted-foreground">
                       Môn học
                     </Label>
                     <select
@@ -1020,8 +1019,8 @@ export function TaskAssignModal({
             {/* HÀNG 1: Tiêu đề + Phân loại (đối xứng độ cao h-10) */}
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
               <div className="sm:col-span-8 flex flex-col justify-end">
-                <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground h-5 mb-1.5">
-                  <FileText className="h-3.5 w-3.5 text-primary" />
+                <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 mb-1.5">
+                  <FileText className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   <span>Tiêu đề nhiệm vụ</span>
                   <span className="text-destructive">*</span>
                 </Label>
@@ -1035,8 +1034,8 @@ export function TaskAssignModal({
               </div>
 
               <div className="sm:col-span-4 flex flex-col justify-end">
-                <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground h-5 mb-1.5">
-                  <Layers className="h-3.5 w-3.5 text-primary" />
+                <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 mb-1.5">
+                  <Layers className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   <span>Phân loại</span>
                   <span className="text-destructive">*</span>
                 </Label>
@@ -1059,8 +1058,8 @@ export function TaskAssignModal({
             {/* HÀNG 2: Học kỳ + Môn học + Trạng thái (3 cột đều nhau, đồng bộ h-10) */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
               <div className="flex flex-col justify-end">
-                <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground h-5 mb-1.5">
-                  <GraduationCap className="h-3.5 w-3.5 text-primary" />
+                <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 mb-1.5">
+                  <GraduationCap className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   <span>Học kỳ</span>
                   <span className="text-destructive">*</span>
                 </Label>
@@ -1078,8 +1077,8 @@ export function TaskAssignModal({
               </div>
 
               <div className="flex flex-col justify-end">
-                <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground h-5 mb-1.5">
-                  <BookOpen className="h-3.5 w-3.5 text-primary" />
+                <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 mb-1.5">
+                  <BookOpen className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   <span>Môn học</span>
                   <span className="text-destructive">*</span>
                 </Label>
@@ -1097,8 +1096,8 @@ export function TaskAssignModal({
               </div>
 
               <div className="flex flex-col justify-end">
-                <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground h-5 mb-1.5">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-primary" />
+                <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 mb-1.5">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   <span>Trạng thái</span>
                 </Label>
                 <select
@@ -1115,8 +1114,8 @@ export function TaskAssignModal({
             {/* HÀNG 3: Thời lượng + Hạn chót (Deadline có Cả ngày) + Link nộp bài */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
               <div className="flex flex-col justify-end">
-                <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground h-5 mb-1.5">
-                  <Clock className="h-3.5 w-3.5 text-primary" />
+                <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 mb-1.5">
+                  <Clock className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   <span>Thời lượng (phút)</span>
                 </Label>
                 <Input
@@ -1131,9 +1130,9 @@ export function TaskAssignModal({
               </div>
 
               <div className="flex flex-col justify-end">
-                <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground h-5 mb-1.5">
-                  <CalendarClock className="h-3.5 w-3.5 text-primary" />
-                  <span>Hạn chót (Deadline)</span>
+                <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 mb-1.5">
+                  <CalendarClock className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                  <span>Hạn chót</span>
                 </Label>
                 <DateTimePicker
                   value={createDeadline}
@@ -1144,8 +1143,8 @@ export function TaskAssignModal({
               </div>
 
               <div className="flex flex-col justify-end">
-                <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground h-5 mb-1.5">
-                  <UploadCloud className="h-3.5 w-3.5 text-primary" />
+                <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 mb-1.5">
+                  <UploadCloud className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   <span>Link nộp bài</span>
                 </Label>
                 <Input
@@ -1160,8 +1159,8 @@ export function TaskAssignModal({
             {/* HÀNG 4: Tài liệu (Đa liên kết) */}
             <div className="space-y-2 pt-2 border-t border-border/50">
               <div className="flex items-center justify-between">
-                <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground">
-                  <FolderArchive className="h-3.5 w-3.5 text-primary" />
+                <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                  <FolderArchive className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   <span>Tài liệu</span>
                 </Label>
                 <span className="text-[11px] font-mono text-muted-foreground font-semibold">

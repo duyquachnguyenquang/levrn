@@ -11,6 +11,7 @@ import {
   Subject,
   ExternalActivity,
   ExternalActivityTask,
+  ExternalCompetitionRound,
   EXTERNAL_ACTIVITY_CATEGORIES,
 } from "./types";
 import { filterExternalTaskForCurrentUser } from "./externalActivityUtils";
@@ -193,16 +194,18 @@ async function findTaskListId(accessToken: string, listTitle: string): Promise<s
 export async function pullTaskCompletionsFromGoogle(
   accessToken: string
 ): Promise<RemoteGoogleTaskStatus[]> {
-  const results: RemoteGoogleTaskStatus[] = [];
+  const map = new Map<string, RemoteGoogleTaskStatus>();
 
-  const [groupListId, extListId] = await Promise.all([
+  const [groupworkListId, groupworksListId, extListId] = await Promise.all([
+    findTaskListId(accessToken, "Groupwork"),
     findTaskListId(accessToken, "Groupworks"),
     findTaskListId(accessToken, "Activities"),
   ]);
 
-  const [defaultItems, groupItems, extItems] = await Promise.all([
+  const [defaultItems, groupworkItems, groupworksItems, extItems] = await Promise.all([
     getTaskListItems(accessToken, "@default"),
-    groupListId ? getTaskListItems(accessToken, groupListId) : Promise.resolve([]),
+    groupworkListId ? getTaskListItems(accessToken, groupworkListId) : Promise.resolve([]),
+    groupworksListId ? getTaskListItems(accessToken, groupworksListId) : Promise.resolve([]),
     extListId ? getTaskListItems(accessToken, extListId) : Promise.resolve([]),
   ]);
 
@@ -213,20 +216,28 @@ export async function pullTaskCompletionsFromGoogle(
     for (const item of items) {
       const levrnTaskId = extractLevrnTaskId(item.notes);
       if (!levrnTaskId) continue;
-      results.push({
+      const googleUpdatedAt = item.updated || item.completed || null;
+      const prev = map.get(levrnTaskId);
+      if (prev && prev.googleUpdatedAt && googleUpdatedAt) {
+        if (new Date(googleUpdatedAt).getTime() <= new Date(prev.googleUpdatedAt).getTime()) {
+          continue;
+        }
+      }
+      map.set(levrnTaskId, {
         levrnTaskId,
         completed: item.status === "completed",
-        googleUpdatedAt: item.updated || item.completed || null,
+        googleUpdatedAt,
         listType,
       });
     }
   };
 
   collect(defaultItems, "unified");
-  collect(groupItems, "group");
+  collect(groupworkItems, "group");
+  collect(groupworksItems, "group");
   collect(extItems, "external");
 
-  return results;
+  return Array.from(map.values());
 }
 
 /**
@@ -852,10 +863,62 @@ async function cleanupLegacyList(accessToken: string, listTitle: string): Promis
 }
 
 /**
- * Đồng bộ tổng hợp toàn bộ Nhiệm vụ (Cá nhân + Nhóm + Hoạt động ngoài & Sub-task)
- * vào 1 danh sách duy nhất "My Tasks" (@default) trên Google Tasks.
- * - Sub-task của Hoạt động ngoài được đẩy thành subtask thật (parent) bên dưới đầu việc cha.
- * - Tự động dọn sạch các task LEVRN cũ còn sót ở "Groupworks" và "Activities".
+ * Xây dựng payload Google Task cho 1 vòng thi của Hoạt động ngoài (phân loại Cuộc thi)
+ */
+export function buildGoogleTaskPayloadForCompetitionRound(
+  round: ExternalCompetitionRound,
+  activity: ExternalActivity
+): {
+  levrnId: string;
+  title: string;
+  due?: string;
+  notes: string;
+  status: "needsAction" | "completed";
+} {
+  const levrnId = `ext-round:${activity.id}:${round.id}`;
+  const code = (activity.code || "THI").toUpperCase();
+  const title = `[${code}] ${round.name} — ${activity.name}`;
+  const due = toGoogleTasksDueDate(round.deadline);
+
+  const attachments: Array<{ title: string; url: string }> = [];
+  if (activity.referenceUrl) {
+    attachments.push({ title: "Link cuộc thi / Nộp bài", url: activity.referenceUrl });
+  }
+  if (activity.driveUrl) {
+    attachments.push({ title: `Google Drive [${activity.name}]`, url: activity.driveUrl });
+  }
+
+  const modeLabel = activity.participationMode === "group" ? "Cuộc thi (Nhóm)" : "Cuộc thi (Cá nhân)";
+  const statusText = round.completed ? "Đã hoàn thành" : "Chưa xong";
+  const deadlineText = round.deadline ? round.deadline.replace("T", " ") : "Không có";
+
+  const notes = buildTaskNotesWithAttachments({
+    taskTitle: `${round.name} — ${activity.name}`,
+    subjectCode: code,
+    subjectName: activity.name,
+    taskType: modeLabel,
+    statusText,
+    deadlineText,
+    descriptionOrNotes: activity.organizer ? `Đơn vị / BTC: ${activity.organizer}` : undefined,
+    attachments,
+    taskId: levrnId,
+  });
+
+  return {
+    levrnId,
+    title,
+    due,
+    notes,
+    status: round.completed ? "completed" : "needsAction",
+  };
+}
+
+/**
+ * Đồng bộ tổng hợp toàn bộ Nhiệm vụ (Cá nhân + Nhóm + Hoạt động ngoài)
+ * vào danh sách "My Tasks" (@default), riêng các vòng thi Cuộc thi phân theo:
+ * - Cuộc thi Cá nhân -> "My Tasks" (@default)
+ * - Cuộc thi Nhóm -> "Groupwork"
+ * Tự động dọn sạch các task LEVRN cũ còn sót ở "Groupworks" và "Activities".
  */
 export async function syncAllTasksToGoogle(
   accessToken: string,
@@ -875,33 +938,52 @@ export async function syncAllTasksToGoogle(
   const activeTaskIds = new Set<string>();
   const matchedGoogleTaskIds = new Set<string>();
 
+  // Phân loại các vòng thi Cuộc thi (có ngày hạn) vào My Tasks (cá nhân) hoặc Groupwork (nhóm)
+  const individualCompetitionRounds: Array<{ round: ExternalCompetitionRound; activity: ExternalActivity }> = [];
+  const groupCompetitionRounds: Array<{ round: ExternalCompetitionRound; activity: ExternalActivity }> = [];
+
   for (const t of personalTasks) activeTaskIds.add(t.id);
   for (const g of groups) {
     if (!Array.isArray(g.tasks)) continue;
     for (const gt of g.tasks) activeTaskIds.add(gt.id);
   }
   for (const act of externalActivities) {
-    if (!Array.isArray(act.tasks)) continue;
-    for (const et of act.tasks) {
-      const filtered = filterExternalTaskForCurrentUser(act, et);
-      if (!filtered.include) continue;
-      activeTaskIds.add(et.id);
+    if (Array.isArray(act.tasks)) {
+      for (const et of act.tasks) {
+        const filtered = filterExternalTaskForCurrentUser(act, et);
+        if (!filtered.include) continue;
+        activeTaskIds.add(et.id);
+      }
+    }
+    if (act.category === "competition" && Array.isArray(act.rounds)) {
+      for (const r of act.rounds) {
+        if (!toGoogleTasksDueDate(r.deadline)) continue;
+        if (act.participationMode === "group") {
+          groupCompetitionRounds.push({ round: r, activity: act });
+        } else {
+          individualCompetitionRounds.push({ round: r, activity: act });
+          activeTaskIds.add(`ext-round:${act.id}:${r.id}`);
+        }
+      }
     }
   }
 
-  const upsertTask = async (
+  const upsertTaskInList = async (
+    targetListId: string,
+    existingList: Awaited<ReturnType<typeof getTaskListItems>>,
+    matchedIds: Set<string>,
     levrnId: string,
     payload: { title: string; due?: string; notes: string; status: "needsAction" | "completed" }
   ): Promise<{ googleId: string | null; action: "created" | "updated" | "failed" }> => {
-    const existing = existingGoogleTasks.find((gt) => {
+    const existing = existingList.find((gt) => {
       if (gt.notes && gt.notes.includes(`[LEVRN-TASK-ID:${levrnId}]`)) return true;
       return gt.title.trim().toLowerCase() === payload.title.trim().toLowerCase();
     });
 
     if (existing) {
-      matchedGoogleTaskIds.add(existing.id);
+      matchedIds.add(existing.id);
       const patchRes = await fetch(
-        `${GTASKS_BASE_URL}/lists/${encodeURIComponent(listId)}/tasks/${encodeURIComponent(existing.id)}`,
+        `${GTASKS_BASE_URL}/lists/${encodeURIComponent(targetListId)}/tasks/${encodeURIComponent(existing.id)}`,
         {
           method: "PATCH",
           headers: {
@@ -915,7 +997,7 @@ export async function syncAllTasksToGoogle(
     }
 
     const insertRes = await fetch(
-      `${GTASKS_BASE_URL}/lists/${encodeURIComponent(listId)}/tasks`,
+      `${GTASKS_BASE_URL}/lists/${encodeURIComponent(targetListId)}/tasks`,
       {
         method: "POST",
         headers: {
@@ -931,6 +1013,11 @@ export async function syncAllTasksToGoogle(
     }
     return { googleId: null, action: "failed" };
   };
+
+  const upsertTask = (
+    levrnId: string,
+    payload: { title: string; due?: string; notes: string; status: "needsAction" | "completed" }
+  ) => upsertTaskInList(listId, existingGoogleTasks, matchedGoogleTaskIds, levrnId, payload);
 
   const personalStats = { synced: 0, created: 0, updated: 0, deleted: 0 };
   const groupStats = { synced: 0, created: 0, updated: 0, deleted: 0 };
@@ -976,6 +1063,52 @@ export async function syncAllTasksToGoogle(
       else if (res.action === "updated") externalStats.updated++;
     }
   }
+
+  // 3b. Các vòng thi Cuộc thi Cá nhân -> My Tasks (@default)
+  for (const { round, activity } of individualCompetitionRounds) {
+    const { levrnId, ...payload } = buildGoogleTaskPayloadForCompetitionRound(round, activity);
+    const res = await upsertTask(levrnId, payload);
+    if (res.action === "created") externalStats.created++;
+    else if (res.action === "updated") externalStats.updated++;
+  }
+
+  // 3c. Các vòng thi Cuộc thi Nhóm -> danh sách "Groupwork"
+  let groupworkDeleted = 0;
+  const existingGroupworkListId =
+    groupCompetitionRounds.length > 0
+      ? await ensureTaskList(accessToken, "Groupwork")
+      : await findTaskListId(accessToken, "Groupwork");
+
+  if (existingGroupworkListId) {
+    const existingGroupworkItems = await getTaskListItems(accessToken, existingGroupworkListId);
+    const matchedGroupworkIds = new Set<string>();
+    const activeGroupRoundIds = new Set<string>();
+
+    for (const { round, activity } of groupCompetitionRounds) {
+      const { levrnId, ...payload } = buildGoogleTaskPayloadForCompetitionRound(round, activity);
+      activeGroupRoundIds.add(levrnId);
+      const res = await upsertTaskInList(
+        existingGroupworkListId,
+        existingGroupworkItems,
+        matchedGroupworkIds,
+        levrnId,
+        payload
+      );
+      if (res.action === "created") externalStats.created++;
+      else if (res.action === "updated") externalStats.updated++;
+    }
+
+    // Dọn các vòng thi cũ trong "Groupwork" đã bị xóa hoặc chuyển sang Cá nhân
+    for (const gt of existingGroupworkItems) {
+      if (matchedGroupworkIds.has(gt.id)) continue;
+      const levrnId = extractLevrnTaskId(gt.notes);
+      if (levrnId && levrnId.startsWith("ext-round:") && !activeGroupRoundIds.has(levrnId)) {
+        const ok = await deleteGoogleTask(accessToken, existingGroupworkListId, gt.id);
+        if (ok) groupworkDeleted++;
+      }
+    }
+  }
+
   externalStats.synced = externalStats.created + externalStats.updated;
 
   // 4. Dọn sạch các task cũ trong @default đã bị xóa khỏi LEVRN
@@ -997,13 +1130,13 @@ export async function syncAllTasksToGoogle(
 
   personalStats.deleted = defaultDeleted;
   groupStats.deleted = legacyGroupDeleted;
-  externalStats.deleted = legacyExtDeleted;
+  externalStats.deleted = legacyExtDeleted + groupworkDeleted;
 
   return {
     personal: personalStats,
     group: groupStats,
     external: externalStats,
     total: personalStats.synced + groupStats.synced + externalStats.synced,
-    totalDeleted: defaultDeleted + legacyGroupDeleted + legacyExtDeleted,
+    totalDeleted: defaultDeleted + legacyGroupDeleted + legacyExtDeleted + groupworkDeleted,
   };
 }

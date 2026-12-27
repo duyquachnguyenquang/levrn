@@ -1011,8 +1011,8 @@ export function SubjectForm({
             {/* KHỐI 1: TÊN MÔN HỌC & CÁC BADGE NHẬN DIỆN */}
             <div className="space-y-2">
               <div className="space-y-1">
-                <Label className="text-[11px] font-bold text-muted-foreground/80 flex items-center gap-1.5">
-                  <BookOpen className="h-3.5 w-3.5 text-primary" />
+                <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                  <BookOpen className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   <span>Tên môn học</span>
                 </Label>
                 <div className="text-lg sm:text-xl font-bold text-foreground tracking-tight leading-snug py-0.5">
@@ -1049,8 +1049,8 @@ export function SubjectForm({
             <div className="border-t border-border/50 pt-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <Label className="text-[11px] font-bold text-muted-foreground/80 flex items-center gap-1.5">
-                    <CalendarRange className="h-3.5 w-3.5 text-primary" />
+                  <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                    <CalendarRange className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                     <span>Học kỳ & Năm học</span>
                   </Label>
                   <div className="text-sm font-bold text-foreground">
@@ -1059,8 +1059,8 @@ export function SubjectForm({
                 </div>
 
                 <div className="space-y-1">
-                  <Label className="text-[11px] font-bold text-muted-foreground/80 flex items-center gap-1.5">
-                    <Calendar className="h-3.5 w-3.5 text-primary" />
+                  <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                    <Calendar className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                     <span>Thời gian khóa học</span>
                   </Label>
                   <div className="text-sm font-bold text-foreground">
@@ -1078,8 +1078,8 @@ export function SubjectForm({
             <div className="border-t border-border/50 pt-3 space-y-3">
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <Label className="text-[11px] font-bold text-muted-foreground/80 flex items-center gap-1.5">
-                    <CalendarDays className="h-3.5 w-3.5 text-primary" />
+                  <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                    <CalendarDays className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                     <span>Lịch cố định hàng tuần</span>
                   </Label>
                   <span className="text-[11px] font-mono font-bold text-primary">
@@ -1150,8 +1150,8 @@ export function SubjectForm({
               {scheduleExceptions.length > 0 && (
                 <div className="space-y-1.5 pt-2 border-t border-border/40">
                   <div className="flex items-center justify-between gap-2">
-                    <Label className="text-[11px] font-bold text-muted-foreground/80 flex items-center gap-1.5">
-                      <CalendarClock className="h-3.5 w-3.5 text-primary" />
+                    <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                      <CalendarClock className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                       <span>Ca học điều chỉnh</span>
                     </Label>
                     <span className="text-[11px] font-mono font-bold text-muted-foreground">
@@ -1210,8 +1210,8 @@ export function SubjectForm({
             {/* KHỐI 4: TÀI NGUYÊN MÔN HỌC */}
             <div className="border-t border-border/50 pt-3">
               <div className="space-y-1.5">
-                <Label className="text-[11px] font-bold text-muted-foreground/80 flex items-center gap-1.5">
-                  <Globe className="h-3.5 w-3.5 text-primary" />
+                <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                  <Globe className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   <span>Tài nguyên môn học</span>
                 </Label>
                 <div className="flex flex-wrap items-center gap-2 pt-0.5">
@@ -1248,8 +1248,8 @@ export function SubjectForm({
 
             {/* Trạng thái Google Calendar */}
             <div className="border-t border-border/50 pt-2.5 flex items-center justify-between">
-              <span className="text-[11px] font-bold text-muted-foreground/80 flex items-center gap-1.5">
-                <CalendarSync className="h-3.5 w-3.5 text-primary" />
+              <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                <CalendarSync className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                 <span>Google Calendar</span>
               </span>
               <span
@@ -1303,8 +1303,8 @@ export function SubjectForm({
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
               {/* Tên môn học */}
               <div className="space-y-1.5 sm:col-span-6">
-                <Label htmlFor="name" className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                  <BookOpen className="h-3.5 w-3.5 text-primary" />
+                <Label htmlFor="name" className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                  <BookOpen className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   <span>Tên môn học</span>
                   <span className="text-destructive">*</span>
                 </Label>
@@ -1323,8 +1323,8 @@ export function SubjectForm({
 
               {/* Mã môn */}
               <div className="space-y-1.5 sm:col-span-3">
-                <Label htmlFor="code" className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                  <Hash className="h-3.5 w-3.5 text-primary" />
+                <Label htmlFor="code" className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                  <Hash className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   <span>Mã môn</span>
                   <span className="text-destructive">*</span>
                 </Label>
@@ -1341,8 +1341,8 @@ export function SubjectForm({
 
               {/* Tín chỉ */}
               <div className="space-y-1.5 sm:col-span-3">
-                <Label htmlFor="credits" className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                  <GraduationCap className="h-3.5 w-3.5 text-primary" />
+                <Label htmlFor="credits" className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                  <GraduationCap className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   <span>Tín chỉ</span>
                 </Label>
                 <Input
@@ -1362,8 +1362,8 @@ export function SubjectForm({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {/* Năm học */}
               <div className="space-y-1.5">
-                <Label htmlFor="academicYear" className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                  <CalendarRange className="h-3.5 w-3.5 text-primary" />
+                <Label htmlFor="academicYear" className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                  <CalendarRange className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   <span>Năm học</span>
                   <span className="text-destructive">*</span>
                 </Label>
@@ -1384,8 +1384,8 @@ export function SubjectForm({
 
               {/* Kỳ học */}
               <div className="space-y-1.5">
-                <Label htmlFor="term" className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                  <Clock className="h-3.5 w-3.5 text-primary" />
+                <Label htmlFor="term" className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                  <Clock className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   <span>Kỳ học</span>
                   <span className="text-destructive">*</span>
                 </Label>
@@ -1407,8 +1407,8 @@ export function SubjectForm({
               {/* Phân loại */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="category" className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                    <Tag className="h-3.5 w-3.5 text-primary" />
+                  <Label htmlFor="category" className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                    <Tag className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                     <span>Phân loại</span>
                     <span className="text-destructive">*</span>
                   </Label>
@@ -1448,8 +1448,8 @@ export function SubjectForm({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {/* Course */}
               <div className="space-y-1.5">
-                <Label htmlFor="courseUrl" className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                  <Globe className="h-3.5 w-3.5 text-primary" />
+                <Label htmlFor="courseUrl" className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                  <Globe className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   <span>Course</span>
                 </Label>
                 <div className="relative">
@@ -1477,8 +1477,8 @@ export function SubjectForm({
 
               {/* Google Drive + Nút '+' */}
               <div className="space-y-1.5">
-                <Label htmlFor="driveUrl" className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                  <Folder className="h-3.5 w-3.5 text-primary" />
+                <Label htmlFor="driveUrl" className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                  <Folder className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   <span>Google Drive</span>
                 </Label>
                 <div className="flex gap-2">
@@ -1517,8 +1517,8 @@ export function SubjectForm({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {/* Ngày bắt đầu (Smart Date Picker) */}
               <div className="space-y-1.5">
-                <Label htmlFor="startDate" className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                  <Calendar className="h-3.5 w-3.5 text-primary" />
+                <Label htmlFor="startDate" className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                  <Calendar className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   <span>Ngày bắt đầu</span>
                 </Label>
                 <SmartDatePicker
@@ -1530,8 +1530,8 @@ export function SubjectForm({
 
               {/* Số tuần học */}
               <div className="space-y-1.5">
-                <Label htmlFor="totalWeeks" className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                  <Hourglass className="h-3.5 w-3.5 text-primary" />
+                <Label htmlFor="totalWeeks" className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                  <Hourglass className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   <span>Số tuần học</span>
                 </Label>
                 <Input
@@ -1551,8 +1551,8 @@ export function SubjectForm({
             <div className="space-y-2 pt-1 border-t border-border/50">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                    <CalendarDays className="h-3.5 w-3.5 text-primary" />
+                  <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                    <CalendarDays className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                     <span>Lịch cố định hàng tuần</span>
                   </Label>
                   <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-xs bg-primary/15 text-primary">
@@ -1592,7 +1592,7 @@ export function SubjectForm({
                         {/* Thứ */}
                         <div className="col-span-4 sm:col-span-2 space-y-1">
                           {idx === 0 && (
-                            <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
+                            <Label className="text-[11px] font-medium text-muted-foreground flex items-center gap-1">
                               <Calendar className="h-3 w-3 text-primary" />
                               <span>Thứ</span>
                             </Label>
@@ -1618,7 +1618,7 @@ export function SubjectForm({
                         {/* Ca học */}
                         <div className="col-span-8 sm:col-span-3 space-y-1">
                           {idx === 0 && (
-                            <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
+                            <Label className="text-[11px] font-medium text-muted-foreground flex items-center gap-1">
                               <Clock className="h-3 w-3 text-primary" />
                               <span>Ca học</span>
                             </Label>
@@ -1642,7 +1642,7 @@ export function SubjectForm({
                         {/* Phòng học */}
                         <div className="col-span-5 sm:col-span-3 space-y-1">
                           {idx === 0 && (
-                            <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
+                            <Label className="text-[11px] font-medium text-muted-foreground flex items-center gap-1">
                               <MapPin className="h-3 w-3 text-primary" />
                               <span>Phòng</span>
                             </Label>
@@ -1660,7 +1660,7 @@ export function SubjectForm({
                         {/* Cơ sở */}
                         <div className="col-span-5 sm:col-span-3 space-y-1">
                           {idx === 0 && (
-                            <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
+                            <Label className="text-[11px] font-medium text-muted-foreground flex items-center gap-1">
                               <MapPin className="h-3 w-3 text-primary" />
                               <span>Cơ sở</span>
                             </Label>
@@ -1700,7 +1700,7 @@ export function SubjectForm({
                       {/* Phạm vi tuần áp dụng cho ca này (hỗ trợ môn đổi từ 1 buổi/tuần sang 2 buổi/tuần) */}
                       <div className="grid grid-cols-2 gap-2">
                         <div className="space-y-1">
-                          <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
+                          <Label className="text-[11px] font-medium text-muted-foreground flex items-center gap-1">
                             <Calendar className="h-3 w-3 text-primary" />
                             <span>Từ tuần</span>
                           </Label>
@@ -1720,7 +1720,7 @@ export function SubjectForm({
                           />
                         </div>
                         <div className="space-y-1">
-                          <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
+                          <Label className="text-[11px] font-medium text-muted-foreground flex items-center gap-1">
                             <Calendar className="h-3 w-3 text-primary" />
                             <span>Đến tuần</span>
                           </Label>
@@ -1745,7 +1745,7 @@ export function SubjectForm({
                       {isCustom && (
                         <div className="grid grid-cols-2 gap-2 pl-2 border-l-2 border-primary/60">
                           <div className="space-y-1">
-                            <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
+                            <Label className="text-[11px] font-medium text-muted-foreground flex items-center gap-1">
                               <Clock className="h-3 w-3 text-primary" />
                               <span>Giờ bắt đầu</span>
                             </Label>
@@ -1759,7 +1759,7 @@ export function SubjectForm({
                             />
                           </div>
                           <div className="space-y-1">
-                            <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
+                            <Label className="text-[11px] font-medium text-muted-foreground flex items-center gap-1">
                               <Clock className="h-3 w-3 text-primary" />
                               <span>Giờ kết thúc</span>
                             </Label>
@@ -1784,8 +1784,8 @@ export function SubjectForm({
             <div className="space-y-2.5 pt-2 border-t border-border/50">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                    <CalendarClock className="h-3.5 w-3.5 text-primary" />
+                  <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                    <CalendarClock className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                     <span>Ca học điều chỉnh</span>
                   </Label>
                   {scheduleExceptions.length > 0 && (
@@ -1859,8 +1859,8 @@ export function SubjectForm({
                   >
                     {exType === "reschedule" && (
                       <div className="space-y-1">
-                        <Label className="text-[11px] font-bold text-foreground flex items-center gap-1.5">
-                          <Calendar className="h-3.5 w-3.5 text-primary" />
+                        <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                          <Calendar className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                           <span>Ngày gốc bị đổi</span>
                         </Label>
                         <SmartDatePicker
@@ -1874,8 +1874,8 @@ export function SubjectForm({
                     )}
 
                     <div className="space-y-1">
-                      <Label className="text-[11px] font-bold text-foreground flex items-center gap-1.5">
-                        <Calendar className="h-3.5 w-3.5 text-primary" />
+                      <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                        <Calendar className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                         <span>
                           {exType === "cancel"
                             ? "Ngày nghỉ học"
@@ -1902,8 +1902,8 @@ export function SubjectForm({
                     <>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                         <div className="space-y-1">
-                          <Label className="text-[11px] font-bold text-foreground flex items-center gap-1.5">
-                            <Clock className="h-3.5 w-3.5 text-primary" />
+                          <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                            <Clock className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                             <span>Ca học</span>
                           </Label>
                           <select
@@ -1928,8 +1928,8 @@ export function SubjectForm({
                         </div>
 
                         <div className="space-y-1">
-                          <Label className="text-[11px] font-bold text-foreground flex items-center gap-1.5">
-                            <MapPin className="h-3.5 w-3.5 text-primary" />
+                          <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                            <MapPin className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                             <span>Phòng</span>
                           </Label>
                           <Input
@@ -1941,8 +1941,8 @@ export function SubjectForm({
                         </div>
 
                         <div className="space-y-1">
-                          <Label className="text-[11px] font-bold text-foreground flex items-center gap-1.5">
-                            <MapPin className="h-3.5 w-3.5 text-primary" />
+                          <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                            <MapPin className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                             <span>Cơ sở</span>
                           </Label>
                           <select
@@ -1963,7 +1963,7 @@ export function SubjectForm({
                       {exCustomShift && (
                         <div className="grid grid-cols-2 gap-2.5">
                           <div className="space-y-1">
-                            <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
+                            <Label className="text-[11px] font-medium text-muted-foreground flex items-center gap-1">
                               <Clock className="h-3 w-3 text-primary" />
                               <span>Giờ bắt đầu</span>
                             </Label>
@@ -1975,7 +1975,7 @@ export function SubjectForm({
                             />
                           </div>
                           <div className="space-y-1">
-                            <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
+                            <Label className="text-[11px] font-medium text-muted-foreground flex items-center gap-1">
                               <Clock className="h-3 w-3 text-primary" />
                               <span>Giờ kết thúc</span>
                             </Label>
@@ -1993,8 +1993,8 @@ export function SubjectForm({
 
                   <div className="flex flex-col sm:flex-row sm:items-end gap-2">
                     <div className="flex-1 space-y-1">
-                      <Label className="text-[11px] font-bold text-foreground flex items-center gap-1.5">
-                        <FileText className="h-3.5 w-3.5 text-primary" />
+                      <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                        <FileText className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                         <span>Ghi chú</span>
                       </Label>
                       <Input
@@ -2126,7 +2126,7 @@ export function SubjectForm({
             {/* Hiển thị tính toán ngày kết thúc dự kiến */}
             {previewEndDate && (
               <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground pt-0.5">
-                <Info className="h-3.5 w-3.5 text-primary shrink-0" />
+                <Info className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                 <span>
                   Dự kiến kết thúc:{" "}
                   <strong className="text-foreground">{formatDateVi(previewEndDate)}</strong> (sau{" "}
@@ -2138,8 +2138,8 @@ export function SubjectForm({
             {/* Tùy chọn Đồng bộ Google Calendar */}
             <div className="pt-2 border-t border-border/60 flex items-center justify-between">
               <div>
-                <Label htmlFor="syncToGoogle" className="text-xs font-bold text-foreground flex items-center gap-1.5 cursor-pointer">
-                  <CalendarSync className="h-3.5 w-3.5 text-primary" />
+                <Label htmlFor="syncToGoogle" className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 cursor-pointer">
+                  <CalendarSync className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   <span>Đồng bộ lên Google Calendar</span>
                 </Label>
                 <div className="text-[11px] text-muted-foreground mt-0.5">

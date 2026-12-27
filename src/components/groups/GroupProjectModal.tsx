@@ -328,7 +328,7 @@ export function GroupProjectModal({
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto rounded-lg border-border shadow-sm p-5 sm:p-6 [&>button.absolute]:hidden">
         {/* 1. Header Dialog: Tiêu đề ngắn gọn, không có đoạn văn dài */}
         <DialogHeader className="pb-3 border-b border-border/60">
-          <DialogTitle className="text-base sm:text-lg font-bold text-foreground">
+          <DialogTitle className="text-base font-semibold text-foreground tracking-tight">
             {groupToEdit ? "Chỉnh sửa nhóm" : "Tạo nhóm"}
           </DialogTitle>
         </DialogHeader>
@@ -336,8 +336,8 @@ export function GroupProjectModal({
         <form onSubmit={handleSubmit} className="space-y-4 py-2">
           {/* 2. Tên nhóm */}
           <div className="space-y-1.5">
-            <Label htmlFor="grp-name" className="text-xs font-bold text-foreground flex items-center gap-1.5">
-              <Users className="h-3.5 w-3.5 text-primary" />
+            <Label htmlFor="grp-name" className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+              <Users className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
               <span>Tên nhóm</span>
               <span className="text-destructive">*</span>
             </Label>
@@ -355,8 +355,8 @@ export function GroupProjectModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {/* Học kỳ */}
             <div className="space-y-1.5">
-              <Label htmlFor="grp-semester" className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5 text-primary" />
+              <Label htmlFor="grp-semester" className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                <Calendar className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                 <span>Học kỳ</span>
               </Label>
               <select
@@ -375,8 +375,8 @@ export function GroupProjectModal({
 
             {/* Môn học (danh sách lọc theo học kỳ) */}
             <div className="space-y-1.5">
-              <Label htmlFor="grp-subject" className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                <BookOpen className="h-3.5 w-3.5 text-primary" />
+              <Label htmlFor="grp-subject" className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                <BookOpen className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                 <span>Môn học</span>
                 <span className="text-destructive">*</span>
               </Label>
@@ -401,8 +401,8 @@ export function GroupProjectModal({
 
           {/* 4. Đề tài đồ án / Báo cáo */}
           <div className="space-y-1.5">
-            <Label htmlFor="grp-topic" className="text-xs font-bold text-foreground flex items-center gap-1.5">
-              <FileText className="h-3.5 w-3.5 text-primary" />
+            <Label htmlFor="grp-topic" className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+              <FileText className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
               <span>Đề tài đồ án / Báo cáo</span>
               <span className="text-destructive">*</span>
             </Label>
@@ -420,8 +420,8 @@ export function GroupProjectModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {/* Trạng thái đồ án */}
             <div className="space-y-1.5">
-              <Label htmlFor="grp-status" className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                <Clock className="h-3.5 w-3.5 text-primary" />
+              <Label htmlFor="grp-status" className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                <Clock className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                 <span>Trạng thái đồ án</span>
               </Label>
               <select
@@ -439,8 +439,8 @@ export function GroupProjectModal({
 
             {/* Hạn nộp bài */}
             <div className="space-y-1.5">
-              <Label htmlFor="grp-deadline" className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5 text-primary" />
+              <Label htmlFor="grp-deadline" className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                <Calendar className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                 <span>Hạn nộp bài</span>
               </Label>
               <DateTimePicker
@@ -456,8 +456,8 @@ export function GroupProjectModal({
           {/* 6. Gán Trọng số điểm từ phần Quản lý điểm số của môn học */}
           <div className="p-3 rounded-lg border border-primary/30 bg-primary/5 space-y-2 mt-2">
             <div className="flex items-center justify-between">
-              <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                <Award className="h-3.5 w-3.5 text-primary" />
+              <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                <Award className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                 <span>Gán trọng số điểm từ Quản lý điểm số</span>
               </Label>
               <Link
@@ -550,8 +550,8 @@ export function GroupProjectModal({
 
           {/* 7. Liên kết (Google Drive và Zalo/Discord) */}
           <div className="space-y-2 pt-2 border-t border-border/50">
-            <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
-              <Link2 className="h-3.5 w-3.5 text-primary" />
+            <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+              <Link2 className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
               <span>Liên kết</span>
             </Label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -565,7 +565,7 @@ export function GroupProjectModal({
                 />
               </div>
               <div className="relative">
-                <MessageCircle className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-primary" />
+                <MessageCircle className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                 <Input
                   placeholder="Link Zalo / Discord nhóm"
                   value={chatUrl}
@@ -579,8 +579,8 @@ export function GroupProjectModal({
           {/* 8. Thành viên (kèm Số điện thoại, nút chỉ dấu cộng) */}
           <div className="space-y-2 pt-2 border-t border-border/50">
             <div className="flex items-center justify-between">
-              <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                <Users className="h-3.5 w-3.5 text-primary" />
+              <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                <Users className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                 <span>Thành viên ({members.length})</span>
               </Label>
             </div>

@@ -287,7 +287,7 @@ export function AttendanceDetailModal({
           <div className="space-y-4 pt-3 text-left">
             {/* THÔNG TIN MÔN HỌC */}
             <div className="space-y-1">
-              <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
+              <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
                 <BookOpen className="w-3.5 h-3.5 text-muted-foreground" />
                 Môn học
               </Label>
@@ -313,7 +313,7 @@ export function AttendanceDetailModal({
             <div className="grid grid-cols-3 gap-3 pt-1">
               <div className="space-y-1">
                 <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
+                  <CheckCircle2 className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   Có mặt
                 </Label>
                 <div className="text-sm font-semibold text-foreground font-mono tabular-nums">
@@ -354,7 +354,7 @@ export function AttendanceDetailModal({
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                     <div className="space-y-0.5 min-w-0">
                       <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-                        <Link2 className="w-3.5 h-3.5 text-primary" />
+                        <Link2 className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                         <span className="truncate">{linkedComp.name} ({linkedComp.weight}%)</span>
                       </Label>
                       <div className="flex items-baseline gap-2 flex-wrap">
@@ -428,7 +428,7 @@ export function AttendanceDetailModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-border/40">
               {(subject.startTime || subject.endTime) && (
                 <div className="space-y-1">
-                  <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
+                  <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
                     <Clock className="w-3.5 h-3.5 text-muted-foreground" />
                     Khung giờ học
                   </Label>
@@ -440,7 +440,7 @@ export function AttendanceDetailModal({
 
               {(subject.room || subject.campus) && (
                 <div className="space-y-1">
-                  <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
+                  <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
                     <MapPin className="w-3.5 h-3.5 text-muted-foreground" />
                     Địa điểm học
                   </Label>
@@ -454,7 +454,7 @@ export function AttendanceDetailModal({
 
               {subject.instructor && (
                 <div className="space-y-1">
-                  <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
+                  <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
                     <User className="w-3.5 h-3.5 text-muted-foreground" />
                     Giảng viên
                   </Label>
@@ -566,7 +566,7 @@ export function AttendanceDetailModal({
           <form onSubmit={handleSubmit} className="space-y-4 pt-3 text-left">
             {/* Thông tin môn học view mode */}
             <div className="space-y-1">
-              <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
+              <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
                 <BookOpen className="w-3.5 h-3.5 text-muted-foreground" />
                 Môn học
               </Label>
@@ -588,7 +588,7 @@ export function AttendanceDetailModal({
 
             {/* Ngày điểm danh */}
             <div className="space-y-1">
-              <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
+              <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
                 Ngày điểm danh
               </Label>
@@ -603,7 +603,7 @@ export function AttendanceDetailModal({
 
             {/* Thời gian điểm danh */}
             <div className="space-y-1">
-              <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
+              <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5 text-muted-foreground" />
                 Giờ điểm danh (Giờ : Phút)
               </Label>
@@ -618,7 +618,7 @@ export function AttendanceDetailModal({
 
             {/* Trạng thái chuyên cần */}
             <div className="space-y-1">
-              <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
+              <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-muted-foreground" />
                 Trạng thái
               </Label>

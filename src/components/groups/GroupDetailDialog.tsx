@@ -745,7 +745,7 @@ export function GroupDetailDialog({
                 className="h-8 px-3 text-xs font-bold rounded-md border-border/80 bg-background hover:bg-muted text-foreground flex items-center gap-1.5"
                 title="Nhập và gán điểm nhóm"
               >
-                <Award className="h-3.5 w-3.5 text-primary" />
+                <Award className="h-3.5 w-3.5 text-muted-foreground" />
                 <span>
                   {group.gradeScore !== null && group.gradeScore !== undefined
                     ? `Điểm: ${group.gradeScore}/10`
@@ -789,7 +789,7 @@ export function GroupDetailDialog({
           <div className="space-y-3">
             {/* Thông tin cột điểm liên kết */}
             <div className="space-y-1.5">
-              <Label className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
+              <Label className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                 <FileText className="w-3.5 h-3.5 text-muted-foreground" />
                 Cột điểm môn học
               </Label>
@@ -833,7 +833,7 @@ export function GroupDetailDialog({
 
             {/* Ô nhập điểm số */}
             <div className="space-y-1.5">
-              <Label className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
+              <Label className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                 <Award className="w-3.5 h-3.5 text-muted-foreground" />
                 Điểm số (Thang điểm 10)
               </Label>

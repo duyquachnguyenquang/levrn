@@ -197,13 +197,13 @@ export function GoogleTasksModal({
 
           {/* 1. Trạng thái kết nối Google */}
           <div className="space-y-1.5">
-            <Label className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
+            <Label className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
               <ShieldCheck className="w-3.5 h-3.5" /> Trạng thái tài khoản Google
             </Label>
             <div className="p-3 rounded-md bg-muted/40 border border-border/70 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="h-7 w-7 rounded-md bg-background border border-border/80 flex items-center justify-center shrink-0">
-                  <Mail className="h-3.5 w-3.5 text-primary" />
+                  <Mail className="h-3.5 w-3.5 text-muted-foreground" />
                 </div>
                 <div className="min-w-0">
                   {connected && email ? (
@@ -318,7 +318,7 @@ export function GoogleTasksModal({
           <div className="p-3 rounded-md bg-muted/20 border border-border/70 space-y-2.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
-                <CheckSquare className="h-3.5 w-3.5 text-primary" />
+                <CheckSquare className="h-3.5 w-3.5 text-muted-foreground" />
                 <span className="font-bold text-foreground text-xs">
                   My Tasks (Danh sách duy nhất)
                 </span>

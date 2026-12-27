@@ -156,7 +156,7 @@ export function TaskQuizBulkImportModal({
               className="h-8 px-2.5 rounded-md border border-border/80 bg-background hover:bg-muted text-xs font-bold text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 transition-colors cursor-pointer"
               title="Điền văn bản mẫu để xem định dạng"
             >
-              <ClipboardPaste className="h-3.5 w-3.5 text-primary" />
+              <ClipboardPaste className="h-3.5 w-3.5 text-muted-foreground" />
               <span>Dán mẫu</span>
             </button>
           ) : (
@@ -166,7 +166,7 @@ export function TaskQuizBulkImportModal({
                 onClick={() => handleDownloadSample("csv")}
                 className="h-8 px-2.5 rounded-md border border-border/80 bg-background hover:bg-muted text-xs font-bold text-muted-foreground hover:text-foreground inline-flex items-center gap-1 transition-colors cursor-pointer"
               >
-                <Download className="h-3.5 w-3.5 text-primary" />
+                <Download className="h-3.5 w-3.5 text-muted-foreground" />
                 <span>Mẫu CSV</span>
               </button>
               <button
@@ -174,7 +174,7 @@ export function TaskQuizBulkImportModal({
                 onClick={() => handleDownloadSample("json")}
                 className="h-8 px-2.5 rounded-md border border-border/80 bg-background hover:bg-muted text-xs font-bold text-muted-foreground hover:text-foreground inline-flex items-center gap-1 transition-colors cursor-pointer"
               >
-                <Download className="h-3.5 w-3.5 text-primary" />
+                <Download className="h-3.5 w-3.5 text-muted-foreground" />
                 <span>Mẫu JSON</span>
               </button>
             </div>
@@ -187,8 +187,8 @@ export function TaskQuizBulkImportModal({
           <div className="flex flex-col min-h-0 space-y-2">
             {mode === "text" ? (
               <>
-                <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5 shrink-0">
-                  <FileText className="h-3.5 w-3.5 text-primary" />
+                <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 shrink-0">
+                  <FileText className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   <span>Dán danh sách câu hỏi (đánh dấu * hoặc ghi Đáp án: B)</span>
                 </Label>
                 <Textarea
@@ -200,8 +200,8 @@ export function TaskQuizBulkImportModal({
               </>
             ) : (
               <>
-                <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5 shrink-0">
-                  <Upload className="h-3.5 w-3.5 text-primary" />
+                <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 shrink-0">
+                  <Upload className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   <span>Chọn file .CSV, .JSON hoặc .TXT</span>
                 </Label>
                 <div
@@ -234,8 +234,8 @@ export function TaskQuizBulkImportModal({
           {/* Cột phải: Xem trước trực tiếp */}
           <div className="flex flex-col min-h-0 space-y-2">
             <div className="flex items-center justify-between shrink-0">
-              <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
-                <Eye className="h-3.5 w-3.5 text-primary" />
+              <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                <Eye className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                 <span>Xem trước ({activeResult.questions.length} câu hợp lệ)</span>
               </Label>
               {activeResult.warnings.length > 0 && (

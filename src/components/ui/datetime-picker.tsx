@@ -168,12 +168,12 @@ export function DateTimePicker({
           type="button"
           disabled={disabled}
           className={cn(
-            "flex h-9 w-full items-center justify-between rounded-lg border border-border/80 bg-card px-3 text-xs text-left transition-colors duration-200 hover:border-[#7D39EB]/60 focus:outline-none focus:ring-1 focus:ring-[#7D39EB] disabled:opacity-50 disabled:pointer-events-none group",
+            "flex h-9 w-full items-center justify-between rounded-md border border-border/80 bg-background px-3 text-xs text-left transition-colors duration-200 hover:border-foreground/30 focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50 disabled:pointer-events-none group",
             className
           )}
         >
           <div className="flex items-center gap-2 truncate min-w-0">
-            <CalendarIcon className="h-3.5 w-3.5 text-[#7D39EB] shrink-0 transition-transform" />
+            <CalendarIcon className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
             <span
               className={cn(
                 "truncate font-medium",

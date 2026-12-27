@@ -76,7 +76,7 @@ export function GroupTaskModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md rounded-lg border-border shadow-sm p-5">
         <DialogHeader className="pb-3 border-b border-border/60">
-          <DialogTitle className="text-base font-bold text-foreground">
+          <DialogTitle className="text-base font-semibold text-foreground tracking-tight">
             Giao nhiệm vụ mới cho nhóm
           </DialogTitle>
         </DialogHeader>
@@ -84,8 +84,8 @@ export function GroupTaskModal({
         <form onSubmit={handleSubmit} className="space-y-4 py-2">
           {/* Tiêu đề nhiệm vụ */}
           <div className="space-y-1.5">
-            <Label htmlFor="task-title" className="text-xs font-bold text-foreground flex items-center gap-1.5">
-              <CheckSquare className="h-3.5 w-3.5 text-muted-foreground" />
+            <Label htmlFor="task-title" className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+              <CheckSquare className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
               <span>Tiêu đề nhiệm vụ</span>
               <span className="text-destructive">*</span>
             </Label>
@@ -101,8 +101,8 @@ export function GroupTaskModal({
 
           {/* Phân công thành viên */}
           <div className="space-y-1.5">
-            <Label htmlFor="task-assignee" className="text-xs font-bold text-foreground flex items-center gap-1">
-              <User className="h-3.5 w-3.5" /> Người phụ trách
+            <Label htmlFor="task-assignee" className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+              <User className="h-3.5 w-3.5 text-muted-foreground shrink-0" /> Người phụ trách
             </Label>
             <select
               id="task-assignee"
@@ -122,8 +122,8 @@ export function GroupTaskModal({
           {/* Mức độ ưu tiên & Hạn chót */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-foreground flex items-center gap-1">
-                <Flag className="h-3.5 w-3.5" /> Mức ưu tiên
+              <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                <Flag className="h-3.5 w-3.5 text-muted-foreground shrink-0" /> Mức ưu tiên
               </Label>
               <select
                 value={priority}
@@ -138,8 +138,8 @@ export function GroupTaskModal({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="task-duedate" className="text-xs font-bold text-foreground flex items-center gap-1">
-                <Calendar className="h-3.5 w-3.5" /> Hạn chót
+              <Label htmlFor="task-duedate" className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                <Calendar className="h-3.5 w-3.5 text-muted-foreground shrink-0" /> Hạn chót
               </Label>
               <DateTimePicker
                 id="task-duedate"
@@ -153,8 +153,8 @@ export function GroupTaskModal({
 
           {/* Mô tả chi tiết */}
           <div className="space-y-1.5">
-            <Label htmlFor="task-desc" className="text-xs font-bold text-foreground flex items-center gap-1.5">
-              <FileText className="h-3.5 w-3.5 text-muted-foreground" />
+            <Label htmlFor="task-desc" className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+              <FileText className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
               <span>Mô tả chi tiết / Ghi chú</span>
             </Label>
             <Textarea

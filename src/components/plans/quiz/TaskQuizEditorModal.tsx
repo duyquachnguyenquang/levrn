@@ -148,8 +148,8 @@ export function TaskQuizEditorModal({
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Nội dung câu hỏi */}
           <div className="space-y-1.5">
-            <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
-              <HelpCircle className="h-3.5 w-3.5 text-primary" />
+            <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+              <HelpCircle className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
               <span>Nội dung câu hỏi *</span>
             </Label>
             <Textarea
@@ -165,8 +165,8 @@ export function TaskQuizEditorModal({
           {/* Danh sách đáp án */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
-                <ListChecks className="h-3.5 w-3.5 text-primary" />
+              <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                <ListChecks className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                 <span>Các đáp án (chọn 1 đáp án đúng) *</span>
               </Label>
               {options.length < 6 && (
@@ -229,8 +229,8 @@ export function TaskQuizEditorModal({
 
           {/* Giải thích (tuỳ chọn) */}
           <div className="space-y-1.5">
-            <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
-              <FileText className="h-3.5 w-3.5 text-primary" />
+            <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+              <FileText className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
               <span>Giải thích đáp án (tuỳ chọn)</span>
             </Label>
             <Textarea

@@ -16,19 +16,20 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DateTimePicker } from "./DateTimePicker";
+import { ExternalMultiAssigneePicker } from "./ExternalMultiAssigneePicker";
 import {
   ExternalActivity,
   ExternalActivityMember,
   ExternalActivityTask,
+  ExternalCompetitionRound,
   EXTERNAL_ACTIVITY_CATEGORIES,
   GroupMemberRole,
   StudyPriority,
   STUDY_PRIORITIES,
+  getCompetitionActiveRound,
+  sortCompetitionRounds,
 } from "@/lib/types";
-import {
-  getAssigneeIds,
-  formatAssigneesCompact,
-} from "@/lib/externalActivityUtils";
+import { getAssigneeIds } from "@/lib/externalActivityUtils";
 import {
   Pencil,
   X,
@@ -95,6 +96,10 @@ interface ExternalActivityDetailDialogProps {
     memberIds: string[]
   ) => Promise<{ success: boolean }>;
   onSwitchToGroup?: (activityId: string) => Promise<{ success: boolean }>;
+  onUpdateRounds?: (
+    activityId: string,
+    rounds: ExternalCompetitionRound[]
+  ) => Promise<{ success: boolean; error?: string }>;
 }
 
 interface MemberDraft {
@@ -122,134 +127,6 @@ function formatDeadlineVi(val?: string): string {
   return `${parts[2]}/${parts[1]}/${parts[0]}${timePart && timePart !== "23:59" ? ` · ${timePart}` : ""}`;
 }
 
-/**
- * Popover chọn 1 hoặc nhiều thành viên (1 chạm, có sẵn "Cả nhóm" / "Bỏ chọn")
- */
-function MultiAssigneePicker({
-  members,
-  selectedIds,
-  onChange,
-  emptyLabel = "Giao việc",
-  size = "md",
-  title = "Chọn người phụ trách",
-}: {
-  members: ExternalActivityMember[];
-  selectedIds: string[];
-  onChange: (nextIds: string[]) => void;
-  emptyLabel?: string;
-  size?: "sm" | "md";
-  title?: string;
-}) {
-  const [open, setOpen] = useState(false);
-  const compactText = formatAssigneesCompact(selectedIds, members);
-  const allSelected = members.length > 0 && selectedIds.length === members.length;
-
-  const toggleMember = (id: string) => {
-    if (selectedIds.includes(id)) {
-      onChange(selectedIds.filter((x) => x !== id));
-    } else {
-      onChange([...selectedIds, id]);
-    }
-  };
-
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          className={cn(
-            "inline-flex items-center gap-1 rounded-md border transition-colors shrink-0 cursor-pointer max-w-[140px]",
-            size === "sm" ? "h-6 px-1.5 text-[10px]" : "h-8 px-2 text-[11px]",
-            selectedIds.length > 0
-              ? "border-primary/45 bg-primary/10 text-foreground font-medium hover:border-primary"
-              : "border-border/80 bg-background text-muted-foreground hover:text-foreground hover:bg-muted"
-          )}
-          title={
-            selectedIds.length > 0
-              ? `${title}: ${members
-                  .filter((m) => selectedIds.includes(m.id))
-                  .map((m) => m.name)
-                  .join(", ")}`
-              : title
-          }
-          aria-label={title}
-        >
-          <Users className={cn("shrink-0", size === "sm" ? "h-2.5 w-2.5" : "h-3 w-3", selectedIds.length > 0 ? "text-primary" : "text-muted-foreground")} />
-          <span className="truncate">{compactText || emptyLabel}</span>
-        </button>
-      </PopoverTrigger>
-      <PopoverContent
-        align="end"
-        className="w-60 p-2 rounded-lg border border-border/80 bg-card shadow-lg space-y-1.5 z-50"
-      >
-        <div className="flex items-center justify-between gap-1 pb-1.5 border-b border-border/60">
-          <span className="text-[11px] font-semibold text-muted-foreground">
-            Phân công ({selectedIds.length}/{members.length})
-          </span>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() =>
-                onChange(allSelected ? [] : members.map((m) => m.id))
-              }
-              className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-muted hover:bg-primary/15 hover:text-primary text-foreground transition-colors cursor-pointer"
-            >
-              {allSelected ? "Bỏ hết" : "Cả nhóm"}
-            </button>
-            {selectedIds.length > 0 && !allSelected && (
-              <button
-                type="button"
-                onClick={() => onChange([])}
-                className="px-1.5 py-0.5 rounded text-[10px] font-medium text-muted-foreground hover:text-rose-500 transition-colors cursor-pointer"
-              >
-                Xóa
-              </button>
-            )}
-          </div>
-        </div>
-
-        <div className="max-h-48 overflow-y-auto space-y-0.5">
-          {members.map((m) => {
-            const checked = selectedIds.includes(m.id);
-            return (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => toggleMember(m.id)}
-                className={cn(
-                  "w-full px-2 py-1.5 rounded-md text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer text-left",
-                  checked
-                    ? "bg-primary/12 text-foreground font-semibold"
-                    : "hover:bg-muted text-foreground/85"
-                )}
-              >
-                <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                  <span className="truncate">{m.name}</span>
-                  {m.isCurrentUser && (
-                    <span className="px-1 py-0.2 rounded-xs bg-[#C6FF33] text-[#7D39EB] text-[9.5px] font-semibold shrink-0">
-                      Tôi
-                    </span>
-                  )}
-                </div>
-                <span
-                  className={cn(
-                    "h-4 w-4 rounded-xs border flex items-center justify-center shrink-0",
-                    checked
-                      ? "bg-[#C6FF33] border-[#C6FF33] text-[#7D39EB]"
-                      : "border-border/80 bg-background"
-                  )}
-                >
-                  {checked && <Check className="h-3 w-3 stroke-[3]" />}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </PopoverContent>
-    </Popover>
-  );
-}
-
 export function ExternalActivityDetailDialog({
   open,
   onOpenChange,
@@ -265,10 +142,17 @@ export function ExternalActivityDetailDialog({
   onRemoveMember,
   onAssignTask,
   onSwitchToGroup,
+  onUpdateRounds,
 }: ExternalActivityDetailDialogProps) {
   const [activeTab, setActiveTab] = useState<"tasks" | "members">("tasks");
   const [memberFilterId, setMemberFilterId] = useState<string>("ALL");
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
+
+  // Thêm nhanh 1 vòng thi ngay trong Pop-up chi tiết (cho phân loại Cuộc thi)
+  const [showAddRoundBar, setShowAddRoundBar] = useState(false);
+  const [newRoundName, setNewRoundName] = useState("");
+  const [newRoundDeadline, setNewRoundDeadline] = useState<string | undefined>(undefined);
+  const [savingRound, setSavingRound] = useState(false);
 
   // Thanh nhập nhanh 1 dòng (Quick-Add) + tùy chọn chi tiết mở rộng
   const [taskTitle, setTaskTitle] = useState("");
@@ -534,10 +418,18 @@ export function ExternalActivityDetailDialog({
             <div>
               <div className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
                 <CalendarClock className="h-3.5 w-3.5" />
-                <span>Hạn tổng</span>
+                <span>{activity.category === "competition" ? "Vòng sắp tới" : "Hạn tổng"}</span>
               </div>
-              <div className="mt-1 text-sm font-mono tabular-nums font-semibold text-foreground">
-                {formatDeadlineVi(activity.deadline)}
+              <div className="mt-1 text-sm font-mono tabular-nums font-semibold text-foreground truncate">
+                {(() => {
+                  if (activity.category === "competition") {
+                    const activeRound = getCompetitionActiveRound(activity.rounds);
+                    if (activeRound) {
+                      return `${activeRound.round.name}${activeRound.round.deadline ? ` · ${formatDeadlineVi(activeRound.round.deadline)}` : ""}`;
+                    }
+                  }
+                  return formatDeadlineVi(activity.deadline);
+                })()}
               </div>
             </div>
 
@@ -561,6 +453,196 @@ export function ExternalActivityDetailDialog({
               </div>
             </div>
           </div>
+
+          {/* Dải mốc các vòng thi gọn (chỉ hiện cho phân loại Cuộc thi) */}
+          {activity.category === "competition" && (() => {
+            const sortedRounds = sortCompetitionRounds(activity.rounds);
+            const activeRoundInfo = getCompetitionActiveRound(activity.rounds);
+            const nowTs = Date.now();
+
+            const handleQuickAddRound = async (e: React.FormEvent) => {
+              e.preventDefault();
+              if (!onUpdateRounds || savingRound) return;
+              const nameText = newRoundName.trim() || `Vòng ${sortedRounds.length + 1}`;
+              setSavingRound(true);
+              const nextRounds: ExternalCompetitionRound[] = [
+                ...(activity.rounds || []),
+                {
+                  id: `round-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+                  name: nameText,
+                  deadline: newRoundDeadline || undefined,
+                },
+              ];
+              const res = await onUpdateRounds(activity.id, nextRounds);
+              setSavingRound(false);
+              if (res.success) {
+                setNewRoundName("");
+                setNewRoundDeadline(undefined);
+                setShowAddRoundBar(false);
+                toast.success(`Đã thêm ${nameText}`);
+              }
+            };
+
+            const handleRemoveRoundInline = async (roundId: string) => {
+              if (!onUpdateRounds) return;
+              const nextRounds = (activity.rounds || []).filter((r) => r.id !== roundId);
+              await onUpdateRounds(activity.id, nextRounds);
+            };
+
+            const handleToggleRoundCompleted = async (roundId: string) => {
+              if (!onUpdateRounds) return;
+              const nowIso = new Date().toISOString();
+              const nextRounds = (activity.rounds || []).map((r) =>
+                r.id === roundId
+                  ? { ...r, completed: !r.completed, updatedAt: nowIso }
+                  : r
+              );
+              await onUpdateRounds(activity.id, nextRounds);
+            };
+
+            return (
+              <div className="pb-3 border-b border-border/60 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                    <Flag className="h-3.5 w-3.5" />
+                    <span>Các vòng thi</span>
+                    <span className="font-mono tabular-nums text-[11px] text-muted-foreground/80">
+                      {sortedRounds.length}
+                    </span>
+                  </div>
+                  {onUpdateRounds && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      onClick={() => {
+                        setShowAddRoundBar((v) => {
+                          const nextOpen = !v;
+                          if (nextOpen) {
+                            setNewRoundName(`Vòng ${sortedRounds.length + 1}`);
+                            setNewRoundDeadline(undefined);
+                          }
+                          return nextOpen;
+                        });
+                      }}
+                      className="h-7 w-7 rounded-md border-border/80 bg-background hover:bg-muted shrink-0 cursor-pointer"
+                      title={showAddRoundBar ? "Đóng" : "Thêm vòng thi nhanh"}
+                      aria-label={showAddRoundBar ? "Đóng" : "Thêm vòng thi nhanh"}
+                    >
+                      {showAddRoundBar ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+                    </Button>
+                  )}
+                </div>
+
+                {sortedRounds.length > 0 ? (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {sortedRounds.map((round) => {
+                      const isActive = activeRoundInfo?.isUpcoming && activeRoundInfo.round.id === round.id;
+                      const roundTs = round.deadline
+                        ? round.deadline.includes("T")
+                          ? new Date(round.deadline).getTime()
+                          : new Date(`${round.deadline}T23:59:59`).getTime()
+                        : null;
+                      const isPast = roundTs !== null && !Number.isNaN(roundTs) && roundTs < nowTs;
+                      const isDoneRound = Boolean(round.completed);
+
+                      return (
+                        <div
+                          key={round.id}
+                          className={cn(
+                            "group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs transition-colors",
+                            isDoneRound
+                              ? "border-border/50 bg-muted/25 text-muted-foreground"
+                              : isActive
+                              ? "border-primary/60 bg-primary/10 text-foreground font-semibold"
+                              : isPast
+                              ? "border-border/50 bg-muted/25 text-muted-foreground"
+                              : "border-border/70 bg-background text-foreground"
+                          )}
+                        >
+                          {onUpdateRounds && (
+                            <button
+                              type="button"
+                              onClick={() => handleToggleRoundCompleted(round.id)}
+                              className={cn(
+                                "h-3.5 w-3.5 rounded-xs border flex items-center justify-center shrink-0 transition-colors cursor-pointer",
+                                isDoneRound
+                                  ? "bg-[#C6FF33] border-[#C6FF33] text-[#7D39EB]"
+                                  : "border-border hover:border-foreground/50 bg-background"
+                              )}
+                              title={isDoneRound ? "Đánh dấu chưa xong vòng" : "Đánh dấu hoàn thành vòng"}
+                              aria-label={`Đánh dấu hoàn thành ${round.name}`}
+                            >
+                              {isDoneRound && <Check className="h-2.5 w-2.5 stroke-[3]" />}
+                            </button>
+                          )}
+                          <span className={cn((isPast || isDoneRound) && "line-through decoration-muted-foreground/50")}>
+                            {round.name}
+                          </span>
+                          {round.deadline && (
+                            <span className="font-mono tabular-nums text-[11px] text-muted-foreground">
+                              · {formatDeadlineVi(round.deadline)}
+                            </span>
+                          )}
+                          {onUpdateRounds && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveRoundInline(round.id)}
+                              className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-opacity cursor-pointer ml-0.5"
+                              title="Xóa vòng"
+                              aria-label={`Xóa ${round.name}`}
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    Chưa có mốc vòng thi nào
+                  </p>
+                )}
+
+                <AnimatePresence initial={false}>
+                  {showAddRoundBar && onUpdateRounds && (
+                    <motion.form
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto" }}
+                      exit={{ opacity: 0, height: 0 }}
+                      transition={{ duration: 0.14, ease: EASE_OUT_EXPO }}
+                      onSubmit={handleQuickAddRound}
+                      className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1"
+                    >
+                      <Input
+                        value={newRoundName}
+                        onChange={(e) => setNewRoundName(e.target.value)}
+                        placeholder={`Vòng ${sortedRounds.length + 1}`}
+                        className="w-full sm:w-36 h-9 rounded-md text-xs font-medium bg-background border-border/80"
+                        autoFocus
+                      />
+                      <div className="flex-1 min-w-0">
+                        <DateTimePicker
+                          value={newRoundDeadline}
+                          onChange={setNewRoundDeadline}
+                          placeholder="Thời gian / Hạn nộp"
+                          className="h-9 text-xs"
+                        />
+                      </div>
+                      <Button
+                        type="submit"
+                        disabled={savingRound}
+                        className="h-9 px-3 rounded-md bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33] text-xs font-semibold shrink-0 cursor-pointer"
+                      >
+                        Lưu
+                      </Button>
+                    </motion.form>
+                  )}
+                </AnimatePresence>
+              </div>
+            );
+          })()}
 
           {/* Liên kết nhanh & Ghi chú */}
           {(activity.driveUrl || activity.referenceUrl || activity.notes) && (
@@ -976,7 +1058,7 @@ export function ExternalActivityDetailDialog({
                   />
 
                   {isGroupMode && members.length > 0 && (
-                    <MultiAssigneePicker
+                    <ExternalMultiAssigneePicker
                       members={members}
                       selectedIds={taskAssigneeIds}
                       onChange={setTaskAssigneeIds}
@@ -1216,7 +1298,7 @@ export function ExternalActivityDetailDialog({
 
                         <div className="flex items-center gap-1 shrink-0">
                           {isGroupMode && members.length > 0 && onAssignTask && (
-                            <MultiAssigneePicker
+                            <ExternalMultiAssigneePicker
                               members={members}
                               selectedIds={taskAssignIds}
                               onChange={(ids) => onAssignTask(activity.id, task.id, ids)}

@@ -6,8 +6,10 @@ import {
   ExternalActivityFormData,
   ExternalActivityMember,
   ExternalActivityTask,
+  ExternalCompetitionRound,
   ExternalTaskStatus,
   GroupMemberRole,
+  getCompetitionActiveRound,
 } from "@/lib/types";
 import { supabase } from "@/lib/supabase";
 import { GOOGLE_PULLED_EVENT, notifyGoogleTasksChanged } from "@/hooks/useGoogleAutoSync";
@@ -25,6 +27,7 @@ function mapRowToActivity(row: any): ExternalActivity {
     participationMode: row.participation_mode || row.participationMode || "individual",
     status: row.status || "active",
     deadline: row.deadline || undefined,
+    rounds: Array.isArray(row.rounds) ? row.rounds : [],
     organizer: row.organizer || undefined,
     driveUrl: row.drive_url || row.driveUrl || undefined,
     referenceUrl: row.reference_url || row.referenceUrl || undefined,
@@ -45,6 +48,7 @@ function mapActivityToRow(act: ExternalActivity) {
     participation_mode: act.participationMode || "individual",
     status: act.status,
     deadline: act.deadline || null,
+    rounds: act.rounds || [],
     organizer: act.organizer?.trim() || null,
     drive_url: act.driveUrl?.trim() || null,
     reference_url: act.referenceUrl?.trim() || null,
@@ -189,12 +193,25 @@ export function useExternalActivities() {
         return { success: false, error: "Vui lòng nhập tên hoạt động." };
       }
 
+      const normalizedRounds: ExternalCompetitionRound[] = Array.isArray(formData.rounds)
+        ? formData.rounds.filter((r) => r.name.trim() || r.deadline)
+        : [];
+      const activeRound =
+        formData.category === "competition"
+          ? getCompetitionActiveRound(normalizedRounds)
+          : null;
+
       const newActivity: ExternalActivity = {
         ...formData,
         id: `ext-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
         code,
         name: formData.name.trim(),
         participationMode: formData.participationMode || "individual",
+        deadline:
+          formData.category === "competition"
+            ? activeRound?.round.deadline || undefined
+            : formData.deadline,
+        rounds: formData.category === "competition" ? normalizedRounds : [],
         members: Array.isArray(formData.members) ? formData.members : [],
         tasks: Array.isArray(formData.tasks) ? formData.tasks : [],
         createdAt: new Date().toISOString(),
@@ -209,9 +226,13 @@ export function useExternalActivities() {
           const row = mapActivityToRow(newActivity);
           const { error } = await supabase.from("external_activities").insert([row]);
           if (error) {
-            // Fallback tương thích ngược nếu người dùng chưa kịp chạy ALTER TABLE thêm 2 cột mới
-            if (error.message?.includes("participation_mode") || error.message?.includes("members")) {
-              const { participation_mode: _pm, members: _m, ...legacyRow } = row;
+            // Fallback tương thích ngược nếu người dùng chưa kịp chạy ALTER TABLE thêm cột mới
+            if (
+              error.message?.includes("participation_mode") ||
+              error.message?.includes("members") ||
+              error.message?.includes("rounds")
+            ) {
+              const { participation_mode: _pm, members: _m, rounds: _r, ...legacyRow } = row;
               await supabase.from("external_activities").insert([legacyRow]);
             } else {
               console.error("Supabase insert external_activities error:", error);
@@ -234,9 +255,28 @@ export function useExternalActivities() {
       let updatedTarget: ExternalActivity | null = null;
       const next = activities.map((act) => {
         if (act.id !== id) return act;
+        const nextCategory = updates.category ?? act.category;
+        const nextRounds =
+          updates.rounds !== undefined
+            ? updates.rounds.filter((r) => r.name.trim() || r.deadline)
+            : act.rounds || [];
+        const activeRound =
+          nextCategory === "competition"
+            ? getCompetitionActiveRound(nextRounds)
+            : null;
+        const nextDeadline =
+          nextCategory === "competition"
+            ? activeRound?.round.deadline || undefined
+            : updates.deadline !== undefined
+            ? updates.deadline
+            : act.deadline;
+
         updatedTarget = {
           ...act,
           ...updates,
+          category: nextCategory,
+          deadline: nextDeadline,
+          rounds: nextCategory === "competition" ? nextRounds : [],
           code: updates.code ? updates.code.trim().toUpperCase().slice(0, 10) : act.code,
           name: updates.name ? updates.name.trim() : act.name,
           updatedAt: new Date().toISOString(),
@@ -257,11 +297,16 @@ export function useExternalActivities() {
             .from("external_activities")
             .update(row)
             .eq("id", id);
-          if (error && (error.message?.includes("participation_mode") || error.message?.includes("members"))) {
-            const { participation_mode: _pm, members: _m, ...legacyRow } = row;
+          if (
+            error &&
+            (error.message?.includes("participation_mode") ||
+              error.message?.includes("members") ||
+              error.message?.includes("rounds"))
+          ) {
+            const { participation_mode: _pm, members: _m, rounds: _r, ...legacyRow } = row;
             await supabase.from("external_activities").update(legacyRow).eq("id", id);
             setErrorMessage(
-              "Bảng external_activities trên Supabase chưa có cột participation_mode / members. Đang lưu tạm cục bộ — vui lòng chạy lệnh ALTER TABLE trên Supabase SQL Editor."
+              "Bảng external_activities trên Supabase chưa có cột mới (rounds). Đang lưu tạm cục bộ — vui lòng chạy lệnh ALTER TABLE trên Supabase SQL Editor."
             );
           }
         } catch {}

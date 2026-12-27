@@ -8,6 +8,7 @@ import {
   ExternalActivityStatus,
   ExternalParticipationMode,
   EXTERNAL_ACTIVITY_CATEGORIES,
+  getCompetitionActiveRound,
 } from "@/lib/types";
 import { Folder, ExternalLink, Tag, Activity, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -33,6 +34,13 @@ function formatDateShort(val?: string): string {
   const parts = val.slice(0, 10).split("-");
   if (parts.length !== 3) return val;
   return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
+function formatDayMonth(val?: string): string {
+  if (!val) return "";
+  const parts = val.slice(0, 10).split("-");
+  if (parts.length !== 3) return val;
+  return `${parts[2]}/${parts[1]}`;
 }
 
 export function ExternalActivitiesSection({
@@ -292,9 +300,31 @@ export function ExternalActivitiesSection({
                     </div>
                   </div>
 
-                  {/* Hạn tổng */}
-                  <div className="md:col-span-2 text-xs font-mono tabular-nums text-muted-foreground">
-                    {formatDateShort(act.deadline)}
+                  {/* Hạn tổng / Vòng thi sắp tới */}
+                  <div className="md:col-span-2 text-xs font-mono tabular-nums text-muted-foreground truncate">
+                    {(() => {
+                      if (act.category === "competition") {
+                        const activeRound = getCompetitionActiveRound(act.rounds);
+                        if (activeRound) {
+                          const dm = formatDayMonth(activeRound.round.deadline);
+                          return (
+                            <span
+                              className={cn(
+                                "truncate",
+                                activeRound.allPast
+                                  ? "text-muted-foreground/70"
+                                  : "text-foreground font-medium"
+                              )}
+                              title={`${activeRound.round.name}${dm ? ` · ${formatDateShort(activeRound.round.deadline)}` : ""}`}
+                            >
+                              {activeRound.round.name}
+                              {dm ? ` · ${dm}` : ""}
+                            </span>
+                          );
+                        }
+                      }
+                      return formatDateShort(act.deadline);
+                    })()}
                   </div>
 
                   {/* Liên kết nhanh (ngăn nổi bọt sự kiện click dòng) */}

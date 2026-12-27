@@ -417,18 +417,29 @@ export function useStudyPlans() {
   // Cập nhật trạng thái nhiệm vụ (dành cho Kéo - Thả Kanban và Checkbox)
   const updateTaskStatus = async (id: string, newStatus: StudyTaskStatus): Promise<boolean> => {
     const isCompleted = newStatus === "completed";
-    const completedAt = isCompleted ? new Date().toISOString() : undefined;
+    const nowIso = new Date().toISOString();
+    const completedAt = isCompleted ? nowIso : undefined;
 
-    // Cập nhật Supabase
+    // Cập nhật Supabase (ghi updated_at để Last-write-wins với Google Tasks chính xác, fallback nếu DB chưa có cột)
     if (supabase && isSupabaseActive) {
       try {
-        await supabase
+        const { error } = await supabase
           .from("study_tasks")
           .update({
             status: newStatus,
             completed_at: isCompleted ? completedAt : null,
+            updated_at: nowIso,
           })
           .eq("id", id);
+        if (error && error.message?.includes("updated_at")) {
+          await supabase
+            .from("study_tasks")
+            .update({
+              status: newStatus,
+              completed_at: isCompleted ? completedAt : null,
+            })
+            .eq("id", id);
+        }
       } catch (err) {
         console.error("Lỗi khi update status trên Supabase:", err);
       }

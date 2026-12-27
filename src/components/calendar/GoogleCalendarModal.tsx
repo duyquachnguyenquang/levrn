@@ -223,7 +223,7 @@ export function GoogleCalendarModal({
 
           {/* Hàng 1: 'Trạng thái' bên trái, 'Đã kết nối' / 'Chưa kết nối' bên phải */}
           <div className="flex items-center justify-between py-0.5">
-            <Label className="flex items-center text-[11px] font-bold text-muted-foreground">
+            <Label className="flex items-center text-xs font-medium text-muted-foreground">
               <ShieldCheck className="w-3.5 h-3.5 mr-1.5" />
               Trạng thái
             </Label>
@@ -241,7 +241,7 @@ export function GoogleCalendarModal({
 
           {/* Hàng 2: 'Tài khoản Google' bên trái, email người dùng bên phải */}
           <div className="flex items-center justify-between py-1.5 border-t border-border/50">
-            <Label className="flex items-center text-[11px] font-bold text-muted-foreground">
+            <Label className="flex items-center text-xs font-medium text-muted-foreground">
               <Mail className="w-3.5 h-3.5 mr-1.5" />
               Tài khoản Google
             </Label>

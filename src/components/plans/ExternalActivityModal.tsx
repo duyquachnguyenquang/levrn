@@ -18,8 +18,10 @@ import {
   ExternalActivityFormData,
   ExternalActivityMember,
   ExternalActivityStatus,
+  ExternalCompetitionRound,
   ExternalParticipationMode,
   EXTERNAL_ACTIVITY_CATEGORIES,
+  getCompetitionActiveRound,
 } from "@/lib/types";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import {
@@ -35,6 +37,9 @@ import {
   X,
   AlertCircle,
   Users,
+  Flag,
+  Plus,
+  Trash2,
 } from "lucide-react";
 
 interface ExternalActivityModalProps {
@@ -60,6 +65,7 @@ export function ExternalActivityModal({
     useState<ExternalParticipationMode>("individual");
   const [status, setStatus] = useState<ExternalActivityStatus>("active");
   const [deadline, setDeadline] = useState<string | undefined>(undefined);
+  const [rounds, setRounds] = useState<ExternalCompetitionRound[]>([]);
   const [organizer, setOrganizer] = useState("");
   const [driveUrl, setDriveUrl] = useState("");
   const [referenceUrl, setReferenceUrl] = useState("");
@@ -79,6 +85,22 @@ export function ExternalActivityModal({
       setParticipationMode(initialData.participationMode || "individual");
       setStatus(initialData.status || "active");
       setDeadline(initialData.deadline);
+      if (initialData.category === "competition") {
+        const existingRounds = Array.isArray(initialData.rounds) ? initialData.rounds : [];
+        setRounds(
+          existingRounds.length > 0
+            ? existingRounds
+            : [
+                {
+                  id: `round-${Date.now().toString(36)}-1`,
+                  name: "Vòng 1",
+                  deadline: initialData.deadline,
+                },
+              ]
+        );
+      } else {
+        setRounds([]);
+      }
       setOrganizer(initialData.organizer || "");
       setDriveUrl(initialData.driveUrl || "");
       setReferenceUrl(initialData.referenceUrl || "");
@@ -90,12 +112,57 @@ export function ExternalActivityModal({
       setParticipationMode("individual");
       setStatus("active");
       setDeadline(undefined);
+      setRounds([]);
       setOrganizer("");
       setDriveUrl("");
       setReferenceUrl("");
       setNotes("");
     }
   }, [open, initialData]);
+
+  const isCompetition = category === "competition";
+
+  const handleCategoryChange = (nextCategory: ExternalActivityCategory) => {
+    setCategory(nextCategory);
+    if (nextCategory === "competition" && rounds.length === 0) {
+      setRounds([
+        {
+          id: `round-${Date.now().toString(36)}-1`,
+          name: "Vòng 1",
+          deadline: deadline,
+        },
+      ]);
+    }
+  };
+
+  const handleAddRound = () => {
+    setRounds((prev) => [
+      ...prev,
+      {
+        id: `round-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+        name: `Vòng ${prev.length + 1}`,
+        deadline: undefined,
+      },
+    ]);
+  };
+
+  const handleUpdateRound = (
+    roundId: string,
+    patch: Partial<Pick<ExternalCompetitionRound, "name" | "deadline">>
+  ) => {
+    setRounds((prev) =>
+      prev.map((r) => (r.id === roundId ? { ...r, ...patch } : r))
+    );
+  };
+
+  const handleRemoveRound = (roundId: string) => {
+    setRounds((prev) => {
+      const next = prev.filter((r) => r.id !== roundId);
+      return next.length > 0
+        ? next
+        : [{ id: `round-${Date.now().toString(36)}-1`, name: "Vòng 1", deadline: undefined }];
+    });
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -126,6 +193,19 @@ export function ExternalActivityModal({
       ];
     }
 
+    const cleanedRounds: ExternalCompetitionRound[] = isCompetition
+      ? rounds
+          .map((r, idx) => ({
+            id: r.id,
+            name: r.name.trim() || `Vòng ${idx + 1}`,
+            deadline: r.deadline || undefined,
+          }))
+          .filter((r) => r.deadline || r.name)
+      : [];
+    const activeRound = isCompetition
+      ? getCompetitionActiveRound(cleanedRounds)
+      : null;
+
     setSaving(true);
     const res = await onSubmit({
       code: code.trim().toUpperCase(),
@@ -133,7 +213,8 @@ export function ExternalActivityModal({
       category,
       participationMode,
       status,
-      deadline,
+      deadline: isCompetition ? activeRound?.round.deadline : deadline,
+      rounds: isCompetition ? cleanedRounds : [],
       organizer: organizer.trim() || undefined,
       driveUrl: driveUrl.trim() || undefined,
       referenceUrl: referenceUrl.trim() || undefined,
@@ -218,7 +299,7 @@ export function ExternalActivityModal({
               </Label>
               <select
                 value={category}
-                onChange={(e) => setCategory(e.target.value as ExternalActivityCategory)}
+                onChange={(e) => handleCategoryChange(e.target.value as ExternalActivityCategory)}
                 className="w-full h-10 px-3 rounded-md border border-border/80 bg-background text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 {Object.values(EXTERNAL_ACTIVITY_CATEGORIES).map((cat) => (
@@ -261,33 +342,106 @@ export function ExternalActivityModal({
             </div>
           </div>
 
-          {/* Hàng 3: Hạn tổng & GV hướng dẫn / Đơn vị */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-                <CalendarClock className="h-3.5 w-3.5 text-muted-foreground" />
-                <span>Hạn chót tổng</span>
-              </Label>
-              <DateTimePicker
-                value={deadline}
-                onChange={setDeadline}
-                placeholder="Chọn hạn tổng"
-              />
-            </div>
+          {/* Hàng 3: Các vòng thi (khi là Cuộc thi) hoặc Hạn chót tổng + GV hướng dẫn / Đơn vị */}
+          {isCompetition ? (
+            <>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                    <Flag className="h-3.5 w-3.5 text-muted-foreground" />
+                    <span>Các vòng thi</span>
+                  </Label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    onClick={handleAddRound}
+                    className="h-7 w-7 rounded-md border-border/80 bg-background hover:bg-muted shrink-0 cursor-pointer"
+                    title="Thêm vòng thi"
+                    aria-label="Thêm vòng thi"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
 
-            <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-                <UserCheck className="h-3.5 w-3.5 text-muted-foreground" />
-                <span>GV hướng dẫn / Đơn vị</span>
-              </Label>
-              <Input
-                value={organizer}
-                onChange={(e) => setOrganizer(e.target.value)}
-                placeholder="VD: TS. Nguyễn Văn A / Khoa Kinh tế"
-                className="h-10 rounded-md text-xs"
-              />
+                <div className="space-y-2">
+                  {rounds.map((round, idx) => (
+                    <div key={round.id} className="flex items-center gap-2 w-full">
+                      <Input
+                        value={round.name}
+                        onChange={(e) =>
+                          handleUpdateRound(round.id, { name: e.target.value })
+                        }
+                        placeholder={`Vòng ${idx + 1}`}
+                        className="w-32 sm:w-40 shrink-0 h-9 rounded-md text-xs font-medium bg-background border-border/80"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <DateTimePicker
+                          value={round.deadline}
+                          onChange={(val) =>
+                            handleUpdateRound(round.id, { deadline: val })
+                          }
+                          placeholder="Thời gian / Hạn nộp"
+                          className="h-9 text-xs"
+                        />
+                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleRemoveRound(round.id)}
+                        className="h-9 w-9 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0 cursor-pointer"
+                        title="Xóa vòng"
+                        aria-label="Xóa vòng"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                  <UserCheck className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span>Đơn vị tổ chức / GV hướng dẫn</span>
+                </Label>
+                <Input
+                  value={organizer}
+                  onChange={(e) => setOrganizer(e.target.value)}
+                  placeholder="VD: Khoa Kinh tế / BTC Cuộc thi..."
+                  className="h-10 rounded-md text-xs"
+                />
+              </div>
+            </>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                  <CalendarClock className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span>Hạn chót tổng</span>
+                </Label>
+                <DateTimePicker
+                  value={deadline}
+                  onChange={setDeadline}
+                  placeholder="Chọn hạn tổng"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                  <UserCheck className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span>GV hướng dẫn / Đơn vị</span>
+                </Label>
+                <Input
+                  value={organizer}
+                  onChange={(e) => setOrganizer(e.target.value)}
+                  placeholder="VD: TS. Nguyễn Văn A / Khoa Kinh tế"
+                  className="h-10 rounded-md text-xs"
+                />
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Hàng 4: Link Drive & Link thể lệ / cổng nộp */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

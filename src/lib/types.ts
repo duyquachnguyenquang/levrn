@@ -725,6 +725,14 @@ export interface ExternalActivityTask {
   createdAt: string;
 }
 
+export interface ExternalCompetitionRound {
+  id: string;
+  name: string;             // VD: "Vòng 1", "Sơ loại", "Chung kết"
+  deadline?: string;        // Thời gian tổ chức / Hạn chót nộp bài (ISO hoặc YYYY-MM-DDTHH:mm)
+  completed?: boolean;      // Trạng thái hoàn thành (đồng bộ 2 chiều với Google Tasks)
+  updatedAt?: string;       // ISO timestamp dùng cho Last-write-wins
+}
+
 export interface ExternalActivity {
   id: string;
   code: string;             // Mã ngắn hiển thị cố định w-14 (VD: "NCKH", "CASE", "IELTS")
@@ -732,7 +740,8 @@ export interface ExternalActivity {
   category: ExternalActivityCategory;
   participationMode?: ExternalParticipationMode; // "individual" (mặc định) | "group"
   status: ExternalActivityStatus;
-  deadline?: string;        // Hạn chót tổng (YYYY-MM-DD hoặc YYYY-MM-DDTHH:mm)
+  deadline?: string;        // Hạn chót tổng (hoặc tự đồng bộ từ vòng sắp tới gần nhất nếu là Cuộc thi)
+  rounds?: ExternalCompetitionRound[]; // Danh sách các vòng thi (cho phân loại Cuộc thi)
   organizer?: string;       // GV hướng dẫn / Đơn vị tổ chức
   driveUrl?: string;        // Link Google Drive tài liệu
   referenceUrl?: string;    // Link thể lệ cuộc thi / cổng nộp bài
@@ -741,6 +750,51 @@ export interface ExternalActivity {
   tasks: ExternalActivityTask[];
   createdAt: string;
   updatedAt?: string;
+}
+
+export function sortCompetitionRounds(
+  rounds?: ExternalCompetitionRound[]
+): ExternalCompetitionRound[] {
+  if (!Array.isArray(rounds) || rounds.length === 0) return [];
+  return [...rounds].sort((a, b) => {
+    const ta = a.deadline ? new Date(a.deadline).getTime() : Number.POSITIVE_INFINITY;
+    const tb = b.deadline ? new Date(b.deadline).getTime() : Number.POSITIVE_INFINITY;
+    const va = Number.isNaN(ta) ? Number.POSITIVE_INFINITY : ta;
+    const vb = Number.isNaN(tb) ? Number.POSITIVE_INFINITY : tb;
+    return va - vb;
+  });
+}
+
+export function getCompetitionActiveRound(
+  rounds?: ExternalCompetitionRound[]
+): { round: ExternalCompetitionRound; isUpcoming: boolean; allPast: boolean } | null {
+  const sorted = sortCompetitionRounds(rounds);
+  if (sorted.length === 0) return null;
+
+  const now = Date.now();
+  const dated = sorted.filter((r) => {
+    if (!r.deadline) return false;
+    return !Number.isNaN(new Date(r.deadline).getTime());
+  });
+
+  if (dated.length === 0) {
+    return { round: sorted[0], isUpcoming: false, allPast: false };
+  }
+
+  const upcoming = dated.find((r) => {
+    if (r.completed) return false;
+    const raw = r.deadline!;
+    const ts = raw.includes("T")
+      ? new Date(raw).getTime()
+      : new Date(`${raw}T23:59:59`).getTime();
+    return ts >= now;
+  });
+
+  if (upcoming) {
+    return { round: upcoming, isUpcoming: true, allPast: false };
+  }
+
+  return { round: dated[dated.length - 1], isUpcoming: false, allPast: true };
 }
 
 export type ExternalActivityFormData = Omit<ExternalActivity, "id" | "createdAt" | "updatedAt">;
