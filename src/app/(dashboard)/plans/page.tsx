@@ -5,6 +5,10 @@ import { useSubjects } from "@/hooks/useSubjects";
 import { useStudyPlans } from "@/hooks/useStudyPlans";
 import { useGroups } from "@/hooks/useGroups";
 import { useExternalActivities } from "@/hooks/useExternalActivities";
+import { useSubjectReviews } from "@/hooks/useSubjectReviews";
+import { ReviewTabSection } from "@/components/plans/review/ReviewTabSection";
+import { ReviewSetModal } from "@/components/plans/review/ReviewSetModal";
+import { SubjectReviewSet } from "@/lib/reviewTypes";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { useAppSettings } from "@/hooks/useAppSettings";
 import { PlanHeader, PlanSectionTab } from "@/components/plans/PlanHeader";
@@ -90,6 +94,19 @@ export default function PlansPage() {
     assignActivityTask,
     refreshActivities,
   } = useExternalActivities();
+  const {
+    reviewSets,
+    isLoading: isReviewsLoading,
+    schemaNotice: reviewSchemaNotice,
+    refreshReviews,
+    createReviewSet,
+    updateReviewSet,
+    deleteReviewSet,
+    restoreRmaSeedForSubject,
+  } = useSubjectReviews(subjects);
+
+  const [reviewModalOpen, setReviewModalOpen] = useState(false);
+  const [editingReviewSet, setEditingReviewSet] = useState<SubjectReviewSet | null>(null);
 
   const { profile } = useUserProfile();
   const { settings } = useAppSettings();
@@ -107,12 +124,12 @@ export default function PlansPage() {
     [groups, detailGroupId]
   );
 
-  // Đọc ?tab=personal|groups|external khi điều hướng vào /plans
+  // Đọc ?tab=personal|groups|external|review khi điều hướng vào /plans
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     const tab = params.get("tab");
-    if (tab === "groups" || tab === "external" || tab === "personal") {
+    if (tab === "groups" || tab === "external" || tab === "personal" || tab === "review") {
       setActiveSection(tab);
     }
   }, []);
@@ -498,12 +515,17 @@ export default function PlansPage() {
   // Làm mới dữ liệu
   const handleRefresh = async () => {
     setIsRefreshing(true);
-    await Promise.all([refreshTasks(), refreshGroups(), refreshActivities()]);
+    await Promise.all([refreshTasks(), refreshGroups(), refreshActivities(), refreshReviews()]);
     setIsRefreshing(false);
   };
 
   // Mở Dialog thêm mới theo phân khu đang mở (ở Tất cả nhiệm vụ mở thẳng Modal hợp nhất 1 click)
   const handleAddNew = () => {
+    if (activeSection === "review") {
+      setEditingReviewSet(null);
+      setReviewModalOpen(true);
+      return;
+    }
     if (activeSection === "external") {
       setEditingActivity(null);
       setActivityModalOpen(true);
@@ -620,6 +642,7 @@ export default function PlansPage() {
           onChangeSection={handleChangeSection}
           groupsCount={groups.length}
           externalCount={externalActivities.length}
+          reviewCount={reviewSets.length}
           isRefreshing={isRefreshing}
           onRefresh={handleRefresh}
           onAddNew={handleAddNew}
@@ -669,6 +692,25 @@ export default function PlansPage() {
             setGroupModalOpen(true);
           }}
         />
+      ) : activeSection === "review" ? (
+        <ReviewTabSection
+          reviewSets={reviewSets}
+          subjects={subjects}
+          isLoading={isReviewsLoading}
+          schemaNotice={reviewSchemaNotice}
+          onCreateNew={() => {
+            setEditingReviewSet(null);
+            setReviewModalOpen(true);
+          }}
+          onEditConfig={(set) => {
+            setEditingReviewSet(set);
+            setReviewModalOpen(true);
+          }}
+          onDeleteSet={deleteReviewSet}
+          onRestoreRmaSeed={async (sub) => {
+            await restoreRmaSeedForSubject(sub);
+          }}
+        />
       ) : activeSection === "external" ? (
         <ExternalActivitiesSection
           activities={externalActivities}
@@ -691,6 +733,22 @@ export default function PlansPage() {
       )}
 
       {/* 4. Dialog Chỉnh sửa Nhiệm vụ Môn học */}
+      <ReviewSetModal
+        open={reviewModalOpen}
+        onOpenChange={setReviewModalOpen}
+        subjects={subjects}
+        existingSubjectIds={reviewSets.map((r) => r.subjectId)}
+        editingSet={editingReviewSet}
+        onCreate={createReviewSet}
+        onUpdateConfig={async (id, nextConfig, importedContent) => {
+          return await updateReviewSet(id, (prev) => ({
+            ...prev,
+            config: nextConfig,
+            ...(importedContent ? { content: importedContent } : {}),
+          }));
+        }}
+      />
+
       <TaskFormDialog
         open={taskDialogOpen}
         onOpenChange={setTaskDialogOpen}

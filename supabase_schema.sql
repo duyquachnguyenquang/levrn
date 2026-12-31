@@ -637,3 +637,46 @@ CREATE POLICY "Users can update own external_activities" ON public.external_acti
 DROP POLICY IF EXISTS "Users can delete own external_activities" ON public.external_activities;
 CREATE POLICY "Users can delete own external_activities" ON public.external_activities
     FOR DELETE USING (auth.uid() = user_id);
+
+-- ====================================================================
+-- 14. Bảng subject_review_sets (Kho Ôn tập đa môn & tiến độ học tập)
+-- ====================================================================
+CREATE TABLE IF NOT EXISTS public.subject_review_sets (
+    id TEXT PRIMARY KEY,
+    user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE DEFAULT auth.uid(),
+    subject_id TEXT NOT NULL,
+    subject_code VARCHAR(20) NOT NULL,
+    subject_name TEXT NOT NULL,
+    seed_key TEXT,
+    config JSONB NOT NULL DEFAULT '{}'::jsonb,
+    content JSONB NOT NULL DEFAULT '{}'::jsonb,
+    progress JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.subject_review_sets
+    ALTER COLUMN user_id SET DEFAULT auth.uid();
+
+CREATE INDEX IF NOT EXISTS idx_subject_review_sets_user_id
+    ON public.subject_review_sets (user_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_subject_review_sets_user_subject
+    ON public.subject_review_sets (user_id, subject_id);
+
+ALTER TABLE public.subject_review_sets ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Users can read own subject_review_sets" ON public.subject_review_sets;
+CREATE POLICY "Users can read own subject_review_sets" ON public.subject_review_sets
+    FOR SELECT USING (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users can insert own subject_review_sets" ON public.subject_review_sets;
+CREATE POLICY "Users can insert own subject_review_sets" ON public.subject_review_sets
+    FOR INSERT WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users can update own subject_review_sets" ON public.subject_review_sets;
+CREATE POLICY "Users can update own subject_review_sets" ON public.subject_review_sets
+    FOR UPDATE USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users can delete own subject_review_sets" ON public.subject_review_sets;
+CREATE POLICY "Users can delete own subject_review_sets" ON public.subject_review_sets
+    FOR DELETE USING (auth.uid() = user_id);

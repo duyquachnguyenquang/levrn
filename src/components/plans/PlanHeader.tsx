@@ -13,7 +13,7 @@ import { AnimatedNumber, LAYOUT_SPRING } from "@/components/ui/motion";
 import { cn } from "@/lib/utils";
 import { motion } from "motion/react";
 
-export type PlanSectionTab = "personal" | "groups" | "external";
+export type PlanSectionTab = "personal" | "groups" | "external" | "review";
 
 interface PlanHeaderProps {
   stats: {
@@ -28,6 +28,7 @@ interface PlanHeaderProps {
   onChangeSection?: (section: PlanSectionTab) => void;
   groupsCount?: number;
   externalCount?: number;
+  reviewCount?: number;
   isRefreshing: boolean;
   onRefresh: () => void;
   onAddNew: () => void;
@@ -42,6 +43,7 @@ export function PlanHeader({
   onChangeSection,
   groupsCount = 0,
   externalCount = 0,
+  reviewCount = 0,
   isRefreshing,
   onRefresh,
   onAddNew,
@@ -59,12 +61,13 @@ export function PlanHeader({
           </h2>
 
           {onChangeSection && (
-            <div className="inline-flex items-center p-0.5 rounded-md bg-muted/60 border border-border/70 shrink-0">
+            <div className="inline-flex items-center p-0.5 rounded-md bg-muted/60 border border-border/70 overflow-x-auto no-scrollbar max-w-full">
               {(
                 [
                   { key: "personal", label: "Tất cả nhiệm vụ", count: stats.totalCount },
                   { key: "groups", label: "Nhóm", count: groupsCount },
                   { key: "external", label: "Hoạt động ngoài", count: externalCount },
+                  { key: "review", label: "Ôn tập", count: reviewCount },
                 ] as const
               ).map((tab) => {
                 const isActive = activeSection === tab.key;
@@ -74,7 +77,7 @@ export function PlanHeader({
                     type="button"
                     onClick={() => onChangeSection(tab.key)}
                     className={cn(
-                      "relative px-2.5 sm:px-3 h-7 rounded-sm text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5",
+                      "relative px-2.5 sm:px-3 h-7 rounded-sm text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0",
                       isActive ? "text-[#7D39EB] font-semibold" : "text-muted-foreground hover:text-foreground"
                     )}
                   >
@@ -135,14 +138,18 @@ export function PlanHeader({
             onClick={onAddNew}
             className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-9 sm:w-9 bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33] rounded-md transition-colors duration-150 active:scale-95 shrink-0 cursor-pointer"
             title={
-              activeSection === "external"
+              activeSection === "review"
+                ? "Tạo bộ ôn tập môn học"
+                : activeSection === "external"
                 ? "Thêm hoạt động ngoài"
                 : activeSection === "groups"
                 ? "Tạo nhóm mới"
                 : "Thêm nhiệm vụ mới"
             }
             aria-label={
-              activeSection === "external"
+              activeSection === "review"
+                ? "Tạo bộ ôn tập môn học"
+                : activeSection === "external"
                 ? "Thêm hoạt động ngoài"
                 : activeSection === "groups"
                 ? "Tạo nhóm mới"

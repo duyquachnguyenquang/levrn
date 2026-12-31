@@ -170,10 +170,10 @@ Bất cứ khi nào có thay đổi trong Supabase (tạo/sửa bảng, thêm c�
 2. **Lệnh SQL:** Cung cấp câu lệnh SQL hoàn chỉnh, chuẩn xác, sẵn sàng copy & paste vào SQL Editor của Supabase.
 3. **Đồng bộ mã nguồn:** Cập nhật ngay vào file `supabase_schema.sql` trong dự án.
 
-### 2.3. Tự động Build sau khi hoàn thành tác vụ (`npm run build`)
+### 2.3. Tự động Build và Chạy Server sau khi hoàn thành tác vụ (`npm run build` & `npm start`)
 - Sau khi hoàn tất chỉnh sửa mã nguồn cho bất kỳ tác vụ nào (trừ các tác vụ chỉ đọc/hỏi đáp không sửa code), AI **BẮT BUỘC tự động chạy `npm run build`** và đảm bảo build thành công (exit code 0, không lỗi) trước khi báo cáo hoàn thành.
 - Nếu `npm run build` báo lỗi, AI phải tự sửa dứt điểm và chạy lại `npm run build` cho đến khi pass hoàn toàn.
-- **Không tự chạy `npm start` hay `npm run dev`:** Người dùng sẽ tự chạy `npm start` để mở server test sau khi nhận báo cáo.
+- **Tự động chạy `npm start` trên `http://localhost:3000`:** Ngay sau khi `npm run build` pass, AI **BẮT BUỘC tự động khởi chạy `npm start`** ở chế độ nền (daemon) trên `http://localhost:3000` (nếu cổng `3000` đang bị tiến trình cũ chiếm thì dừng tiến trình cũ trước rồi mới chạy `npm start`) để người dùng mở `http://localhost:3000` kiểm tra ngay bản build mới nhất.
 
 ### 2.4. Xoá triệt để toàn dự án khi người dùng yêu cầu bỏ tính năng/thông tin
 - Bất cứ khi nào người dùng yêu cầu xoá bỏ một tính năng, chế độ hiển thị, hay trường thông tin nào (VD: ảnh bìa, chế độ Thẻ, nút chức năng...), AI **BẮT BUỘC quét toàn bộ dự án** để tìm tất cả các nơi còn lưu dữ liệu, type, hook, state, form, modal xem/sửa, hoặc component liên quan và **cắt bỏ triệt để hết**, tuyệt đối không để sót lại ở trang khác hay pop-up chi tiết/chỉnh sửa.
