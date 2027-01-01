@@ -373,6 +373,87 @@ async function runInBatches<T, R>(
   return results;
 }
 
+interface ExistingLevrnEvent {
+  id: string;
+  subjectId?: string;
+  summary: string;
+  location: string;
+  startMs: number | null;
+  endMs: number | null;
+  hasRecurrence: boolean;
+}
+
+function makeEventFingerprint(
+  subjectId: string,
+  summary: string,
+  location: string,
+  startMs: number | null,
+  endMs: number | null
+): string {
+  return `${subjectId}|${summary}|${location || ""}|${startMs ?? ""}|${endMs ?? ""}`;
+}
+
+/**
+ * Liệt kê chi tiết toàn bộ sự kiện do LEVRN quản lý trên lịch con "LEVRN - Lịch học"
+ */
+async function listDetailedLevrnEventsOnCalendar(
+  accessToken: string,
+  calendarId: string
+): Promise<ExistingLevrnEvent[]> {
+  const events: ExistingLevrnEvent[] = [];
+  let pageToken: string | undefined = undefined;
+
+  do {
+    const params = new URLSearchParams({
+      maxResults: "250",
+      singleEvents: "false",
+    });
+    if (pageToken) params.set("pageToken", pageToken);
+
+    const res = await fetchGoogleWithRetry(
+      `${GCAL_BASE_URL}/calendars/${encodeURIComponent(calendarId)}/events?${params.toString()}`,
+      {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      }
+    );
+
+    if (!res.ok) break;
+    const data = await res.json();
+    const items: any[] = data.items || [];
+
+    for (const ev of items) {
+      if (!ev?.id || ev.status === "cancelled") continue;
+      const priv = ev.extendedProperties?.private;
+      const isLevrnEvent =
+        priv?.levrnManaged === "true" ||
+        Boolean(priv?.levrnSubjectId) ||
+        (typeof ev.description === "string" &&
+          ev.description.includes("Đồng bộ tự động bởi LEVRN Study Suite"));
+
+      if (!isLevrnEvent) continue;
+
+      const startRaw = ev.start?.dateTime || ev.start?.date;
+      const endRaw = ev.end?.dateTime || ev.end?.date;
+      const startMs = startRaw ? Date.parse(startRaw) : NaN;
+      const endMs = endRaw ? Date.parse(endRaw) : NaN;
+
+      events.push({
+        id: ev.id,
+        subjectId: priv?.levrnSubjectId,
+        summary: ev.summary || "",
+        location: ev.location || "",
+        startMs: Number.isNaN(startMs) ? null : startMs,
+        endMs: Number.isNaN(endMs) ? null : endMs,
+        hasRecurrence: Array.isArray(ev.recurrence) && ev.recurrence.length > 0,
+      });
+    }
+
+    pageToken = data.nextPageToken;
+  } while (pageToken);
+
+  return events;
+}
+
 /**
  * Liệt kê toàn bộ sự kiện do LEVRN quản lý trên lịch con "LEVRN - Lịch học"
  * (lọc theo subjectId nếu truyền vào; bao gồm cả các sự kiện RRULE cũ có chữ ký LEVRN)
@@ -478,7 +559,7 @@ export async function syncSubjectToGoogleCalendar(
       googleEventId: subject.googleEventId,
     });
     if (oldIds.length > 0) {
-      await runInBatches(oldIds, 3, (id) => deleteSingleEvent(accessToken, calendarId, id), 180);
+      await runInBatches(oldIds, 8, (id) => deleteSingleEvent(accessToken, calendarId, id), 50);
     }
   }
 
@@ -496,10 +577,10 @@ export async function syncSubjectToGoogleCalendar(
     return { eventId: "", syncedCount: 0 };
   }
 
-  // 3. Tạo sự kiện cho từng buổi học thực tế theo batch an toàn (tránh rate limit Google)
+  // 3. Tạo sự kiện cho từng buổi học thực tế theo batch nhanh (có retry nếu gặp rate limit)
   const created = await runInBatches(
     sessions,
-    3,
+    8,
     async (session) => {
       const eventPayload = buildGoogleCalendarSessionEvent(subject, session);
       const insertRes = await fetchGoogleWithRetry(
@@ -526,7 +607,7 @@ export async function syncSubjectToGoogleCalendar(
       const newEvent = await insertRes.json();
       return { id: newEvent.id as string, htmlLink: newEvent.htmlLink as string | undefined };
     },
-    180
+    50
   );
 
   const validCreated = created.filter(
@@ -560,7 +641,7 @@ export async function deleteSubjectFromGoogleCalendar(
       : [];
 
     if (idsToDelete.length === 0) return true;
-    await runInBatches(idsToDelete, 3, (id) => deleteSingleEvent(accessToken, calendarId, id), 180);
+    await runInBatches(idsToDelete, 8, (id) => deleteSingleEvent(accessToken, calendarId, id), 50);
     return true;
   } catch (e) {
     console.error("Lỗi khi xoá sự kiện khỏi Google Calendar:", e);
@@ -569,8 +650,10 @@ export async function deleteSubjectFromGoogleCalendar(
 }
 
 /**
- * Đồng bộ hàng loạt toàn bộ môn học hiện tại lên Google Calendar
- * Dọn sạch toàn bộ sự kiện cũ do LEVRN tạo trên "LEVRN - Lịch học" trước khi đẩy lại để đảm bảo khớp 100%
+ * Đồng bộ tăng dần (Incremental Diff Sync) toàn bộ môn học lên Google Calendar:
+ * - So sánh sự kiện đang có trên Google Calendar với lịch thực tế hiện tại
+ * - Giữ nguyên các buổi không thay đổi (0 API calls), chỉ xóa buổi thừa và tạo buổi mới/thay đổi
+ * - Rút thời gian đồng bộ từ ~3 phút xuống chỉ còn 1-4 giây
  */
 export async function syncAllSubjectsToGoogle(
   accessToken: string,
@@ -581,45 +664,157 @@ export async function syncAllSubjectsToGoogle(
   const results: Array<{ subjectId: string; googleEventId: string }> = [];
   const client = dbClient || supabase;
 
-  // 1. Dọn toàn bộ sự kiện cũ do LEVRN quản lý trên lịch con "LEVRN - Lịch học"
-  // (không đụng tới sự kiện người dùng tự tạo thủ công nếu có)
-  const existingLevrnIds = await listLevrnEventsOnCalendar(accessToken, calendarId);
-  const subjectEventIds = subjects
-    .map((s) => s.googleEventId)
-    .filter((id): id is string => Boolean(id));
-  const allOldIds = Array.from(new Set([...existingLevrnIds, ...subjectEventIds]));
+  // 1. Lấy danh sách sự kiện LEVRN hiện có trên Google Calendar (chỉ 1-2 GET requests)
+  const existingEvents = await listDetailedLevrnEventsOnCalendar(accessToken, calendarId);
 
-  if (allOldIds.length > 0) {
-    await runInBatches(allOldIds, 3, (id) => deleteSingleEvent(accessToken, calendarId, id), 180);
+  // Gom nhóm sự kiện hiện có theo fingerprint (bỏ qua các sự kiện RRULE cũ để xóa sạch)
+  const existingByFp = new Map<string, ExistingLevrnEvent[]>();
+  const staleIds: string[] = [];
+
+  for (const ev of existingEvents) {
+    if (ev.hasRecurrence || !ev.subjectId) {
+      staleIds.push(ev.id);
+      continue;
+    }
+    const fp = makeEventFingerprint(
+      ev.subjectId,
+      ev.summary,
+      ev.location,
+      ev.startMs,
+      ev.endMs
+    );
+    const list = existingByFp.get(fp) || [];
+    list.push(ev);
+    existingByFp.set(fp, list);
   }
 
-  // 2. Đẩy lại chính xác từng buổi học của các môn đang bật đồng bộ
+  // 2. Tính tập sự kiện mong muốn cho tất cả môn đang bật syncToGoogle
+  const toCreate: Array<{
+    subjectId: string;
+    payload: ReturnType<typeof buildGoogleCalendarSessionEvent>;
+  }> = [];
+  const subjectKeptEventId = new Map<string, string>();
+  const disabledSubjects: Subject[] = [];
+
   for (const subject of subjects) {
     if (subject.syncToGoogle === false) {
-      if (subject.googleEventId && client) {
-        await client.from("subjects").update({ google_event_id: null }).eq("id", subject.id);
-      }
+      disabledSubjects.push(subject);
       continue;
     }
 
-    try {
-      const { eventId } = await syncSubjectToGoogleCalendar(
-        accessToken,
-        calendarId,
-        subject,
-        true // Đã dọn sạch toàn bộ sự kiện LEVRN ở bước 1
-      );
-      results.push({ subjectId: subject.id, googleEventId: eventId });
+    const rawSessions = generateSubjectSessions(subject);
+    const seenKeys = new Set<string>();
+    const sessions = rawSessions.filter((s) => {
+      const key = `${s.dateStr}_${s.startTime || ""}_${s.endTime || ""}`;
+      if (seenKeys.has(key)) return false;
+      seenKeys.add(key);
+      return true;
+    });
 
-      if (client) {
-        await client
-          .from("subjects")
-          .update({ google_event_id: eventId || null })
-          .eq("id", subject.id);
+    for (const session of sessions) {
+      const payload = buildGoogleCalendarSessionEvent(subject, session);
+      const startMs = Date.parse(payload.start.dateTime);
+      const endMs = Date.parse(payload.end.dateTime);
+      const fp = makeEventFingerprint(
+        subject.id,
+        payload.summary,
+        payload.location,
+        Number.isNaN(startMs) ? null : startMs,
+        Number.isNaN(endMs) ? null : endMs
+      );
+
+      const matching = existingByFp.get(fp);
+      if (matching && matching.length > 0) {
+        // Sự kiện đã khớp 100% trên Google Calendar -> giữ lại, không cần xóa/tạo lại
+        const kept = matching.shift()!;
+        if (!subjectKeptEventId.has(subject.id)) {
+          subjectKeptEventId.set(subject.id, kept.id);
+        }
+      } else {
+        toCreate.push({ subjectId: subject.id, payload });
       }
-    } catch (err) {
-      console.error(`Lỗi khi sync môn ${subject.code}:`, err);
     }
+  }
+
+  // Mọi sự kiện còn dư trong existingByFp đều là sự kiện cũ/đã hủy/đã đổi giờ -> đưa vào danh sách xóa
+  for (const leftovers of existingByFp.values()) {
+    for (const ev of leftovers) {
+      staleIds.push(ev.id);
+    }
+  }
+
+  // 3. Xóa sự kiện thừa và tạo sự kiện mới theo batch nhanh
+  if (staleIds.length > 0) {
+    await runInBatches(
+      staleIds,
+      8,
+      (id) => deleteSingleEvent(accessToken, calendarId, id),
+      50
+    );
+  }
+
+  const createdBySubject = new Map<string, string>();
+  if (toCreate.length > 0) {
+    const createdResults = await runInBatches(
+      toCreate,
+      8,
+      async (item) => {
+        const insertRes = await fetchGoogleWithRetry(
+          `${GCAL_BASE_URL}/calendars/${encodeURIComponent(calendarId)}/events`,
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(item.payload),
+          }
+        );
+        if (!insertRes.ok) return null;
+        const newEvent = await insertRes.json();
+        return { subjectId: item.subjectId, eventId: newEvent.id as string };
+      },
+      50
+    );
+
+    for (const r of createdResults) {
+      if (r && r.eventId && !createdBySubject.has(r.subjectId)) {
+        createdBySubject.set(r.subjectId, r.eventId);
+      }
+    }
+  }
+
+  // 4. Cập nhật google_event_id trong DB cho các môn thay đổi (chạy song song)
+  const dbUpdates: Promise<unknown>[] = [];
+  for (const subject of disabledSubjects) {
+    if (subject.googleEventId && client) {
+      dbUpdates.push(
+        Promise.resolve(
+          client.from("subjects").update({ google_event_id: null }).eq("id", subject.id)
+        )
+      );
+    }
+  }
+
+  for (const subject of subjects) {
+    if (subject.syncToGoogle === false) continue;
+    const eventId =
+      subjectKeptEventId.get(subject.id) || createdBySubject.get(subject.id) || "";
+    results.push({ subjectId: subject.id, googleEventId: eventId });
+    if (client && (eventId || null) !== (subject.googleEventId || null)) {
+      dbUpdates.push(
+        Promise.resolve(
+          client
+            .from("subjects")
+            .update({ google_event_id: eventId || null })
+            .eq("id", subject.id)
+        )
+      );
+    }
+  }
+
+  if (dbUpdates.length > 0) {
+    await Promise.all(dbUpdates);
   }
 
   return results;

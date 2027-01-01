@@ -52,7 +52,7 @@ import {
   MessageCircle,
 } from "lucide-react";
 import { MarqueeText } from "@/components/ui/marquee-text";
-import { cn } from "@/lib/utils";
+import { cn, formatDeadlineVi } from "@/lib/utils";
 import { motion, AnimatePresence } from "motion/react";
 import { EASE_OUT_EXPO, AnimatedCheckbox } from "@/components/ui/motion";
 import { toast } from "sonner";
@@ -64,6 +64,11 @@ interface GroupDetailDialogProps {
   onEdit?: (group: GroupProject) => void;
   onAddMember: (groupId: string, memberData: Omit<GroupMember, "id">) => void;
   onAddMembers?: (groupId: string, membersData: Omit<GroupMember, "id">[]) => void;
+  onUpdateMember?: (
+    groupId: string,
+    memberId: string,
+    updates: { name?: string; studentId?: string; role?: GroupMemberRole }
+  ) => void;
   onUpdateMemberRole?: (groupId: string, memberId: string, role: GroupMemberRole) => void;
   onSetCurrentUserMember?: (groupId: string, memberId: string) => void;
   onRemoveMember: (groupId: string, memberId: string) => void;
@@ -90,17 +95,6 @@ function createEmptyMemberDraft(): MemberDraft {
   };
 }
 
-function formatDeadlineVi(val?: string): string {
-  if (!val) return "--";
-  const datePart = val.slice(0, 10);
-  const parts = datePart.split("-");
-  if (parts.length !== 3) return val;
-  const timePart = val.includes("T") ? val.split("T")[1].slice(0, 5) : "";
-  return `${parts[2]}/${parts[1]}/${parts[0]}${
-    timePart && timePart !== "23:59" ? ` · ${timePart}` : ""
-  }`;
-}
-
 export function GroupDetailDialog({
   open,
   onOpenChange,
@@ -108,6 +102,7 @@ export function GroupDetailDialog({
   onEdit,
   onAddMember,
   onAddMembers,
+  onUpdateMember,
   onUpdateMemberRole,
   onSetCurrentUserMember,
   onRemoveMember,
@@ -143,6 +138,37 @@ export function GroupDetailDialog({
   const [showAddMemberForm, setShowAddMemberForm] = useState(false);
   const nameInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const pendingFocusDraftIdRef = useRef<string | null>(null);
+
+  // Chỉnh sửa nhanh tại chỗ (inline) thông tin thành viên (Tên, MSSV, Vai trò)
+  const [editingMemberId, setEditingMemberId] = useState<string | null>(null);
+  const [editMemberName, setEditMemberName] = useState("");
+  const [editMemberStudentId, setEditMemberStudentId] = useState("");
+  const [editMemberRole, setEditMemberRole] = useState<GroupMemberRole>("member");
+
+  const startEditingMember = (m: GroupMember) => {
+    setEditingMemberId(m.id);
+    setEditMemberName(m.name || "");
+    setEditMemberStudentId(m.studentId || "");
+    setEditMemberRole(m.role || "member");
+  };
+
+  const cancelEditingMember = () => {
+    setEditingMemberId(null);
+    setEditMemberName("");
+    setEditMemberStudentId("");
+    setEditMemberRole("member");
+  };
+
+  const saveEditingMember = async (groupId: string, memberId: string) => {
+    if (!onUpdateMember || !editMemberName.trim()) return;
+    await onUpdateMember(groupId, memberId, {
+      name: editMemberName.trim(),
+      studentId: editMemberStudentId.trim(),
+      role: editMemberRole,
+    });
+    cancelEditingMember();
+    toast.success("Đã cập nhật thông tin thành viên");
+  };
 
   const myMemberId = useMemo(
     () => (group ? resolveGroupCurrentUserMemberId(group, profile) : undefined),
@@ -911,6 +937,67 @@ export function GroupDetailDialog({
                     getAssigneeIds(t).includes(m.id)
                   );
                   const doneTasks = assignedTasks.filter((t) => t.status === "done").length;
+                  const isEditingThis = editingMemberId === m.id;
+
+                  if (isEditingThis) {
+                    return (
+                      <form
+                        key={m.id}
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          saveEditingMember(group.id, m.id);
+                        }}
+                        className="p-2.5 rounded-md border border-primary/50 bg-muted/20 space-y-2"
+                      >
+                        <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                          <Input
+                            value={editMemberName}
+                            onChange={(e) => setEditMemberName(e.target.value)}
+                            placeholder="Họ và tên"
+                            className="sm:col-span-5 h-8 rounded-md text-xs bg-background"
+                            autoFocus
+                            required
+                          />
+                          <Input
+                            value={editMemberStudentId}
+                            onChange={(e) => setEditMemberStudentId(e.target.value)}
+                            placeholder="MSSV / Liên hệ"
+                            className="sm:col-span-4 h-8 rounded-md text-xs font-mono bg-background"
+                          />
+                          <select
+                            value={editMemberRole}
+                            onChange={(e) =>
+                              setEditMemberRole(e.target.value as GroupMemberRole)
+                            }
+                            className="sm:col-span-3 h-8 px-2 rounded-md border border-border/80 bg-background text-xs font-medium text-foreground"
+                          >
+                            <option value="leader">Trưởng nhóm</option>
+                            <option value="member">Thành viên</option>
+                            <option value="secretary">Thư ký</option>
+                          </select>
+                        </div>
+                        <div className="flex items-center justify-end gap-1.5">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={cancelEditingMember}
+                            className="h-7 px-2.5 rounded-md text-xs cursor-pointer"
+                          >
+                            Hủy
+                          </Button>
+                          <Button
+                            type="submit"
+                            size="sm"
+                            disabled={!editMemberName.trim()}
+                            className="h-7 px-2.5 rounded-md bg-[#C6FF33] hover:bg-[#b8f224] text-[#7D39EB] border border-[#C6FF33] text-xs font-semibold cursor-pointer"
+                          >
+                            Lưu
+                          </Button>
+                        </div>
+                      </form>
+                    );
+                  }
 
                   return (
                     <div
@@ -969,6 +1056,19 @@ export function GroupDetailDialog({
                             <option value="member">Thành viên</option>
                             <option value="secretary">Thư ký</option>
                           </select>
+                        )}
+                        {onUpdateMember && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => startEditingMember(m)}
+                            className="h-8 w-8 rounded-md text-muted-foreground hover:text-foreground cursor-pointer"
+                            title="Chỉnh sửa thông tin thành viên"
+                            aria-label="Chỉnh sửa thông tin thành viên"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </Button>
                         )}
                         <Button
                           type="button"

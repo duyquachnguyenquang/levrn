@@ -70,6 +70,14 @@ export function useGoogleUnifiedSync() {
 
   useEffect(() => {
     checkStatus();
+    const authSub = supabase?.auth.onAuthStateChange((_event, session) => {
+      if (session?.access_token) {
+        checkStatus();
+      }
+    });
+    return () => {
+      authSub?.data?.subscription?.unsubscribe();
+    };
   }, [checkStatus]);
 
   /**
@@ -82,9 +90,6 @@ export function useGoogleUnifiedSync() {
     success: boolean;
     pulledCount?: number;
   }> => {
-    if (!status.connected) {
-      return { connected: false, success: false };
-    }
     if (isSyncing) {
       return { connected: true, success: true };
     }
@@ -96,6 +101,27 @@ export function useGoogleUnifiedSync() {
         ...authHeaders,
         "Content-Type": "application/json",
       };
+
+      // Nếu state cục bộ chưa kịp cập nhật connected, kiểm tra lại 1 lần nhanh với server
+      let isNowConnected = status.connected;
+      if (!isNowConnected) {
+        const statusRes = await fetch("/api/calendar/google/sync", {
+          headers: authHeaders,
+        });
+        if (statusRes.ok) {
+          const sData = await statusRes.json();
+          isNowConnected = Boolean(sData.connected);
+          setStatus({
+            connected: isNowConnected,
+            isSyncEnabled: Boolean(sData.isSyncEnabled ?? true),
+            email: sData.email || null,
+          });
+        }
+      }
+
+      if (!isNowConnected) {
+        return { connected: false, success: false };
+      }
 
       // Bước 1: Kéo hoàn thành 2 chiều từ Google về trước để không ghi đè mất tick trên Google
       let pulledCount = 0;

@@ -11,7 +11,7 @@ import {
   getCompetitionActiveRound,
 } from "@/lib/types";
 import { Folder, ExternalLink, Tag, Activity, Users } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, parseDeadlineParts } from "@/lib/utils";
 import { motion } from "motion/react";
 import { AnimatedNumber, EASE_OUT_EXPO } from "@/components/ui/motion";
 import { KpiStrip } from "@/components/ui/kpi-strip";
@@ -31,14 +31,18 @@ interface ExternalActivitiesSectionProps {
 
 function formatDateShort(val?: string): string {
   if (!val) return "--";
-  const parts = val.slice(0, 10).split("-");
+  const dateStr = parseDeadlineParts(val).dateStr;
+  if (!dateStr) return val;
+  const parts = dateStr.split("-");
   if (parts.length !== 3) return val;
   return `${parts[2]}/${parts[1]}/${parts[0]}`;
 }
 
 function formatDayMonth(val?: string): string {
   if (!val) return "";
-  const parts = val.slice(0, 10).split("-");
+  const dateStr = parseDeadlineParts(val).dateStr;
+  if (!dateStr) return val;
+  const parts = dateStr.split("-");
   if (parts.length !== 3) return val;
   return `${parts[2]}/${parts[1]}`;
 }

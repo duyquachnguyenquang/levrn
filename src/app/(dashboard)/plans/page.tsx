@@ -73,6 +73,7 @@ export default function PlansPage() {
     deleteGroup,
     addMember,
     addMembers,
+    updateMember,
     updateMemberRole,
     setCurrentUserMember,
     removeMember,
@@ -93,6 +94,7 @@ export default function PlansPage() {
     toggleActivityTaskStatus,
     deleteActivityTask,
     addMembersToActivity,
+    updateActivityMember,
     updateActivityMemberRole,
     setCurrentUserActivityMember,
     removeActivityMember,
@@ -826,6 +828,7 @@ export default function PlansPage() {
           await deleteActivityTask(actId, taskId);
         }}
         onAddMembers={addMembersToActivity}
+        onUpdateMember={updateActivityMember}
         onUpdateMemberRole={updateActivityMemberRole}
         onSetCurrentUserMember={setCurrentUserActivityMember}
         onRemoveMember={removeActivityMember}
@@ -877,6 +880,7 @@ export default function PlansPage() {
         onDeleteTask={deleteGroupTask}
         onAddMember={addMember}
         onAddMembers={addMembers}
+        onUpdateMember={updateMember}
         onUpdateMemberRole={updateMemberRole}
         onSetCurrentUserMember={setCurrentUserMember}
         onRemoveMember={removeMember}

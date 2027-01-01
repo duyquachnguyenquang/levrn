@@ -423,6 +423,58 @@ export function useExternalActivities() {
     [activities, updateActivity]
   );
 
+  const updateActivityMember = useCallback(
+    async (
+      activityId: string,
+      memberId: string,
+      updates: { name?: string; studentId?: string; role?: GroupMemberRole }
+    ): Promise<{ success: boolean }> => {
+      const target = activities.find((a) => a.id === activityId);
+      if (!target) return { success: false };
+
+      let updatedMemberName: string | undefined;
+      const nextMembers = (target.members || []).map((m) => {
+        if (m.id !== memberId) return m;
+        const nextName =
+          updates.name !== undefined ? updates.name.trim() || m.name : m.name;
+        updatedMemberName = nextName;
+        return {
+          ...m,
+          name: nextName,
+          studentId:
+            updates.studentId !== undefined
+              ? updates.studentId.trim() || undefined
+              : m.studentId,
+          role: updates.role ?? m.role,
+        };
+      });
+
+      const memberNameMap = new Map(nextMembers.map((m) => [m.id, m.name]));
+      const nextTasks = (target.tasks || []).map((t) => {
+        let changed = false;
+        let assigneeName = t.assigneeName;
+        let assigneeNames = t.assigneeNames;
+        if (t.assigneeMemberId === memberId && updatedMemberName) {
+          assigneeName = updatedMemberName;
+          changed = true;
+        }
+        if (Array.isArray(t.assigneeMemberIds) && t.assigneeMemberIds.includes(memberId)) {
+          assigneeNames = t.assigneeMemberIds
+            .map((id) => memberNameMap.get(id) || "")
+            .filter(Boolean);
+          changed = true;
+        }
+        return changed ? { ...t, assigneeName, assigneeNames } : t;
+      });
+
+      return await updateActivity(activityId, {
+        members: nextMembers,
+        tasks: nextTasks,
+      });
+    },
+    [activities, updateActivity]
+  );
+
   const updateActivityMemberRole = useCallback(
     async (
       activityId: string,
@@ -569,6 +621,7 @@ export function useExternalActivities() {
     toggleActivityTaskStatus,
     deleteActivityTask,
     addMembersToActivity,
+    updateActivityMember,
     updateActivityMemberRole,
     setCurrentUserActivityMember,
     removeActivityMember,

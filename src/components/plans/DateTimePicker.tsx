@@ -33,6 +33,12 @@ function toLocalDateKey(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
+function toLocalDateTimeString(d: Date): string {
+  const h = String(d.getHours()).padStart(2, "0");
+  const min = String(d.getMinutes()).padStart(2, "0");
+  return `${toLocalDateKey(d)}T${h}:${min}`;
+}
+
 export function DateTimePicker({
   value,
   onChange,
@@ -104,10 +110,10 @@ export function DateTimePicker({
   };
 
   const handleSelectDay = (day: Date) => {
-    const h = parseInt(selectedHour, 10) || 23;
-    const m = parseInt(selectedMinute, 10) || 59;
+    const h = isAllDay ? 23 : parseInt(selectedHour, 10) || 0;
+    const m = isAllDay ? 59 : parseInt(selectedMinute, 10) || 0;
     const combined = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m);
-    onChange(combined.toISOString());
+    onChange(toLocalDateTimeString(combined));
   };
 
   const handleQuickPresetTime = (h: string, m: string) => {
@@ -121,7 +127,7 @@ export function DateTimePicker({
         parseInt(h, 10),
         parseInt(m, 10)
       );
-      onChange(updated.toISOString());
+      onChange(toLocalDateTimeString(updated));
     }
   };
 
@@ -130,12 +136,14 @@ export function DateTimePicker({
     return parsed.getHours() === 23 && parsed.getMinutes() === 59;
   });
 
-  // Đồng bộ lại isAllDay khi parsed thay đổi
+  // Đồng bộ lại isAllDay và giờ/phút khi parsed thay đổi
   useEffect(() => {
     if (parsed) {
-      if (parsed.getHours() === 23 && parsed.getMinutes() === 59) {
-        setIsAllDay(true);
-      }
+      const h = String(parsed.getHours()).padStart(2, "0");
+      const m = String(parsed.getMinutes()).padStart(2, "0");
+      setSelectedHour(h);
+      setSelectedMinute(m);
+      setIsAllDay(parsed.getHours() === 23 && parsed.getMinutes() === 59);
     }
   }, [parsed]);
 
@@ -332,7 +340,7 @@ export function DateTimePicker({
                       if (parsed) {
                         const u = new Date(parsed);
                         u.setHours(parseInt(val, 10) || 0);
-                        onChange(u.toISOString());
+                        onChange(toLocalDateTimeString(u));
                       }
                     }}
                     className="w-8 h-6 text-center text-xs rounded bg-muted/80 border border-border/70 font-bold focus:outline-none focus:ring-1 focus:ring-[#7D39EB]"
@@ -349,7 +357,7 @@ export function DateTimePicker({
                       if (parsed) {
                         const u = new Date(parsed);
                         u.setMinutes(parseInt(val, 10) || 0);
-                        onChange(u.toISOString());
+                        onChange(toLocalDateTimeString(u));
                       }
                     }}
                     className="w-8 h-6 text-center text-xs rounded bg-muted/80 border border-border/70 font-bold focus:outline-none focus:ring-1 focus:ring-[#7D39EB]"
@@ -393,10 +401,10 @@ export function DateTimePicker({
                 if (!parsed) {
                   // Gán ngày hiện tại với giờ đã chọn
                   const today = new Date();
-                  const h = parseInt(selectedHour, 10) || 23;
-                  const m = parseInt(selectedMinute, 10) || 59;
+                  const h = isAllDay ? 23 : parseInt(selectedHour, 10) || 23;
+                  const m = isAllDay ? 59 : parseInt(selectedMinute, 10) || 59;
                   const combined = new Date(today.getFullYear(), today.getMonth(), today.getDate(), h, m);
-                  onChange(combined.toISOString());
+                  onChange(toLocalDateTimeString(combined));
                 }
                 setOpen(false);
               }}

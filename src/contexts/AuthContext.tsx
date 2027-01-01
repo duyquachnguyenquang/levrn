@@ -70,6 +70,33 @@ function syncActiveUserCache(nextUserId: string | null) {
   }
 }
 
+function hasPendingOAuthCallback(): boolean {
+  if (typeof window === "undefined") return false;
+  const hash = window.location.hash || "";
+  const search = window.location.search || "";
+  return (
+    hash.includes("access_token=") ||
+    hash.includes("refresh_token=") ||
+    hash.includes("error=") ||
+    search.includes("code=")
+  );
+}
+
+function cleanOAuthUrlFragment() {
+  if (typeof window === "undefined") return;
+  const hash = window.location.hash || "";
+  if (
+    hash === "#" ||
+    hash.includes("access_token=") ||
+    hash.includes("refresh_token=") ||
+    hash.includes("expires_in=") ||
+    hash.includes("token_type=")
+  ) {
+    const cleanUrl = `${window.location.pathname}${window.location.search}`;
+    window.history.replaceState(window.history.state, "", cleanUrl);
+  }
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -81,23 +108,60 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
+    let isMounted = true;
+    const pendingOAuth = hasPendingOAuthCallback();
+    let oauthFallbackTimer: number | null = null;
+
+    if (pendingOAuth) {
+      // Fallback an toàn nếu callback OAuth thất bại hoặc bị hủy
+      oauthFallbackTimer = window.setTimeout(() => {
+        if (isMounted) setIsLoading(false);
+      }, 4500);
+    }
+
     // 1. Kiểm tra session hiện tại
     supabase.auth.getSession().then(({ data: { session } }) => {
-      syncActiveUserCache(session?.user?.id ?? null);
-      setSession(session);
-      setUser(session?.user ?? null);
-      setIsLoading(false);
+      if (!isMounted) return;
+      if (session) {
+        syncActiveUserCache(session.user?.id ?? null);
+        setSession(session);
+        setUser(session.user ?? null);
+        cleanOAuthUrlFragment();
+        if (oauthFallbackTimer) window.clearTimeout(oauthFallbackTimer);
+        setIsLoading(false);
+        return;
+      }
+
+      // Nếu URL đang chứa OAuth callback token/code, chờ onAuthStateChange hoàn tất
+      // để tránh AuthGuard chớp chuyển về /login rồi quay lại /dashboard#
+      if (!pendingOAuth) {
+        syncActiveUserCache(null);
+        setSession(null);
+        setUser(null);
+        cleanOAuthUrlFragment();
+        setIsLoading(false);
+      }
     });
 
     // 2. Lắng nghe thay đổi trạng thái xác thực
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!isMounted) return;
+      if (pendingOAuth && event === "INITIAL_SESSION" && !session) {
+        return;
+      }
       syncActiveUserCache(session?.user?.id ?? null);
       setSession(session);
       setUser(session?.user ?? null);
+      if (session || event === "SIGNED_IN" || event === "SIGNED_OUT") {
+        cleanOAuthUrlFragment();
+      }
+      if (oauthFallbackTimer) window.clearTimeout(oauthFallbackTimer);
       setIsLoading(false);
     });
 
     return () => {
+      isMounted = false;
+      if (oauthFallbackTimer) window.clearTimeout(oauthFallbackTimer);
       subscription.unsubscribe();
     };
   }, []);

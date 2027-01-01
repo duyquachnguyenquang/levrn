@@ -369,6 +369,70 @@ export function useGroups() {
     [addMembers]
   );
 
+  // Cập nhật thông tin thành viên (Tên, MSSV, Vai trò) và tự đồng bộ tên trên các đầu việc đã giao
+  const updateMember = useCallback(
+    async (
+      groupId: string,
+      memberId: string,
+      updates: { name?: string; studentId?: string; role?: GroupMemberRole }
+    ) => {
+      const updated = groups.map((g) => {
+        if (g.id !== groupId) return g;
+        let updatedMemberName: string | undefined;
+        const nextMembers = g.members.map((m) => {
+          if (m.id !== memberId) return m;
+          const nextName =
+            updates.name !== undefined ? updates.name.trim() || m.name : m.name;
+          updatedMemberName = nextName;
+          const nextRole = updates.role ?? m.role;
+          return {
+            ...m,
+            name: nextName,
+            studentId:
+              updates.studentId !== undefined
+                ? updates.studentId.trim() || undefined
+                : m.studentId,
+            role: nextRole,
+            avatarColor: isSelfGroupMember(m)
+              ? m.avatarColor
+              : nextRole === "leader"
+              ? "#7D39EB"
+              : nextRole === "secretary"
+              ? "#EC4899"
+              : "#3B82F6",
+          };
+        });
+
+        const memberNameMap = new Map(nextMembers.map((m) => [m.id, m.name]));
+        const nextTasks = (g.tasks || []).map((t) => {
+          let changed = false;
+          let assigneeName = t.assigneeName;
+          let assigneeNames = t.assigneeNames;
+          if (t.assigneeMemberId === memberId && updatedMemberName) {
+            assigneeName = updatedMemberName;
+            changed = true;
+          }
+          if (Array.isArray(t.assigneeMemberIds) && t.assigneeMemberIds.includes(memberId)) {
+            assigneeNames = t.assigneeMemberIds.map(
+              (id) => memberNameMap.get(id) || ""
+            ).filter(Boolean);
+            changed = true;
+          }
+          return changed ? { ...t, assigneeName, assigneeNames } : t;
+        });
+
+        return {
+          ...g,
+          members: nextMembers,
+          tasks: nextTasks,
+          updatedAt: new Date().toISOString(),
+        };
+      });
+      await saveGroups(updated);
+    },
+    [groups, saveGroups]
+  );
+
   // Cập nhật vai trò thành viên trong nhóm
   const updateMemberRole = useCallback(
     async (groupId: string, memberId: string, role: GroupMemberRole) => {
@@ -604,6 +668,7 @@ export function useGroups() {
     deleteGroup,
     addMember,
     addMembers,
+    updateMember,
     updateMemberRole,
     setCurrentUserMember,
     removeMember,

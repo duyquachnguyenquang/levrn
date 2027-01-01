@@ -25,18 +25,21 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Subject } from "@/lib/types";
 import { useGoogleCalendar } from "@/hooks/useGoogleCalendar";
+import { getSupabaseAuthHeaders } from "@/lib/authHeaders";
 import { cn } from "@/lib/utils";
 
 interface GoogleCalendarModalProps {
   isOpen: boolean;
   onClose: () => void;
   subjects?: Subject[];
+  onUnifiedSync?: () => Promise<{ connected: boolean; success: boolean; pulledCount?: number }>;
 }
 
 export function GoogleCalendarModal({
   isOpen,
   onClose,
   subjects = [],
+  onUnifiedSync,
 }: GoogleCalendarModalProps) {
   const {
     connected,
@@ -48,17 +51,28 @@ export function GoogleCalendarModal({
     connect,
     disconnect,
     syncAll,
+    refreshStatus,
   } = useGoogleCalendar();
 
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [localSubjects, setLocalSubjects] = useState<Subject[]>(subjects);
   const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [isTogglingAll, setIsTogglingAll] = useState(false);
+  const [isUnifiedSyncing, setIsUnifiedSyncing] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
   // Cập nhật danh sách môn học khi props thay đổi
   useEffect(() => {
     setLocalSubjects(subjects);
   }, [subjects]);
+
+  // Luôn làm mới trạng thái kết nối Google mỗi khi mở modal (tránh báo nhầm "Chưa kết nối")
+  useEffect(() => {
+    if (isOpen) {
+      setMessage(null);
+      refreshStatus();
+    }
+  }, [isOpen, refreshStatus]);
 
   const handleConnect = () => {
     setMessage(null);
@@ -77,6 +91,28 @@ export function GoogleCalendarModal({
 
   const handleSyncAll = async () => {
     setMessage(null);
+    if (onUnifiedSync) {
+      setIsUnifiedSyncing(true);
+      try {
+        const res = await onUnifiedSync();
+        if (res.success) {
+          const suffix =
+            res.pulledCount && res.pulledCount > 0
+              ? ` · Cập nhật ${res.pulledCount} nhiệm vụ từ Google`
+              : "";
+          setMessage({
+            type: "success",
+            text: `Đã đồng bộ Google Calendar & Tasks thành công${suffix}.`,
+          });
+        } else {
+          setMessage({ type: "error", text: "Không thể đồng bộ Google, vui lòng thử lại." });
+        }
+      } finally {
+        setIsUnifiedSyncing(false);
+      }
+      return;
+    }
+
     const res = await syncAll();
     if (res.success) {
       setMessage({
@@ -93,6 +129,7 @@ export function GoogleCalendarModal({
     setTogglingId(subjectId);
     setMessage(null);
 
+    const prevSubjects = localSubjects;
     // Cập nhật lạc quan (Optimistic update)
     setLocalSubjects((prev) =>
       prev.map((s) =>
@@ -107,9 +144,13 @@ export function GoogleCalendarModal({
     );
 
     try {
+      const authHeaders = await getSupabaseAuthHeaders();
       const res = await fetch("/api/calendar/google/sync", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...authHeaders,
+        },
         body: JSON.stringify({
           action: "toggle-subject",
           subjectId,
@@ -137,9 +178,11 @@ export function GoogleCalendarModal({
             : "Đã gỡ môn học khỏi Google Calendar (tránh trùng lịch thủ công).",
         });
       } else {
+        setLocalSubjects(prevSubjects);
         setMessage({ type: "error", text: data.error || "Lỗi cập nhật môn học" });
       }
     } catch {
+      setLocalSubjects(prevSubjects);
       setMessage({ type: "error", text: "Lỗi kết nối khi cập nhật môn học." });
     } finally {
       setTogglingId(null);
@@ -164,15 +207,54 @@ export function GoogleCalendarModal({
     return localSubjects.every((s) => s.syncToGoogle !== false);
   }, [localSubjects]);
 
-  // Thao tác bật/tắt toàn bộ bằng nút trượt Tất cả
+  // Thao tác bật/tắt toàn bộ bằng nút trượt Tất cả (optimistic tức thì + 1 batch API call)
   const handleToggleAllSwitch = async () => {
+    if (isTogglingAll || localSubjects.length === 0) return;
     setMessage(null);
     const targetState = !allSynced;
-    const targets = localSubjects.filter((s) => (s.syncToGoogle !== false) !== targetState);
-    if (targets.length === 0) return;
+    const prevSubjects = localSubjects;
 
-    for (const sub of targets) {
-      await handleToggleSubject(sub.id, targetState);
+    // Lật giao diện ngay lập tức để phản hồi tức thì
+    setLocalSubjects((prev) =>
+      prev.map((s) => ({
+        ...s,
+        syncToGoogle: targetState,
+        googleEventId: targetState ? s.googleEventId : undefined,
+      }))
+    );
+    setIsTogglingAll(true);
+
+    try {
+      const authHeaders = await getSupabaseAuthHeaders();
+      const res = await fetch("/api/calendar/google/sync", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...authHeaders,
+        },
+        body: JSON.stringify({
+          action: "toggle-all-subjects",
+          enabled: targetState,
+        }),
+      });
+
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setMessage({
+          type: "success",
+          text: targetState
+            ? `Đã bật đồng bộ tất cả ${localSubjects.length} môn học lên Google Calendar.`
+            : "Đã tắt đồng bộ tất cả môn học trên Google Calendar.",
+        });
+      } else {
+        setLocalSubjects(prevSubjects);
+        setMessage({ type: "error", text: data.error || "Lỗi cập nhật hàng loạt" });
+      }
+    } catch {
+      setLocalSubjects(prevSubjects);
+      setMessage({ type: "error", text: "Lỗi kết nối khi cập nhật hàng loạt." });
+    } finally {
+      setIsTogglingAll(false);
     }
   };
 
@@ -275,9 +357,9 @@ export function GoogleCalendarModal({
                     role="switch"
                     aria-checked={allSynced}
                     onClick={handleToggleAllSwitch}
-                    disabled={localSubjects.length === 0 || isSyncing}
+                    disabled={localSubjects.length === 0 || isSyncing || isTogglingAll || isUnifiedSyncing}
                     className={cn(
-                      "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none",
+                      "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none disabled:opacity-60",
                       allSynced ? "bg-primary" : "bg-muted"
                     )}
                     title={allSynced ? "Tắt tất cả" : "Bật tất cả"}
@@ -388,12 +470,12 @@ export function GoogleCalendarModal({
                 <Button
                   type="button"
                   onClick={handleSyncAll}
-                  disabled={isSyncing || isDisconnecting}
-                  title="Đồng bộ lịch lên Google Calendar"
+                  disabled={isSyncing || isUnifiedSyncing || isDisconnecting || isTogglingAll}
+                  title="Đồng bộ lịch lên Google Calendar & Tasks"
                   className="bg-primary hover:bg-[#6C2BD9] text-white rounded-md font-bold text-xs h-9 px-4 cursor-pointer"
                 >
-                  <RefreshCw className={cn("w-3.5 h-3.5 mr-1.5", isSyncing && "animate-spin")} />
-                  {isSyncing ? "Đang đồng bộ..." : "Đồng bộ"}
+                  <RefreshCw className={cn("w-3.5 h-3.5 mr-1.5", (isSyncing || isUnifiedSyncing) && "animate-spin")} />
+                  {isSyncing || isUnifiedSyncing ? "Đang đồng bộ..." : "Đồng bộ ngay"}
                 </Button>
               </div>
             </>

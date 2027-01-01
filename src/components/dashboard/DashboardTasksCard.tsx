@@ -30,13 +30,14 @@ import {
 } from "lucide-react";
 import { MarqueeText } from "@/components/ui/marquee-text";
 import { getLocalDateKey } from "@/lib/checkinUtils";
+import { generateSubjectSessions } from "@/lib/scheduleUtils";
 import {
   filterExternalTaskForCurrentUser,
   filterGroupTaskForCurrentUser,
 } from "@/lib/externalActivityUtils";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { GoogleTasksModal } from "@/components/tasks/GoogleTasksModal";
-import { cn } from "@/lib/utils";
+import { cn, parseDeadlineParts } from "@/lib/utils";
 import { motion, AnimatePresence } from "motion/react";
 import { EASE_OUT_EXPO, LAYOUT_SPRING, AnimatedCheckbox } from "@/components/ui/motion";
 
@@ -133,49 +134,36 @@ export function DashboardTasksCard({
   const allWeekItems = useMemo<DashboardTaskItem[]>(() => {
     const items: DashboardTaskItem[] = [];
 
-    // A. Lịch học trong tuần
+    // A. Lịch học trong tuần (dùng generateSubjectSessions để khớp 100% với weeklySlots & scheduleExceptions: hủy/đổi lịch/học bù)
     subjects.forEach((sub) => {
-      // Chỉ tạo lịch học nếu môn học đã có ngày bắt đầu cụ thể
-      if (!sub.startDate) return;
+      const sessions = generateSubjectSessions(sub);
+      sessions.forEach((ses, idx) => {
+        if (ses.dateStr < weekRange.start || ses.dateStr > weekRange.end) return;
 
-      const scheduleDays = sub.scheduleDays || [];
-      if (scheduleDays.length === 0) {
-        const p = sub.startDate.split("-").map(Number);
-        if (p.length === 3) {
-          scheduleDays.push(new Date(p[0], p[1] - 1, p[2]).getDay());
-        }
-      }
-
-      // Tạo các ca học cho từng ngày trong tuần hiện tại
-      const [startYear, startMonth, startDay] = weekRange.start.split("-").map(Number);
-      for (let i = 0; i < 7; i++) {
-        const cur = new Date(startYear, startMonth - 1, startDay + i);
-        const dayOfWeek = cur.getDay(); // 0..6
-        if (scheduleDays.includes(dayOfWeek)) {
-          const dateStr = getLocalDateKey(cur);
-          // Kiểm tra phạm vi môn học
-          if (sub.startDate && dateStr < sub.startDate) continue;
-          if (sub.endDate && dateStr > sub.endDate) continue;
-
-          items.push({
-            id: `sch-${sub.id}-${dateStr}`,
-            type: "schedule",
-            title: sub.name,
-            code: sub.code,
-            date: dateStr,
-            time: sub.startTime && sub.endTime ? `${sub.startTime} - ${sub.endTime}` : sub.startTime,
-            room: sub.room,
-            campus: sub.campus,
-            color: sub.color || "#7D39EB",
-            completed: dateStr < todayKey,
-          });
-        }
-      }
+        items.push({
+          id: ses.exceptionId
+            ? `sch-${sub.id}-${ses.dateStr}-${ses.exceptionId}`
+            : `sch-${sub.id}-${ses.dateStr}-${ses.startTime || idx}`,
+          type: "schedule",
+          title: sub.name,
+          code: sub.code,
+          date: ses.dateStr,
+          time:
+            ses.startTime && ses.endTime
+              ? `${ses.startTime} - ${ses.endTime}`
+              : ses.startTime,
+          room: ses.room,
+          campus: ses.campus,
+          color: sub.color || "#7D39EB",
+          completed: ses.dateStr < todayKey,
+        });
+      });
     });
 
     // B. Nhiệm vụ cá nhân (Trong tuần hiện tại + quá hạn chưa xong)
     personalTasks.forEach((pt) => {
-      const taskDate = pt.deadline ? pt.deadline.slice(0, 10) : pt.date || todayKey;
+      const parsed = pt.deadline ? parseDeadlineParts(pt.deadline) : null;
+      const taskDate = parsed?.dateStr || pt.date || todayKey;
       const isDone = pt.status === "completed";
       const inWeek = taskDate >= weekRange.start && taskDate <= weekRange.end;
       const isOverdueOpen = !isDone && taskDate < todayKey;
@@ -189,7 +177,10 @@ export function DashboardTasksCard({
         title: pt.title,
         code: targetSub?.code || "CÁ NHÂN",
         date: taskDate,
-        time: pt.timeblock?.startTime || (pt.durationMinutes ? `${pt.durationMinutes}p` : undefined),
+        time:
+          pt.timeblock?.startTime ||
+          parsed?.timeStr ||
+          (pt.durationMinutes ? `${pt.durationMinutes}p` : undefined),
         completed: isDone,
         priority: pt.priority || "medium",
         color: "#06B6D4",
@@ -202,7 +193,8 @@ export function DashboardTasksCard({
         const filtered = filterGroupTaskForCurrentUser(grp, gt, profile);
         if (!filtered.include) return;
 
-        const dueDateStr = gt.dueDate ? gt.dueDate.split("T")[0] : undefined;
+        const parsed = gt.dueDate ? parseDeadlineParts(gt.dueDate) : null;
+        const dueDateStr = parsed?.dateStr;
         const isDone = gt.status === "done";
         const inWeek = Boolean(dueDateStr && dueDateStr >= weekRange.start && dueDateStr <= weekRange.end);
         const isOverdueOpen = Boolean(!isDone && dueDateStr && dueDateStr < todayKey);
@@ -216,7 +208,7 @@ export function DashboardTasksCard({
           code: grp.subjectCode || "NHÓM",
           groupName: grp.name,
           date: dueDateStr,
-          time: gt.dueDate && gt.dueDate.includes("T") ? gt.dueDate.split("T")[1]?.slice(0, 5) : undefined,
+          time: parsed?.timeStr,
           completed: isDone,
           priority: (gt.priority as any) || "medium",
           assigneeName: gt.assigneeName,
@@ -233,7 +225,8 @@ export function DashboardTasksCard({
         const filtered = filterExternalTaskForCurrentUser(act, et);
         if (!filtered.include) return;
 
-        const dueDateStr = et.deadline ? et.deadline.split("T")[0] : undefined;
+        const parsed = et.deadline ? parseDeadlineParts(et.deadline) : null;
+        const dueDateStr = parsed?.dateStr;
         const isDone = et.status === "done";
         const inWeek = Boolean(dueDateStr && dueDateStr >= weekRange.start && dueDateStr <= weekRange.end);
         const isOverdueOpen = Boolean(!isDone && dueDateStr && dueDateStr < todayKey);
@@ -247,7 +240,7 @@ export function DashboardTasksCard({
           code: act.code || "NGOÀI",
           groupName: act.name,
           date: dueDateStr,
-          time: et.deadline && et.deadline.includes("T") ? et.deadline.split("T")[1]?.slice(0, 5) : undefined,
+          time: parsed?.timeStr,
           completed: isDone,
           priority: et.priority || "medium",
           activityId: act.id,

@@ -193,6 +193,50 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // 3b. Bật hoặc tắt đồng bộ hàng loạt cho TẤT CẢ môn học trong 1 request
+    if (action === "toggle-all-subjects") {
+      const enabled = Boolean(body.enabled);
+      const { data: subjectsData, error: subError } = await supabase
+        .from("subjects")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (subError) {
+        return NextResponse.json({ error: subError.message }, { status: 500 });
+      }
+
+      const subjects = (subjectsData || []).map((row: any) => ({
+        ...mapRowToSubject(row),
+        syncToGoogle: enabled,
+      }));
+
+      // Cập nhật hàng loạt cột sync_to_google trong DB
+      const ids = subjects.map((s) => s.id);
+      if (ids.length > 0) {
+        await supabase
+          .from("subjects")
+          .update({
+            sync_to_google: enabled,
+            ...(enabled ? {} : { google_event_id: null }),
+          })
+          .in("id", ids);
+      }
+
+      // Đồng bộ tăng dần 1 lượt lên Google Calendar (tự xóa toàn bộ nếu enabled=false)
+      const results = await syncAllSubjectsToGoogle(
+        accessToken,
+        integration.calendarId,
+        subjects,
+        supabase
+      );
+
+      return NextResponse.json({
+        success: true,
+        enabled,
+        count: results.length,
+      });
+    }
+
     // 4. Đồng bộ lại toàn bộ môn học của user hiện tại
     if (action === "sync-all") {
       const { data: subjectsData, error: subError } = await supabase

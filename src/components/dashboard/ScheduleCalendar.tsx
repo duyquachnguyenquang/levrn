@@ -881,26 +881,16 @@ export function ScheduleCalendar({
                 </PopoverContent>
               </Popover>
 
-              {/* 2. Đồng bộ Google hợp nhất (1 chạm đồng bộ Calendar + Tasks + Kéo hoàn thành 2 chiều) */}
+              {/* 2. Đồng bộ Google hợp nhất: luôn mở Pop-up quản lý trạng thái, chọn môn & đồng bộ nhanh */}
               <Button
                 type="button"
                 variant="outline"
                 size="icon"
-                disabled={isGoogleSyncing}
-                onClick={async () => {
-                  if (isGoogleConnected && onUnifiedGoogleSync) {
-                    const res = await onUnifiedGoogleSync();
-                    if (!res.connected) {
-                      setIsGCalModalOpen(true);
-                    }
-                  } else {
-                    setIsGCalModalOpen(true);
-                  }
-                }}
+                onClick={() => setIsGCalModalOpen(true)}
                 className="min-h-[40px] min-w-[40px] h-10 w-10 sm:h-8 sm:w-8 rounded-md border-border/80 hover:border-primary hover:text-primary text-muted-foreground transition-colors active:scale-95 cursor-pointer flex items-center justify-center shrink-0 bg-background"
                 title={
                   isGoogleConnected
-                    ? "Đồng bộ Google Calendar & Tasks (2 chiều)"
+                    ? "Quản lý & đồng bộ Google Calendar & Tasks"
                     : "Kết nối Google Calendar & Tasks"
                 }
                 aria-label="Đồng bộ Google Calendar và Tasks"
@@ -1549,6 +1539,7 @@ export function ScheduleCalendar({
         isOpen={isGCalModalOpen}
         onClose={() => setIsGCalModalOpen(false)}
         subjects={subjects}
+        onUnifiedSync={onUnifiedGoogleSync}
       />
 
       {/* Modal Điều chỉnh lịch học trực tiếp (Thêm buổi / Đổi lịch / Sửa ngoại lệ) */}

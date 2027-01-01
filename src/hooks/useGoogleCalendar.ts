@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { getSupabaseAuthHeaders, prepareGoogleOAuthCookie } from "@/lib/authHeaders";
+import { supabase } from "@/lib/supabase";
 
 export interface GoogleCalendarStatus {
   connected: boolean;
@@ -43,6 +44,14 @@ export function useGoogleCalendar() {
 
   useEffect(() => {
     fetchStatus();
+    const authSub = supabase?.auth.onAuthStateChange((_event, session) => {
+      if (session?.access_token) {
+        fetchStatus();
+      }
+    });
+    return () => {
+      authSub?.data?.subscription?.unsubscribe();
+    };
   }, [fetchStatus]);
 
   // Điều hướng người dùng tới Google OAuth consent screen
