@@ -39,7 +39,10 @@ import {
   GroupProject,
   GroupProjectFormData,
 } from "@/lib/types";
-import { filterExternalTaskForCurrentUser } from "@/lib/externalActivityUtils";
+import {
+  filterExternalTaskForCurrentUser,
+  filterGroupTaskForCurrentUser,
+} from "@/lib/externalActivityUtils";
 
 // Helper lấy ngày YYYY-MM-DD
 function getTodayString(): string {
@@ -71,8 +74,10 @@ export default function PlansPage() {
     addMember,
     addMembers,
     updateMemberRole,
+    setCurrentUserMember,
     removeMember,
     addTask: addGroupTask,
+    assignTask: assignGroupTask,
     updateTaskStatus: updateGroupTaskStatus,
     deleteTask: deleteGroupTask,
     updateGroupGradeScore,
@@ -269,9 +274,12 @@ export default function PlansPage() {
       });
     });
 
-    // 2. Nhóm (GroupProject.tasks)
+    // 2. Nhóm (GroupProject.tasks — chỉ hiện việc được giao cho "Tôi", ẩn việc người khác & chưa giao)
     groups.forEach((grp) => {
       (grp.tasks || []).forEach((gt) => {
+        const filtered = filterGroupTaskForCurrentUser(grp, gt, profile);
+        if (!filtered.include) return;
+
         const materials = [];
         if (grp.driveUrl) materials.push({ id: `${gt.id}-drive`, title: "Google Drive nhóm", url: grp.driveUrl });
         if (grp.repoUrl) materials.push({ id: `${gt.id}-repo`, title: "Kho tài liệu / Repo", url: grp.repoUrl });
@@ -289,6 +297,7 @@ export default function PlansPage() {
           completed: gt.status === "done",
           materials: materials.length > 0 ? materials : undefined,
           assigneeName: gt.assigneeName,
+          coAssigneesCount: filtered.coAssigneesCount,
           groupId: grp.id,
           groupProject: grp,
         });
@@ -338,7 +347,7 @@ export default function PlansPage() {
     });
 
     return list;
-  }, [tasks, groups, externalActivities, subjects]);
+  }, [tasks, groups, externalActivities, subjects, profile]);
 
   // Thống kê tổng hợp toàn bộ nhiệm vụ duy nhất (KPI Strip ở Tab 1)
   const unifiedStats = useMemo(() => {
@@ -855,7 +864,7 @@ export default function PlansPage() {
         onSave={handleSaveGroup}
       />
 
-      {/* Dialog Chi tiết Nhóm đồ án (Kanban + Thành viên + Điểm) */}
+      {/* Dialog Chi tiết Nhóm đồ án (Đầu việc + Thành viên + Điểm) */}
       <GroupDetailDialog
         open={Boolean(currentDetailGroup)}
         onOpenChange={(open) => {
@@ -863,11 +872,13 @@ export default function PlansPage() {
         }}
         group={currentDetailGroup}
         onAddTask={addGroupTask}
+        onAssignTask={assignGroupTask}
         onUpdateTaskStatus={updateGroupTaskStatus}
         onDeleteTask={deleteGroupTask}
         onAddMember={addMember}
         onAddMembers={addMembers}
         onUpdateMemberRole={updateMemberRole}
+        onSetCurrentUserMember={setCurrentUserMember}
         onRemoveMember={removeMember}
         onUpdateGradeScore={updateGroupGradeScore}
         onEdit={(grp) => {

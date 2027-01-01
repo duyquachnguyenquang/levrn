@@ -14,7 +14,10 @@ import {
   ExternalCompetitionRound,
   EXTERNAL_ACTIVITY_CATEGORIES,
 } from "./types";
-import { filterExternalTaskForCurrentUser } from "./externalActivityUtils";
+import {
+  filterExternalTaskForCurrentUser,
+  filterGroupTaskForCurrentUser,
+} from "./externalActivityUtils";
 
 const GTASKS_BASE_URL = "https://tasks.googleapis.com/tasks/v1";
 
@@ -925,7 +928,8 @@ export async function syncAllTasksToGoogle(
   personalTasks: StudyTask[],
   groups: GroupProject[],
   subjects: Subject[],
-  externalActivities: ExternalActivity[] = []
+  externalActivities: ExternalActivity[] = [],
+  userProfile?: { fullName?: string; studentId?: string } | null
 ): Promise<{
   personal: { synced: number; created: number; updated: number; deleted: number };
   group: { synced: number; created: number; updated: number; deleted: number };
@@ -945,7 +949,11 @@ export async function syncAllTasksToGoogle(
   for (const t of personalTasks) activeTaskIds.add(t.id);
   for (const g of groups) {
     if (!Array.isArray(g.tasks)) continue;
-    for (const gt of g.tasks) activeTaskIds.add(gt.id);
+    for (const gt of g.tasks) {
+      const filtered = filterGroupTaskForCurrentUser(g, gt, userProfile);
+      if (!filtered.include) continue;
+      activeTaskIds.add(gt.id);
+    }
   }
   for (const act of externalActivities) {
     if (Array.isArray(act.tasks)) {
@@ -1032,17 +1040,14 @@ export async function syncAllTasksToGoogle(
   }
   personalStats.synced = personalStats.created + personalStats.updated;
 
-  // 2. Nhiệm vụ nhóm (tiền tố [NHÓM · MÃ MÔN])
+  // 2. Nhiệm vụ nhóm (chỉ đẩy việc của "Tôi", định dạng [MÃ MÔN] Tiêu đề — không thêm chữ NHÓM)
   for (const group of groups) {
     if (!Array.isArray(group.tasks)) continue;
     for (const task of group.tasks) {
-      const rawPayload = buildGoogleTaskPayloadForGroup(task, group, subjects);
-      const payload = {
-        ...rawPayload,
-        title: rawPayload.title.startsWith("[NHÓM")
-          ? rawPayload.title
-          : `[NHÓM · ${rawPayload.title.replace(/^\[/, "")}`,
-      };
+      const filtered = filterGroupTaskForCurrentUser(group, task, userProfile);
+      if (!filtered.include) continue;
+
+      const payload = buildGoogleTaskPayloadForGroup(task, group, subjects);
       const res = await upsertTask(task.id, payload);
       if (res.action === "created") groupStats.created++;
       else if (res.action === "updated") groupStats.updated++;

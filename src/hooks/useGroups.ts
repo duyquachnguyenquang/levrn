@@ -417,17 +417,31 @@ export function useGroups() {
     [groups, saveGroups]
   );
 
-  // Thêm nhiệm vụ nhóm
+  // Thêm nhiệm vụ nhóm (hỗ trợ chọn 1 hoặc nhiều thành viên phụ trách)
   const addTask = useCallback(
     async (groupId: string, taskData: Omit<GroupTask, "id" | "groupId" | "createdAt">) => {
       const group = groups.find((g) => g.id === groupId);
-      const assignee = group?.members.find((m) => m.id === taskData.assigneeMemberId);
+      const members = group?.members || [];
+      const rawIds =
+        Array.isArray(taskData.assigneeMemberIds) && taskData.assigneeMemberIds.length > 0
+          ? taskData.assigneeMemberIds
+          : taskData.assigneeMemberId
+          ? [taskData.assigneeMemberId]
+          : [];
+      const validMembers = rawIds
+        .map((id) => members.find((m) => m.id === id))
+        .filter((m): m is GroupMember => Boolean(m));
 
       const newTask: GroupTask = {
         ...taskData,
         id: `gt-${Date.now()}`,
         groupId,
-        assigneeName: assignee?.name || taskData.assigneeName,
+        assigneeMemberId: validMembers[0]?.id || taskData.assigneeMemberId,
+        assigneeName: validMembers[0]?.name || taskData.assigneeName,
+        assigneeMemberIds:
+          validMembers.length > 0 ? validMembers.map((m) => m.id) : undefined,
+        assigneeNames:
+          validMembers.length > 0 ? validMembers.map((m) => m.name) : undefined,
         createdAt: new Date().toISOString(),
       };
 
@@ -440,6 +454,59 @@ export function useGroups() {
             }
           : g
       );
+      await saveGroups(updated);
+    },
+    [groups, saveGroups]
+  );
+
+  // Phân công lại 1 hoặc nhiều người phụ trách cho nhiệm vụ nhóm
+  const assignTask = useCallback(
+    async (groupId: string, taskId: string, memberIds: string[]) => {
+      const group = groups.find((g) => g.id === groupId);
+      if (!group) return;
+      const validMembers = memberIds
+        .map((id) => group.members.find((m) => m.id === id))
+        .filter((m): m is GroupMember => Boolean(m));
+
+      const updated = groups.map((g) => {
+        if (g.id !== groupId) return g;
+        return {
+          ...g,
+          tasks: g.tasks.map((t) =>
+            t.id === taskId
+              ? {
+                  ...t,
+                  assigneeMemberId: validMembers[0]?.id,
+                  assigneeName: validMembers[0]?.name,
+                  assigneeMemberIds:
+                    validMembers.length > 0 ? validMembers.map((m) => m.id) : undefined,
+                  assigneeNames:
+                    validMembers.length > 0 ? validMembers.map((m) => m.name) : undefined,
+                }
+              : t
+          ),
+          updatedAt: new Date().toISOString(),
+        };
+      });
+      await saveGroups(updated);
+    },
+    [groups, saveGroups]
+  );
+
+  // Đánh dấu thành viên là chính người dùng hiện tại ("Tôi")
+  const setCurrentUserMember = useCallback(
+    async (groupId: string, memberId: string) => {
+      const updated = groups.map((g) => {
+        if (g.id !== groupId) return g;
+        return {
+          ...g,
+          members: g.members.map((m) => ({
+            ...m,
+            isCurrentUser: m.id === memberId,
+          })),
+          updatedAt: new Date().toISOString(),
+        };
+      });
       await saveGroups(updated);
     },
     [groups, saveGroups]
@@ -538,8 +605,10 @@ export function useGroups() {
     addMember,
     addMembers,
     updateMemberRole,
+    setCurrentUserMember,
     removeMember,
     addTask,
+    assignTask,
     updateTaskStatus,
     deleteTask,
     updateGroupGradeScore: async (groupId: string, score: number | null) => {

@@ -451,12 +451,35 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    // Lấy hồ sơ người dùng (full_name, student_id) để lọc chính xác nhiệm vụ nhóm của "Tôi"
+    let userProfile: { fullName?: string; studentId?: string } | null = null;
+    try {
+      const { data: prof } = await supabase
+        .from("user_profiles")
+        .select("full_name, student_id")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (prof) {
+        userProfile = {
+          fullName: prof.full_name || user.user_metadata?.full_name || undefined,
+          studentId: prof.student_id || undefined,
+        };
+      } else if (user.user_metadata?.full_name) {
+        userProfile = { fullName: user.user_metadata.full_name };
+      }
+    } catch {
+      if (user.user_metadata?.full_name) {
+        userProfile = { fullName: user.user_metadata.full_name };
+      }
+    }
+
     const result = await syncAllTasksToGoogle(
       accessToken,
       personalTasks,
       groups,
       subjects,
-      externalActivities
+      externalActivities,
+      userProfile
     );
 
     return NextResponse.json({

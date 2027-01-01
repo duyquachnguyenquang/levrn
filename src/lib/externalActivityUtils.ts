@@ -2,7 +2,28 @@ import {
   ExternalActivity,
   ExternalActivityMember,
   ExternalActivityTask,
+  GroupProject,
+  GroupTask,
 } from "./types";
+
+export interface SimpleMemberLike {
+  id: string;
+  name: string;
+  studentId?: string;
+  isCurrentUser?: boolean;
+}
+
+function normalizePersonName(s?: string): string {
+  if (!s) return "";
+  return s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
 /**
  * Trích xuất danh sách ID người phụ trách (tương thích ngược cả assigneeMemberIds lẫn assigneeMemberId cũ)
@@ -34,7 +55,7 @@ export function getShortMemberName(fullName: string): string {
  */
 export function formatAssigneesCompact(
   assigneeIds: string[],
-  members: ExternalActivityMember[]
+  members: SimpleMemberLike[]
 ): string {
   if (assigneeIds.length === 0) return "";
   if (members.length > 1 && assigneeIds.length === members.length) {
@@ -42,10 +63,10 @@ export function formatAssigneesCompact(
   }
   const matched = assigneeIds
     .map((id) => members.find((m) => m.id === id))
-    .filter((m): m is ExternalActivityMember => Boolean(m));
+    .filter((m): m is SimpleMemberLike => Boolean(m));
   if (matched.length === 0) return "";
 
-  const labelOf = (m: ExternalActivityMember) =>
+  const labelOf = (m: SimpleMemberLike) =>
     m.isCurrentUser ? "Tôi" : getShortMemberName(m.name);
 
   if (matched.length === 1) return labelOf(matched[0]);
@@ -89,4 +110,78 @@ export function filterExternalTaskForCurrentUser(
 
 export function getCurrentUserMemberId(activity: ExternalActivity): string | undefined {
   return (activity.members || []).find((m) => m.isCurrentUser)?.id;
+}
+
+/**
+ * Tìm ID thành viên là "Tôi" trong Đồ án nhóm:
+ * Ưu tiên cờ isCurrentUser === true, fallback khớp studentId hoặc fullName với hồ sơ người dùng.
+ */
+export function resolveGroupCurrentUserMemberId(
+  group: GroupProject,
+  userProfile?: { fullName?: string; studentId?: string } | null
+): string | undefined {
+  const members = Array.isArray(group.members) ? group.members : [];
+  const explicit = members.find((m) => m.isCurrentUser);
+  if (explicit) return explicit.id;
+
+  const profileSid = (userProfile?.studentId || "").trim().toLowerCase();
+  if (profileSid) {
+    const bySid = members.find(
+      (m) => (m.studentId || "").trim().toLowerCase() === profileSid
+    );
+    if (bySid) return bySid.id;
+  }
+
+  const profileName = normalizePersonName(userProfile?.fullName);
+  if (profileName) {
+    const byName = members.find((m) => normalizePersonName(m.name) === profileName);
+    if (byName) return byName.id;
+  }
+
+  return undefined;
+}
+
+/**
+ * Lọc nhiệm vụ Đồ án nhóm cho danh sách "Nhiệm vụ của tôi" (/plans, Dashboard, Google Tasks):
+ * - CHỈ hiện việc được giao cho "Tôi" (kể cả làm chung nhiều người -> trả coAssigneesCount > 0 để hiện "Tôi +N")
+ * - Ẩn hoàn toàn việc giao cho thành viên khác VÀ việc chưa phân công.
+ */
+export function filterGroupTaskForCurrentUser(
+  group: GroupProject,
+  task: GroupTask,
+  userProfile?: { fullName?: string; studentId?: string } | null
+): {
+  include: boolean;
+  coAssigneesCount: number;
+} {
+  const myId = resolveGroupCurrentUserMemberId(group, userProfile);
+  const taskIds = getAssigneeIds(task);
+
+  if (myId && taskIds.length > 0) {
+    if (taskIds.includes(myId)) {
+      return {
+        include: true,
+        coAssigneesCount: Math.max(0, taskIds.length - 1),
+      };
+    }
+    return { include: false, coAssigneesCount: 0 };
+  }
+
+  // Fallback nếu dữ liệu cũ chỉ lưu assigneeName khớp tên hồ sơ
+  const profileName = normalizePersonName(userProfile?.fullName);
+  if (profileName) {
+    const names = Array.isArray(task.assigneeNames) && task.assigneeNames.length > 0
+      ? task.assigneeNames
+      : task.assigneeName
+      ? [task.assigneeName]
+      : [];
+    if (names.some((n) => normalizePersonName(n) === profileName)) {
+      return {
+        include: true,
+        coAssigneesCount: Math.max(0, names.length - 1),
+      };
+    }
+  }
+
+  return { include: false, coAssigneesCount: 0 };
 }

@@ -27,6 +27,8 @@ import {
   StudyTaskStatus,
   Subject,
 } from "@/lib/types";
+import { useUserProfile } from "@/hooks/useUserProfile";
+import { resolveGroupCurrentUserMemberId } from "@/lib/externalActivityUtils";
 import { motion, AnimatePresence } from "motion/react";
 import { EASE_OUT_EXPO, LAYOUT_SPRING } from "@/components/ui/motion";
 import {
@@ -125,6 +127,9 @@ interface UnifiedTaskCreateDialogProps {
       title: string;
       description?: string;
       assigneeMemberId?: string;
+      assigneeName?: string;
+      assigneeMemberIds?: string[];
+      assigneeNames?: string[];
       status: GroupTaskStatus;
       priority: GroupTaskPriority;
       dueDate?: string;
@@ -167,9 +172,10 @@ export function UnifiedTaskCreateDialog({
   const extTitleRef = useRef<HTMLInputElement | null>(null);
 
   // --- GROUP TASK STATE ---
+  const { profile } = useUserProfile();
   const [selectedGroupId, setSelectedGroupId] = useState<string>("");
   const [grpTitle, setGrpTitle] = useState("");
-  const [grpAssigneeId, setGrpAssigneeId] = useState<string>("");
+  const [grpAssigneeIds, setGrpAssigneeIds] = useState<string[]>([]);
   const [grpPriority, setGrpPriority] = useState<GroupTaskPriority>("medium");
   const [grpDueDate, setGrpDueDate] = useState<string | undefined>(undefined);
   const [grpDescription, setGrpDescription] = useState("");
@@ -220,9 +226,9 @@ export function UnifiedTaskCreateDialog({
   // Mặc định gán sẵn "Tôi" khi chọn Nhóm đồ án
   useEffect(() => {
     if (!open || !selectedGroup) return;
-    const me = (selectedGroup.members || []).find((m) => m.isCurrentUser);
-    setGrpAssigneeId(me ? me.id : "");
-  }, [open, selectedGroup?.id]);
+    const myId = resolveGroupCurrentUserMemberId(selectedGroup, profile);
+    setGrpAssigneeIds(myId ? [myId] : []);
+  }, [open, selectedGroup?.id, profile]);
 
   // Reset form khi đóng modal
   useEffect(() => {
@@ -291,10 +297,20 @@ export function UnifiedTaskCreateDialog({
   const submitGroup = async (keepOpen: boolean) => {
     if (!selectedGroup || !grpTitle.trim() || submitting) return;
     setSubmitting(true);
+    const members = selectedGroup.members || [];
+    const validAssignees = grpAssigneeIds
+      .map((id) => members.find((m) => m.id === id))
+      .filter((m): m is (typeof members)[number] => Boolean(m));
+
     await onAddGroupTask(selectedGroup.id, {
       title: grpTitle.trim(),
       description: grpDescription.trim() || undefined,
-      assigneeMemberId: grpAssigneeId || undefined,
+      assigneeMemberId: validAssignees[0]?.id,
+      assigneeName: validAssignees[0]?.name,
+      assigneeMemberIds:
+        validAssignees.length > 0 ? validAssignees.map((m) => m.id) : undefined,
+      assigneeNames:
+        validAssignees.length > 0 ? validAssignees.map((m) => m.name) : undefined,
       status: "todo",
       priority: grpPriority,
       dueDate: grpDueDate || undefined,
@@ -654,21 +670,26 @@ export function UnifiedTaskCreateDialog({
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="space-y-1.5">
                   <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-                    <User className="h-3.5 w-3.5 text-muted-foreground" />
+                    <Users className="h-3.5 w-3.5 text-muted-foreground" />
                     <span>Người phụ trách</span>
                   </Label>
-                  <select
-                    value={grpAssigneeId}
-                    onChange={(e) => setGrpAssigneeId(e.target.value)}
-                    className="w-full h-10 px-2.5 rounded-md border border-border/80 bg-background text-xs font-medium text-foreground"
-                  >
-                    <option value="">Chưa phân công</option>
-                    {(selectedGroup?.members || []).map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.name}
-                      </option>
-                    ))}
-                  </select>
+                  <ExternalMultiAssigneePicker
+                    members={(selectedGroup?.members || []).map((m) => {
+                      const myId = selectedGroup
+                        ? resolveGroupCurrentUserMemberId(selectedGroup, profile)
+                        : undefined;
+                      return {
+                        ...m,
+                        isCurrentUser: Boolean(m.isCurrentUser || (myId && m.id === myId)),
+                      };
+                    })}
+                    selectedIds={grpAssigneeIds}
+                    onChange={setGrpAssigneeIds}
+                    emptyLabel="Chưa phân công"
+                    size="lg"
+                    fullWidth
+                    title="Chọn 1 hoặc nhiều người phụ trách"
+                  />
                 </div>
 
                 <div className="space-y-1.5">

@@ -30,7 +30,11 @@ import {
 } from "lucide-react";
 import { MarqueeText } from "@/components/ui/marquee-text";
 import { getLocalDateKey } from "@/lib/checkinUtils";
-import { filterExternalTaskForCurrentUser } from "@/lib/externalActivityUtils";
+import {
+  filterExternalTaskForCurrentUser,
+  filterGroupTaskForCurrentUser,
+} from "@/lib/externalActivityUtils";
+import { useUserProfile } from "@/hooks/useUserProfile";
 import { GoogleTasksModal } from "@/components/tasks/GoogleTasksModal";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "motion/react";
@@ -114,6 +118,7 @@ export function DashboardTasksCard({
 
   // 1. Bộ lọc, tìm kiếm & sắp xếp
   const [filterType, setFilterType] = useState<TaskFilterType>("all");
+  const { profile } = useUserProfile();
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -191,9 +196,12 @@ export function DashboardTasksCard({
       });
     });
 
-    // C. Nhiệm vụ nhóm (Trong tuần + quá hạn chưa xong + chưa đặt deadline)
+    // C. Nhiệm vụ nhóm (chỉ hiện việc được giao cho "Tôi" — ẩn việc người khác & chưa phân công)
     groups.forEach((grp) => {
       (grp.tasks || []).forEach((gt) => {
+        const filtered = filterGroupTaskForCurrentUser(grp, gt, profile);
+        if (!filtered.include) return;
+
         const dueDateStr = gt.dueDate ? gt.dueDate.split("T")[0] : undefined;
         const isDone = gt.status === "done";
         const inWeek = Boolean(dueDateStr && dueDateStr >= weekRange.start && dueDateStr <= weekRange.end);
@@ -212,6 +220,7 @@ export function DashboardTasksCard({
           completed: isDone,
           priority: (gt.priority as any) || "medium",
           assigneeName: gt.assigneeName,
+          coAssigneesCount: filtered.coAssigneesCount,
           groupId: grp.id,
           color: "#F59E0B",
         });
@@ -249,7 +258,7 @@ export function DashboardTasksCard({
     });
 
     return items;
-  }, [subjects, personalTasks, groups, externalActivities, weekRange, todayKey]);
+  }, [subjects, personalTasks, groups, externalActivities, weekRange, todayKey, profile]);
 
   // 3. Lọc và sắp xếp danh sách nhiệm vụ
   const displayedTasks = useMemo(() => {

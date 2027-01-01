@@ -586,8 +586,10 @@ export interface GroupTask {
   groupId: string;
   title: string;
   description?: string;
-  assigneeMemberId?: string; // ID của thành viên phụ trách
+  assigneeMemberId?: string; // ID của thành viên phụ trách (tương thích ngược)
   assigneeName?: string;
+  assigneeMemberIds?: string[]; // Danh sách nhiều thành viên phụ trách
+  assigneeNames?: string[];
   status: GroupTaskStatus;
   priority: GroupTaskPriority;
   dueDate?: string;          // Hạn chót nhiệm vụ (YYYY-MM-DDTHH:mm hoặc YYYY-MM-DD)

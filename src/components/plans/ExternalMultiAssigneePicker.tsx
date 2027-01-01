@@ -6,8 +6,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { ExternalActivityMember } from "@/lib/types";
-import { formatAssigneesCompact } from "@/lib/externalActivityUtils";
+import { SimpleMemberLike, formatAssigneesCompact } from "@/lib/externalActivityUtils";
 import { Users, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -23,7 +22,7 @@ export function ExternalMultiAssigneePicker({
   fullWidth = false,
   title = "Chọn người phụ trách",
 }: {
-  members: ExternalActivityMember[];
+  members: SimpleMemberLike[];
   selectedIds: string[];
   onChange: (nextIds: string[]) => void;
   emptyLabel?: string;
