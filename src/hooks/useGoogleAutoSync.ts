@@ -2,8 +2,35 @@
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { toast } from "sonner";
-import { getSupabaseAuthHeaders } from "@/lib/authHeaders";
+import {
+  getSupabaseAuthHeaders,
+  prepareGoogleOAuthCookie,
+} from "@/lib/authHeaders";
 import { supabase } from "@/lib/supabase";
+
+async function redirectToGoogleReconnect() {
+  await prepareGoogleOAuthCookie();
+  const returnUrl =
+    typeof window !== "undefined"
+      ? `${window.location.pathname}${window.location.search}`
+      : "/dashboard";
+  window.location.href = `/api/auth/google?returnUrl=${encodeURIComponent(returnUrl)}`;
+}
+
+function showGoogleReauthToast(message?: string) {
+  toast.error(
+    message || "Phiên kết nối Google đã hết hạn hoặc bị thu hồi",
+    {
+      duration: 10000,
+      action: {
+        label: "Kết nối lại",
+        onClick: () => {
+          void redirectToGoogleReconnect();
+        },
+      },
+    }
+  );
+}
 
 export const GOOGLE_SCHEDULE_CHANGED_EVENT = "levrn_google_schedule_changed";
 export const GOOGLE_TASKS_CHANGED_EVENT = "levrn_google_tasks_changed";
@@ -155,8 +182,22 @@ export function useGoogleUnifiedSync() {
 
       if (!calRes.ok && !taskRes.ok) {
         const err = await taskRes.json().catch(() => ({}));
-        toast.error(err.error || "Không thể đồng bộ Google");
+        const calErr = await calRes.json().catch(() => ({}));
+        if (err.needsReauth || calErr.needsReauth) {
+          showGoogleReauthToast(err.error || calErr.error);
+        } else {
+          toast.error(err.error || calErr.error || "Không thể đồng bộ Google");
+        }
         return { connected: true, success: false };
+      }
+
+      if (!calRes.ok || !taskRes.ok) {
+        const failedRes = !calRes.ok ? calRes : taskRes;
+        const err = await failedRes.json().catch(() => ({}));
+        if (err.needsReauth) {
+          showGoogleReauthToast(err.error);
+          return { connected: true, success: false };
+        }
       }
 
       const suffix = pulledCount > 0 ? ` · Cập nhật ${pulledCount} nhiệm vụ từ Google` : "";
@@ -192,6 +233,7 @@ export function GoogleAutoSyncListener() {
   const calTimerRef = useRef<number | null>(null);
   const taskTimerRef = useRef<number | null>(null);
   const isPullingRef = useRef(false);
+  const reauthPromptedRef = useRef(false);
 
   const pullSilent = useCallback(async (force = false) => {
     if (!connectedRef.current || isPullingRef.current) return;
@@ -210,7 +252,14 @@ export function GoogleAutoSyncListener() {
         },
         body: JSON.stringify({ action: "pull-completions" }),
       });
-      if (!res.ok) return;
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        if (err.needsReauth && !reauthPromptedRef.current) {
+          reauthPromptedRef.current = true;
+          showGoogleReauthToast(err.error);
+        }
+        return;
+      }
       const data = await res.json();
       const total = Number(data.totalUpdated || 0);
       if (total > 0) {

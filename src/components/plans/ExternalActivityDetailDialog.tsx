@@ -52,6 +52,10 @@ import {
   Check,
   Filter,
   SlidersHorizontal,
+  List,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { cn, formatDeadlineVi } from "@/lib/utils";
 import { MarqueeText } from "@/components/ui/marquee-text";
@@ -123,6 +127,22 @@ function createMemberDraft(): MemberDraft {
   };
 }
 
+function toLocalDateKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
+    date.getDate()
+  ).padStart(2, "0")}`;
+}
+
+function getTaskDateKey(deadline?: string): string | null {
+  if (!deadline) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(deadline)) return deadline;
+  const parsed = new Date(deadline);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return toLocalDateKey(parsed);
+}
+
+const WEEKDAY_LABELS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+
 export function ExternalActivityDetailDialog({
   open,
   onOpenChange,
@@ -142,6 +162,12 @@ export function ExternalActivityDetailDialog({
   onUpdateRounds,
 }: ExternalActivityDetailDialogProps) {
   const [activeTab, setActiveTab] = useState<"tasks" | "members">("tasks");
+  const [taskViewMode, setTaskViewMode] = useState<"list" | "calendar">("list");
+  const [calendarMonth, setCalendarMonth] = useState<Date>(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
+  const [selectedCalendarDate, setSelectedCalendarDate] = useState<string | null>(null);
   const [memberFilterId, setMemberFilterId] = useState<string>("ALL");
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
 
@@ -215,6 +241,8 @@ export function ExternalActivityDetailDialog({
   useEffect(() => {
     if (!open) {
       setActiveTab("tasks");
+      setTaskViewMode("list");
+      setSelectedCalendarDate(null);
       setMemberFilterId("ALL");
       setShowQuickDetails(false);
       setShowQuickDeadline(false);
@@ -268,6 +296,81 @@ export function ExternalActivityDetailDialog({
     return tasks.filter((t) => getAssigneeIds(t).includes(memberFilterId));
   }, [tasks, isGroupMode, memberFilterId, currentUserMember]);
 
+  const tasksByDateMap = useMemo(() => {
+    const map = new Map<string, ExternalActivityTask[]>();
+    for (const t of filteredTasks) {
+      const key = getTaskDateKey(t.deadline);
+      if (!key) continue;
+      const list = map.get(key);
+      if (list) list.push(t);
+      else map.set(key, [t]);
+    }
+    return map;
+  }, [filteredTasks]);
+
+  const undatedTasks = useMemo(
+    () => filteredTasks.filter((t) => !getTaskDateKey(t.deadline)),
+    [filteredTasks]
+  );
+
+  const calendarCells = useMemo(() => {
+    const year = calendarMonth.getFullYear();
+    const month = calendarMonth.getMonth();
+    const firstDayOfMonth = new Date(year, month, 1);
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    // Monday-first index (0 = Mon ... 6 = Sun)
+    const startOffset = (firstDayOfMonth.getDay() + 6) % 7;
+    const totalCells = Math.ceil((startOffset + daysInMonth) / 7) * 7;
+
+    const cells: { date: Date; dateKey: string; inCurrentMonth: boolean }[] = [];
+    for (let i = 0; i < totalCells; i++) {
+      const d = new Date(year, month, 1 - startOffset + i);
+      cells.push({
+        date: d,
+        dateKey: toLocalDateKey(d),
+        inCurrentMonth: d.getMonth() === month,
+      });
+    }
+    return cells;
+  }, [calendarMonth]);
+
+  const currentMonthPrefix = useMemo(
+    () =>
+      `${calendarMonth.getFullYear()}-${String(calendarMonth.getMonth() + 1).padStart(
+        2,
+        "0"
+      )}`,
+    [calendarMonth]
+  );
+
+  const calendarVisibleTasks = useMemo(() => {
+    if (!selectedCalendarDate) return [];
+    return tasksByDateMap.get(selectedCalendarDate) || [];
+  }, [selectedCalendarDate, tasksByDateMap]);
+
+  const switchToCalendarView = () => {
+    setTaskViewMode("calendar");
+    const sortedUndone = filteredTasks
+      .filter((t) => t.status !== "done" && getTaskDateKey(t.deadline))
+      .map((t) => getTaskDateKey(t.deadline)!)
+      .sort();
+    const fallbackAll = filteredTasks
+      .map((t) => getTaskDateKey(t.deadline))
+      .filter((k): k is string => Boolean(k))
+      .sort();
+    const targetKey = sortedUndone[0] || fallbackAll[0];
+    if (targetKey) {
+      const [y, m] = targetKey.split("-").map(Number);
+      if (y && m) {
+        setCalendarMonth(new Date(y, m - 1, 1));
+      }
+    } else {
+      const now = new Date();
+      setCalendarMonth(new Date(now.getFullYear(), now.getMonth(), 1));
+    }
+    setSelectedCalendarDate(null);
+  };
+
   if (!activity) return null;
 
   const catMeta =
@@ -275,7 +378,7 @@ export function ExternalActivityDetailDialog({
     EXTERNAL_ACTIVITY_CATEGORIES.other;
   const doneCount = tasks.filter((t) => t.status === "done").length;
   const pct = tasks.length > 0 ? Math.round((doneCount / tasks.length) * 100) : 0;
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = toLocalDateKey(new Date());
 
   const activeFilterLabel =
     memberFilterId === "ALL"
@@ -1086,70 +1189,110 @@ export function ExternalActivityDetailDialog({
                TAB ĐẦU VIỆC & MỐC TIẾN ĐỘ (NHẬP NHANH 1 DÒNG + MULTI-ASSIGNEE)
             ================================================================ */
             <div className="space-y-3">
-              {/* Tiêu đề mục + Nút lọc thành viên gọn (thay thanh chip tràn ngang) */}
+              {/* Tiêu đề mục + Chuyển chế độ Danh sách / Lịch + Lọc thành viên */}
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-baseline gap-2">
-                  <h4 className="text-sm font-semibold text-foreground">
+                <div className="flex items-baseline gap-2 min-w-0">
+                  <h4 className="text-sm font-semibold text-foreground truncate">
                     Đầu việc & Mốc tiến độ
                   </h4>
-                  <span className="text-xs font-mono tabular-nums text-muted-foreground">
+                  <span className="text-xs font-mono tabular-nums text-muted-foreground shrink-0">
                     {filteredTasks.length}
                   </span>
                 </div>
 
-                {isGroupMode && members.length > 0 && (
-                  <Popover open={filterMenuOpen} onOpenChange={setFilterMenuOpen}>
-                    <PopoverTrigger asChild>
-                      <button
-                        type="button"
-                        className={cn(
-                          "h-8 px-2.5 rounded-md border text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer max-w-[180px]",
-                          memberFilterId !== "ALL"
-                            ? "border-primary bg-primary/10 text-primary font-semibold"
-                            : "border-border/80 bg-background text-muted-foreground hover:text-foreground hover:bg-muted"
-                        )}
-                        title="Lọc đầu việc theo thành viên"
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {isGroupMode && members.length > 0 && (
+                    <Popover open={filterMenuOpen} onOpenChange={setFilterMenuOpen}>
+                      <PopoverTrigger asChild>
+                        <button
+                          type="button"
+                          className={cn(
+                            "h-8 px-2.5 rounded-md border text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer max-w-[160px]",
+                            memberFilterId !== "ALL"
+                              ? "border-primary bg-primary/10 text-primary font-semibold"
+                              : "border-border/80 bg-background text-muted-foreground hover:text-foreground hover:bg-muted"
+                          )}
+                          title="Lọc đầu việc theo thành viên"
+                        >
+                          <Filter className="h-3.5 w-3.5 shrink-0" />
+                          <span className="truncate">{activeFilterLabel}</span>
+                        </button>
+                      </PopoverTrigger>
+                      <PopoverContent
+                        align="end"
+                        className="w-56 p-1.5 rounded-lg border border-border/80 bg-card shadow-lg space-y-0.5 z-50"
                       >
-                        <Filter className="h-3.5 w-3.5 shrink-0" />
-                        <span className="truncate">{activeFilterLabel}</span>
-                      </button>
-                    </PopoverTrigger>
-                    <PopoverContent
-                      align="end"
-                      className="w-56 p-1.5 rounded-lg border border-border/80 bg-card shadow-lg space-y-0.5 z-50"
+                        {[
+                          { id: "ALL", label: "Tất cả đầu việc" },
+                          ...(currentUserMember ? [{ id: "MINE", label: "Của tôi" }] : []),
+                          ...members
+                            .filter((m) => !m.isCurrentUser)
+                            .map((m) => ({ id: m.id, label: m.name })),
+                          { id: "UNASSIGNED", label: "Chưa phân công" },
+                        ].map((opt) => {
+                          const active = memberFilterId === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => {
+                                setMemberFilterId(opt.id);
+                                setFilterMenuOpen(false);
+                              }}
+                              className={cn(
+                                "w-full px-2.5 py-1.5 rounded-md text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer text-left",
+                                active
+                                  ? "bg-primary/12 text-primary font-semibold"
+                                  : "hover:bg-muted text-foreground/85"
+                              )}
+                            >
+                              <span className="truncate">{opt.label}</span>
+                              {active && <Check className="h-3.5 w-3.5 shrink-0" />}
+                            </button>
+                          );
+                        })}
+                      </PopoverContent>
+                    </Popover>
+                  )}
+
+                  {/* Nút chuyển chế độ xem: Danh sách (List) / Lịch (Calendar) */}
+                  <div
+                    className="inline-flex items-center p-0.5 rounded-md bg-muted/60 border border-border/80 h-8 shrink-0"
+                    role="group"
+                    aria-label="Chế độ hiển thị đầu việc"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setTaskViewMode("list")}
+                      className={cn(
+                        "h-7 w-7 rounded-sm inline-flex items-center justify-center transition-colors cursor-pointer",
+                        taskViewMode === "list"
+                          ? "bg-[#7D39EB] text-white"
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                      title="Xem theo danh sách"
+                      aria-label="Xem theo danh sách"
+                      aria-pressed={taskViewMode === "list"}
                     >
-                      {[
-                        { id: "ALL", label: "Tất cả đầu việc" },
-                        ...(currentUserMember ? [{ id: "MINE", label: "Của tôi" }] : []),
-                        ...members
-                          .filter((m) => !m.isCurrentUser)
-                          .map((m) => ({ id: m.id, label: m.name })),
-                        { id: "UNASSIGNED", label: "Chưa phân công" },
-                      ].map((opt) => {
-                        const active = memberFilterId === opt.id;
-                        return (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            onClick={() => {
-                              setMemberFilterId(opt.id);
-                              setFilterMenuOpen(false);
-                            }}
-                            className={cn(
-                              "w-full px-2.5 py-1.5 rounded-md text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer text-left",
-                              active
-                                ? "bg-primary/12 text-primary font-semibold"
-                                : "hover:bg-muted text-foreground/85"
-                            )}
-                          >
-                            <span className="truncate">{opt.label}</span>
-                            {active && <Check className="h-3.5 w-3.5 shrink-0" />}
-                          </button>
-                        );
-                      })}
-                    </PopoverContent>
-                  </Popover>
-                )}
+                      <List className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={switchToCalendarView}
+                      className={cn(
+                        "h-7 w-7 rounded-sm inline-flex items-center justify-center transition-colors cursor-pointer",
+                        taskViewMode === "calendar"
+                          ? "bg-[#7D39EB] text-white"
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                      title="Xem theo lịch"
+                      aria-label="Xem theo lịch"
+                      aria-pressed={taskViewMode === "calendar"}
+                    >
+                      <CalendarDays className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
               </div>
 
               {/* Thanh nhập nhanh 1 dòng luôn hiện sẵn (1 bước gõ -> Enter) */}
@@ -1318,124 +1461,328 @@ export function ExternalActivityDetailDialog({
                 </AnimatePresence>
               </form>
 
-              {/* Danh sách các đầu việc */}
-              {filteredTasks.length > 0 ? (
-                <div className="space-y-1.5">
-                  {filteredTasks.map((task) => {
-                    const isDone = task.status === "done";
-                    const isOverdue =
-                      !isDone && Boolean(task.deadline && task.deadline.slice(0, 10) < todayStr);
-                    const taskAssignIds = getAssigneeIds(task);
+              {/* Hiển thị đầu việc theo Danh sách hoặc theo Lịch */}
+              {(() => {
+                const renderTaskItem = (task: ExternalActivityTask) => {
+                  const isDone = task.status === "done";
+                  const dateKey = getTaskDateKey(task.deadline);
+                  const isOverdue = !isDone && Boolean(dateKey && dateKey < todayStr);
+                  const taskAssignIds = getAssigneeIds(task);
 
-                    return (
-                      <div
-                        key={task.id}
-                        className={cn(
-                          "px-2.5 py-2 rounded-md border flex items-center justify-between gap-2 transition-colors",
-                          isDone
-                            ? "bg-muted/20 border-border/40 opacity-75"
-                            : isOverdue
-                            ? "bg-rose-500/5 border-rose-500/30"
-                            : "bg-card border-border/70"
-                        )}
-                      >
-                        <div className="flex items-start gap-2 min-w-0 flex-1">
-                          <AnimatedCheckbox
-                            checked={isDone}
-                            onClick={async () => {
-                              await onToggleTask(activity.id, task.id);
-                              if (!isDone && doneCount + 1 === tasks.length && tasks.length > 0) {
-                                celebrateMilestone();
-                                toast.success(`Hoàn thành 100% đầu việc [${activity.code}]`);
-                              }
-                            }}
-                            tone="violet"
-                            title={isDone ? "Đánh dấu chưa xong" : "Hoàn thành"}
-                            className="-mt-0.5"
-                          />
+                  return (
+                    <div
+                      key={task.id}
+                      className={cn(
+                        "px-2.5 py-2 rounded-md border flex items-center justify-between gap-2 transition-colors",
+                        isDone
+                          ? "bg-muted/20 border-border/40 opacity-75"
+                          : isOverdue
+                          ? "bg-rose-500/5 border-rose-500/30"
+                          : "bg-card border-border/70"
+                      )}
+                    >
+                      <div className="flex items-start gap-2 min-w-0 flex-1">
+                        <AnimatedCheckbox
+                          checked={isDone}
+                          onClick={async () => {
+                            await onToggleTask(activity.id, task.id);
+                            if (!isDone && doneCount + 1 === tasks.length && tasks.length > 0) {
+                              celebrateMilestone();
+                              toast.success(`Hoàn thành 100% đầu việc [${activity.code}]`);
+                            }
+                          }}
+                          tone="violet"
+                          title={isDone ? "Đánh dấu chưa xong" : "Hoàn thành"}
+                          className="-mt-0.5"
+                        />
 
-                          <div className="min-w-0 flex-1 space-y-0.5">
-                            <div className="flex items-center gap-1.5 min-w-0">
-                              {task.milestone && (
-                                <span className="px-1.5 py-0.5 rounded-xs bg-muted text-muted-foreground font-mono text-[10px] font-semibold shrink-0">
-                                  {task.milestone}
-                                </span>
-                              )}
-                              <span
-                                className={cn(
-                                  "text-xs font-semibold truncate",
-                                  isDone ? "line-through text-muted-foreground" : "text-foreground"
-                                )}
-                              >
-                                {task.title}
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            {task.milestone && (
+                              <span className="px-1.5 py-0.5 rounded-xs bg-muted text-muted-foreground font-mono text-[10px] font-semibold shrink-0">
+                                {task.milestone}
                               </span>
-                            </div>
+                            )}
+                            <span
+                              className={cn(
+                                "text-xs font-semibold truncate",
+                                isDone ? "line-through text-muted-foreground" : "text-foreground"
+                              )}
+                            >
+                              {task.title}
+                            </span>
+                          </div>
 
-                            <div className="flex items-center flex-wrap gap-x-2.5 gap-y-0.5 text-[10.5px] font-mono tabular-nums text-muted-foreground">
-                              {task.deadline && (
-                                <span className={isOverdue ? "text-rose-600 dark:text-rose-400 font-medium" : ""}>
-                                  {formatDeadlineVi(task.deadline)}
-                                </span>
-                              )}
-                              {task.materialUrl && (
-                                <a
-                                  href={task.materialUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-primary hover:underline"
-                                >
-                                  Tài liệu
-                                </a>
-                              )}
-                              {task.submissionUrl && (
-                                <a
-                                  href={task.submissionUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-primary hover:underline"
-                                >
-                                  Nộp bài
-                                </a>
-                              )}
-                            </div>
+                          <div className="flex items-center flex-wrap gap-x-2.5 gap-y-0.5 text-[10.5px] font-mono tabular-nums text-muted-foreground">
+                            {task.deadline && (
+                              <span
+                                className={
+                                  isOverdue
+                                    ? "text-rose-600 dark:text-rose-400 font-medium"
+                                    : ""
+                                }
+                              >
+                                {formatDeadlineVi(task.deadline)}
+                              </span>
+                            )}
+                            {task.materialUrl && (
+                              <a
+                                href={task.materialUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-primary hover:underline"
+                              >
+                                Tài liệu
+                              </a>
+                            )}
+                            {task.submissionUrl && (
+                              <a
+                                href={task.submissionUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-primary hover:underline"
+                              >
+                                Nộp bài
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1 shrink-0">
+                        {isGroupMode && members.length > 0 && onAssignTask && (
+                          <ExternalMultiAssigneePicker
+                            members={members}
+                            selectedIds={taskAssignIds}
+                            onChange={(ids) => onAssignTask(activity.id, task.id, ids)}
+                            emptyLabel="Giao"
+                            size="sm"
+                            title="Người phụ trách đầu việc"
+                          />
+                        )}
+
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => onDeleteTask(activity.id, task.id)}
+                          className="h-7 w-7 rounded-md text-muted-foreground hover:text-rose-600 hover:bg-rose-500/10 shrink-0 cursor-pointer"
+                          title="Xóa đầu việc"
+                          aria-label="Xóa đầu việc"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                };
+
+                if (taskViewMode === "calendar") {
+                  const monthLabel = `Tháng ${String(calendarMonth.getMonth() + 1).padStart(
+                    2,
+                    "0"
+                  )} / ${calendarMonth.getFullYear()}`;
+                  const selectedDateDisplay = selectedCalendarDate
+                    ? selectedCalendarDate.split("-").reverse().join("/")
+                    : null;
+
+                  return (
+                    <div className="space-y-3">
+                      {/* Khung lịch tháng chuẩn LEVRN */}
+                      <div className="rounded-lg border border-border/80 bg-background/60 p-2.5 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold font-mono tabular-nums text-foreground">
+                            {monthLabel}
+                          </span>
+
+                          <div className="flex items-center gap-1">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                const now = new Date();
+                                setCalendarMonth(new Date(now.getFullYear(), now.getMonth(), 1));
+                                setSelectedCalendarDate(todayStr);
+                              }}
+                              className="h-7 px-2 rounded-md border-border/80 text-[11px] font-medium text-muted-foreground hover:text-foreground cursor-pointer"
+                            >
+                              Hôm nay
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon"
+                              onClick={() => {
+                                setCalendarMonth(
+                                  (prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1)
+                                );
+                                setSelectedCalendarDate(null);
+                              }}
+                              className="h-7 w-7 rounded-md border-border/80 bg-background hover:bg-muted cursor-pointer"
+                              title="Tháng trước"
+                              aria-label="Tháng trước"
+                            >
+                              <ChevronLeft className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon"
+                              onClick={() => {
+                                setCalendarMonth(
+                                  (prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1)
+                                );
+                                setSelectedCalendarDate(null);
+                              }}
+                              className="h-7 w-7 rounded-md border-border/80 bg-background hover:bg-muted cursor-pointer"
+                              title="Tháng sau"
+                              aria-label="Tháng sau"
+                            >
+                              <ChevronRight className="h-3.5 w-3.5" />
+                            </Button>
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-1 shrink-0">
-                          {isGroupMode && members.length > 0 && onAssignTask && (
-                            <ExternalMultiAssigneePicker
-                              members={members}
-                              selectedIds={taskAssignIds}
-                              onChange={(ids) => onAssignTask(activity.id, task.id, ids)}
-                              emptyLabel="Giao"
-                              size="sm"
-                              title="Người phụ trách đầu việc"
-                            />
-                          )}
+                        <div className="grid grid-cols-7 gap-1">
+                          {WEEKDAY_LABELS.map((day) => (
+                            <div
+                              key={day}
+                              className="text-center text-[10px] font-mono font-medium text-muted-foreground py-1"
+                            >
+                              {day}
+                            </div>
+                          ))}
 
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => onDeleteTask(activity.id, task.id)}
-                            className="h-7 w-7 rounded-md text-muted-foreground hover:text-rose-600 hover:bg-rose-500/10 shrink-0 cursor-pointer"
-                            title="Xóa đầu việc"
-                            aria-label="Xóa đầu việc"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
+                          {calendarCells.map((cell) => {
+                            const dayTasks = tasksByDateMap.get(cell.dateKey) || [];
+                            const isSelected = selectedCalendarDate === cell.dateKey;
+                            const isToday = cell.dateKey === todayStr;
+                            const hasTasks = dayTasks.length > 0;
+                            const allDone =
+                              hasTasks && dayTasks.every((t) => t.status === "done");
+                            const hasOverdue =
+                              hasTasks &&
+                              dayTasks.some(
+                                (t) => t.status !== "done" && cell.dateKey < todayStr
+                              );
+
+                            return (
+                              <button
+                                key={cell.dateKey}
+                                type="button"
+                                onClick={() => {
+                                  if (!cell.inCurrentMonth) {
+                                    setCalendarMonth(
+                                      new Date(
+                                        cell.date.getFullYear(),
+                                        cell.date.getMonth(),
+                                        1
+                                      )
+                                    );
+                                    setSelectedCalendarDate(hasTasks ? cell.dateKey : null);
+                                  } else if (hasTasks) {
+                                    setSelectedCalendarDate((prev) =>
+                                      prev === cell.dateKey ? null : cell.dateKey
+                                    );
+                                  } else {
+                                    setSelectedCalendarDate(null);
+                                  }
+                                }}
+                                className={cn(
+                                  "relative h-10 rounded-md border text-xs font-mono tabular-nums flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer",
+                                  !cell.inCurrentMonth && "opacity-35",
+                                  isSelected
+                                    ? "bg-[#7D39EB] text-white border-[#7D39EB] font-semibold"
+                                    : isToday
+                                    ? "border-[#C6FF33] bg-[#C6FF33]/10 text-foreground font-semibold"
+                                    : hasTasks
+                                    ? "border-border/80 bg-card hover:bg-muted text-foreground font-medium"
+                                    : "border-transparent hover:border-border/60 hover:bg-muted/50 text-muted-foreground"
+                                )}
+                                title={
+                                  hasTasks
+                                    ? `${dayTasks.length} đầu việc ngày ${cell.dateKey
+                                        .split("-")
+                                        .reverse()
+                                        .join("/")}`
+                                    : cell.dateKey.split("-").reverse().join("/")
+                                }
+                              >
+                                <span className="leading-none">{cell.date.getDate()}</span>
+                                {hasTasks && (
+                                  <span className="flex items-center gap-0.5">
+                                    <span
+                                      className={cn(
+                                        "h-1.5 w-1.5 rounded-xs",
+                                        isSelected
+                                          ? "bg-[#C6FF33]"
+                                          : allDone
+                                          ? "bg-emerald-500"
+                                          : hasOverdue
+                                          ? "bg-rose-500"
+                                          : "bg-[#7D39EB]"
+                                      )}
+                                    />
+                                    {dayTasks.length > 1 && (
+                                      <span
+                                        className={cn(
+                                          "text-[9px] leading-none font-semibold",
+                                          isSelected ? "text-white/90" : "text-muted-foreground"
+                                        )}
+                                      >
+                                        {dayTasks.length}
+                                      </span>
+                                    )}
+                                  </span>
+                                )}
+                              </button>
+                            );
+                          })}
                         </div>
                       </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="py-6 rounded-md border border-dashed border-border/70 text-center text-xs text-muted-foreground">
-                  {tasks.length === 0
-                    ? "Gõ tên đầu việc vào ô phía trên rồi nhấn Enter để bắt đầu"
-                    : "Không có đầu việc phù hợp với thành viên đang lọc"}
-                </div>
-              )}
+
+                      {/* Chỉ hiển thị danh sách đầu việc khi click vào ngày có việc */}
+                      {selectedCalendarDate && calendarVisibleTasks.length > 0 && (
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-medium text-muted-foreground">
+                              Ngày {selectedDateDisplay} ·{" "}
+                              <span className="font-mono tabular-nums">
+                                {calendarVisibleTasks.length}
+                              </span>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setSelectedCalendarDate(null)}
+                              className="h-6 w-6 rounded-md border border-border/70 bg-background hover:bg-muted text-muted-foreground hover:text-foreground inline-flex items-center justify-center cursor-pointer"
+                              title="Đóng danh sách ngày"
+                              aria-label="Đóng danh sách ngày"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                          <div className="space-y-1.5">
+                            {calendarVisibleTasks.map(renderTaskItem)}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                }
+
+                return filteredTasks.length > 0 ? (
+                  <div className="space-y-1.5">
+                    {filteredTasks.map(renderTaskItem)}
+                  </div>
+                ) : (
+                  <div className="py-6 rounded-md border border-dashed border-border/70 text-center text-xs text-muted-foreground">
+                    {tasks.length === 0
+                      ? "Gõ tên đầu việc vào ô phía trên rồi nhấn Enter để bắt đầu"
+                      : "Không có đầu việc phù hợp với thành viên đang lọc"}
+                  </div>
+                );
+              })()}
             </div>
           )}
         </div>

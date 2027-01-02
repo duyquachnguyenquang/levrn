@@ -123,6 +123,25 @@ export async function exchangeCodeForTokens(code: string, customRedirectUri?: st
   };
 }
 
+export const GOOGLE_TOKEN_REVOKED_CODE = "GOOGLE_TOKEN_EXPIRED_OR_REVOKED";
+
+export function isGoogleTokenRevokedError(errOrMsg: unknown): boolean {
+  const raw =
+    typeof errOrMsg === "string"
+      ? errOrMsg
+      : errOrMsg instanceof Error
+      ? errOrMsg.message
+      : String((errOrMsg as any)?.message || errOrMsg || "");
+  const lower = raw.toLowerCase();
+  return (
+    raw.includes(GOOGLE_TOKEN_REVOKED_CODE) ||
+    lower.includes("invalid_grant") ||
+    lower.includes("expired or revoked") ||
+    lower.includes("token has been revoked") ||
+    lower.includes("token has been expired")
+  );
+}
+
 /**
  * Làm mới Access Token khi đã hết hạn bằng Refresh Token
  */
@@ -152,6 +171,11 @@ export async function refreshAccessToken(refreshToken: string): Promise<{
   const data = await response.json();
   if (!response.ok) {
     let msg = data.error_description || data.error || "Không thể làm mới token Google";
+    if (data.error === "invalid_grant" || isGoogleTokenRevokedError(msg)) {
+      throw new Error(
+        `${GOOGLE_TOKEN_REVOKED_CODE}: Phiên kết nối Google đã hết hạn hoặc bị thu hồi. Vui lòng kết nối lại Google.`
+      );
+    }
     if (msg.includes("Could not determine client ID from request") || msg.includes("invalid_client")) {
       msg = "Chưa cấu hình biến môi trường GOOGLE_CLIENT_ID hoặc GOOGLE_CLIENT_SECRET trên Production. Vui lòng thêm hai biến này trong phần Settings -> Environment Variables của Vercel.";
     }

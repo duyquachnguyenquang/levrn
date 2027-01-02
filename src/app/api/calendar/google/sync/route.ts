@@ -5,6 +5,7 @@ import {
   syncSubjectToGoogleCalendar,
   deleteSubjectFromGoogleCalendar,
   syncAllSubjectsToGoogle,
+  isGoogleTokenRevokedError,
 } from "@/lib/googleCalendar";
 import { mapRowToSubject } from "@/lib/supabase";
 import { getAuthenticatedSupabase } from "@/lib/supabaseServer";
@@ -266,6 +267,16 @@ export async function POST(request: NextRequest) {
   } catch (error: any) {
     console.error("Lỗi thực thi API Google Calendar Sync:", error);
     let msg = error?.message || "Lỗi đồng bộ Google Calendar";
+    if (isGoogleTokenRevokedError(error)) {
+      return NextResponse.json(
+        {
+          error:
+            "Phiên kết nối Google đã hết hạn hoặc bị thu hồi. Bấm 'Kết nối lại' để gia hạn.",
+          needsReauth: true,
+        },
+        { status: 401 }
+      );
+    }
     if (
       msg.includes("Could not determine client ID from request") ||
       msg.includes("GOOGLE_CLIENT_ID") ||

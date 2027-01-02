@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { getValidAccessToken } from "@/lib/googleCalendar";
+import {
+  getValidAccessToken,
+  isGoogleTokenRevokedError,
+} from "@/lib/googleCalendar";
 import {
   syncAllTasksToGoogle,
   syncPersonalTasksToGoogle,
@@ -503,6 +506,18 @@ export async function POST(request: NextRequest) {
   } catch (error: any) {
     console.error("Lỗi thực thi API Google Tasks Sync:", error);
     const msg = String(error?.message || "");
+
+    if (isGoogleTokenRevokedError(error)) {
+      return NextResponse.json(
+        {
+          error:
+            "Phiên kết nối Google đã hết hạn hoặc bị thu hồi. Bấm 'Kết nối lại' để gia hạn.",
+          rawError: msg,
+          needsReauth: true,
+        },
+        { status: 401 }
+      );
+    }
 
     const isApiDisabled =
       msg.includes("Google Tasks API has not been used") ||

@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { getValidAccessToken } from "@/lib/googleCalendar";
+import {
+  getValidAccessToken,
+  isGoogleTokenRevokedError,
+} from "@/lib/googleCalendar";
 import { getAuthenticatedSupabase } from "@/lib/supabaseServer";
 import { GoogleCalendarIntegration } from "@/lib/types";
 
@@ -196,6 +199,14 @@ export async function GET(request: NextRequest) {
     });
   } catch (error: any) {
     console.error("Lỗi lấy danh sách file Google Drive:", error);
+    if (isGoogleTokenRevokedError(error)) {
+      return NextResponse.json({
+        files: [],
+        needsGoogleAuth: true,
+        needsReauth: true,
+        error: "Phiên kết nối Google đã hết hạn hoặc bị thu hồi. Bấm cấp quyền để kết nối lại.",
+      });
+    }
     return NextResponse.json(
       {
         files: [],
